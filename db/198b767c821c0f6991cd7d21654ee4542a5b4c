@@ -1,0 +1,42 @@
+src/powercontext/server/dashboard/artifact_processing.py
+  s_2ef0feea0a110d::t_82d1bd4986e954 18-19,26,30-31,37-38,40,57-67,71-76,78
+  s_2ef0feea0a110d::t_d95a9facabc15c 68-70
+docs/zh/development/ci-scope.md
+  s_2ef0feea0a110d::t_1af5df56a2b32c 319-320
+tests/test_ci_pytest_diagnostics.py
+  s_2ef0feea0a110d::t_db3f1fe479dde2 144
+  s_2ef0feea0a110d::t_06962ade24dd2d 41-42,62-65
+  s_2ef0feea0a110d::t_1a5584a3aaf9dc 70-143,145-148
+docs/zh/docs/operate/observability.md
+  s_2ef0feea0a110d::t_d6a2561241c3f3 93-98
+docs/en/development/ci-scope.md
+  s_2ef0feea0a110d::t_1af5df56a2b32c 315-316
+.github/scripts/pytest_ci_diagnostics.py
+  s_2ef0feea0a110d::t_d2d52c00264afb 181-182,185-186
+  s_2ef0feea0a110d::t_90ce668d3936c8 78,81,91-97,99,120-147
+  s_2ef0feea0a110d::t_46d624c8e528e0 18,22,24,30-32,37-77,79-80,82-90,98,100-119,148
+  s_2ef0feea0a110d::t_2cc02048c3e16d 149-150
+tests/test_dashboard_artifact_processing.py
+  s_2ef0feea0a110d::t_89b57301c5059d 751-752
+  s_2ef0feea0a110d::t_74fd000eccd54a 15,46,737-738,750,768,777-781
+  s_2ef0feea0a110d::t_d95a9facabc15c 765-767,769-776
+docs/en/docs/operate/observability.md
+  s_2ef0feea0a110d::t_d8338331af4736 95-100
+  s_2ef0feea0a110d::t_ffbfc6eb2a8d36 101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "db198b767c821c0f6991cd7d21654ee4542a5b4c",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
