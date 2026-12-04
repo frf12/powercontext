@@ -1,0 +1,19 @@
+scripts/ci_docker_smoke.py
+  s_471b172c78cd7e::t_3f6bf8c8786d41 114,116,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d9871609ce4cc0a0ec37cea9d7e5a731f6c377f8",
+  "prompts": {},
+  "sessions": {
+    "s_471b172c78cd7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c36-ca9d-7273-8ff9-652abc201e1c",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
