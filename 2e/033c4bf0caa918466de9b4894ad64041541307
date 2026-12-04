@@ -1,0 +1,33 @@
+tests/release_upgrades/compatibility-constraints.txt
+  s_2ef0feea0a110d::t_acf1c3770734d4 1-3
+pyproject.toml
+  s_2ef0feea0a110d::t_acf1c3770734d4 96-97
+tests/release_upgrades/README.md
+  s_2ef0feea0a110d::t_550ffb38c56a80 99-102
+scripts/upgrade_release_gate.py
+  s_2ef0feea0a110d::t_acf1c3770734d4 424-425
+.github/workflows/native-service.yml
+  s_2ef0feea0a110d::t_6c143e9d959eee 59,117,172
+e2e/bub/uv.lock
+  s_2ef0feea0a110d::t_4cb8c4d74c684e 1734-1735
+evaluation/uv.lock
+  s_2ef0feea0a110d::t_4ffb44ae797fb3 1890-1891
+uv.lock
+  s_2ef0feea0a110d::t_87c1678bb61fa9 3660-3661
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "2e033c4bf0caa918466de9b4894ad64041541307",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
