@@ -1,0 +1,24 @@
+tests/test_server.py
+  s_2ef0feea0a110d::t_a9ce615e20cf64 1438-1440,1450,1463,1468-1469
+  s_2ef0feea0a110d::t_af215e8b9f3d00 1464-1466
+  s_2ef0feea0a110d::t_75c1352f884c9d 16,21
+  s_2ef0feea0a110d::t_fc8ef011deafca 1441-1449,1451-1462,1467
+src/powercontext/server/app.py
+  s_2ef0feea0a110d::t_bbf106ecc46b73 7187-7207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "1b4dcdd9c76e0a38aff335f49e7b3aea0de57ea6",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
