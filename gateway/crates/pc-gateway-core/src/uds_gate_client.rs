@@ -46,7 +46,6 @@ const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
 pub struct UdsGateClient {
     socket: PathBuf,
     token: Option<String>,
-    target_resolution: bool,
     pool: Arc<Mutex<Vec<UnixStream>>>,
 }
 
@@ -69,15 +68,8 @@ impl UdsGateClient {
         Self {
             socket: socket.into(),
             token: token.filter(|t| !t.is_empty()),
-            target_resolution: false,
             pool: Arc::new(Mutex::new(Vec::new())),
         }
-    }
-
-    /// 只在 bound 部署请求 Core 解析批准目标。
-    pub fn with_target_resolution(mut self, enabled: bool) -> Self {
-        self.target_resolution = enabled;
-        self
     }
 
     fn take_idle(&self) -> Option<UnixStream> {
@@ -100,7 +92,6 @@ impl UdsGateClient {
         path: &str,
         body: Option<&[u8]>,
         mut replay: Replay<'_>,
-        resolve_target: bool,
     ) -> Result<(u16, Vec<u8>), GateError> {
         tokio::time::timeout(READ_TIMEOUT, async {
             for attempt in 0..2 {
@@ -110,7 +101,7 @@ impl UdsGateClient {
                     tokio::task::yield_now().await;
                 }
                 match self
-                    .request_once(method, path, body, attempt == 0, resolve_target, None)
+                    .request_once(method, path, body, attempt == 0, None)
                     .await
                 {
                     Ok(response) => return Ok(response),
@@ -143,7 +134,7 @@ impl UdsGateClient {
     ) -> Result<(u16, Vec<u8>), GateError> {
         tokio::time::timeout(
             READ_TIMEOUT,
-            self.request_once(method, path, body, false, false, Some(state_token)),
+            self.request_once(method, path, body, false, Some(state_token)),
         )
         .await
         .map_err(|_| GateError::GateUnavailable("private uds operation timeout".into()))?
@@ -156,7 +147,6 @@ impl UdsGateClient {
         path: &str,
         body: Option<&[u8]>,
         prefer_pool: bool,
-        resolve_target: bool,
         state_token: Option<&str>,
     ) -> Result<(u16, Vec<u8>), RpcFailure> {
         if self.token.as_ref().is_some_and(|token| {
@@ -186,9 +176,6 @@ impl UdsGateClient {
              x-powercontext-scope-mode: current\r\nContent-Length: {}\r\n",
             body.len()
         );
-        if resolve_target {
-            head.push_str("x-powercontext-resolve-target: true\r\n");
-        }
         if let Some(token) = state_token {
             head.push_str(&format!("X-PowerContext-Gateway-State: {token}\r\n"));
         }
@@ -509,14 +496,7 @@ impl GateClient for UdsGateClient {
         let this = self.clone();
         {
             let (status, body) = this
-                .request(
-                    "POST",
-                    "/v1/context/check",
-                    Some(&body),
-                    Replay::ReadOnly,
-                    self.target_resolution
-                        && matches!(request, ContextCheckRequest::BeforeSend { .. }),
-                )
+                .request("POST", "/v1/context/check", Some(&body), Replay::ReadOnly)
                 .await?;
             if !(200..300).contains(&status) {
                 return Err(GateError::GateRejected(gate_rejection(status, &body)));
@@ -530,7 +510,7 @@ impl GateClient for UdsGateClient {
         let this = self.clone();
         {
             let (status, body) = this
-                .request("GET", "/v1/capabilities", None, Replay::ReadOnly, false)
+                .request("GET", "/v1/capabilities", None, Replay::ReadOnly)
                 .await?;
             if !(200..300).contains(&status) {
                 return Err(GateError::GateRejected(gate_rejection(status, &body)));
@@ -544,27 +524,13 @@ impl GateClient for UdsGateClient {
         let this = self.clone();
         {
             let (status, body) = this
-                .request("GET", "/v1/source-limits", None, Replay::ReadOnly, false)
+                .request("GET", "/v1/source-limits", None, Replay::ReadOnly)
                 .await?;
             if !(200..300).contains(&status) {
                 return Err(GateError::GateRejected(gate_rejection(status, &body)));
             }
             serde_json::from_slice(&body)
                 .map_err(|e| GateError::Malformed(format!("decode source_limits: {e}")))
-        }
-    }
-
-    async fn access_principal(&self) -> Result<serde_json::Value, GateError> {
-        let this = self.clone();
-        {
-            let (status, body) = this
-                .request("GET", "/v1/access/me", None, Replay::ReadOnly, false)
-                .await?;
-            if !(200..300).contains(&status) {
-                return Err(GateError::GateRejected(gate_rejection(status, &body)));
-            }
-            serde_json::from_slice(&body)
-                .map_err(|e| GateError::Malformed(format!("decode access principal: {e}")))
         }
     }
 
@@ -581,7 +547,6 @@ impl GateClient for UdsGateClient {
                     "/v1/context/prepare",
                     Some(&body),
                     Replay::BeforeHandoff,
-                    false,
                 )
                 .await?;
             if !(200..300).contains(&status) {
@@ -613,7 +578,6 @@ impl GateClient for UdsGateClient {
                 "/v1/sources/content/batch",
                 Some(&body),
                 Replay::Capture(&mut uncertain),
-                false,
             )
             .await;
         response

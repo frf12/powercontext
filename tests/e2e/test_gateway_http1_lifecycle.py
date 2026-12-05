@@ -442,6 +442,13 @@ def test_epoch_release_refusal_allows_a_new_request_without_resending(tmp_path, 
             worker = Thread(target=provider.serve_forever)
             worker.start()
             try:
+                # An enforcing Gateway rejects native Chat SSE before dispatch. The
+                # owner must release this epoch so the next request can run.
+                unsupported = client.post(path, headers=headers, json=body | {"stream": True})
+                assert unsupported.status_code == 400, unsupported.text
+                assert unsupported.json() == {"decision": "withhold", "reason_codes": ["streaming_unsupported"]}
+                assert provider.sends == 0
+
                 refused = client.post(path, headers=headers, json=body)
                 assert refused.status_code == 403, refused.text
                 assert "forbidden_content" in refused.text
@@ -458,35 +465,29 @@ def test_epoch_release_refusal_allows_a_new_request_without_resending(tmp_path, 
 
 
 @pytest.mark.parametrize(
-    ("protection", "content_type", "wire", "status", "reason"),
+    ("protection", "content_type", "wire"),
     [
         (
-            "enforcing",
+            "shadow",
             "application/json",
             b'{"choices":[{"index":0,"message":{"role":"assistant","content":"partial"},"finish_reason":null}]}',
-            400,
-            "response_incomplete",
         ),
         (
-            "enforcing",
+            "advisory",
             "text/event-stream",
             b'data: {"choices":[{"index":0,"delta":{"content":"partial"},"finish_reason":null}]}\n\n',
-            400,
-            "carrier_unsupported",
         ),
         (
             "disabled",
             "text/event-stream",
             b'data: {"choices":[{"index":0,"delta":{"content":"partial"},"finish_reason":"stop"}]}\n\n'
             b'data: {"choices":[],"usage":{"prompt_tokens":',
-            502,
-            "send_indeterminate",
         ),
     ],
-    ids=["refused-json", "refused-sse", "truncated-usage"],
+    ids=["incomplete-json", "incomplete-sse", "truncated-usage"],
 )
 def test_incomplete_chat_stream_prevents_epoch_retry(
-    tmp_path, short_tmp_path, gateway_binary, protection, content_type, wire, status, reason
+    tmp_path, short_tmp_path, gateway_binary, protection, content_type, wire
 ):
     epoch_key = "disposable-epoch-key"
     protocol = "openai-chat"
@@ -510,8 +511,8 @@ def test_incomplete_chat_stream_prevents_epoch_retry(
             worker.start()
             try:
                 response = client.post(path, headers=headers, json=body)
-                assert response.status_code == status, response.text
-                assert reason in response.text
+                assert response.status_code == 502, response.text
+                assert response.json()["decision"] == "send_indeterminate"
                 assert "partial" not in response.text
                 resolved = core.post(
                     "/_powercontext/private/gateway-epochs/resolve",

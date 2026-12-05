@@ -16,7 +16,7 @@
 //!
 //! 状态按 Scope、重放会话 ID 和启用协调时的 Epoch 句柄分区；没有会话 ID 的请求
 //! 不读也不写这里，不会继承任何旧注入。会话内用"消息锚点"（截至最后一条用户消息的原始消息摘要）
-//! 区分工具续写（锚点相同 → 重放同一内容与绑定）和新的用户消息（锚点变化 → 准备一次）。
+//! 区分工具续写（锚点相同 → 重放同一内容）和新的用户消息（锚点变化 → 准备一次）。
 //! 锚点只在同一重放会话内比较，不用作会话身份。
 
 use crate::turn_message::last_user_index;
@@ -194,7 +194,7 @@ impl Drop for ReplayBranch<'_> {
                 // omission. Save just the fork IDs across gaps in that case.
                 // Linear tool loops still tolerate rewritten IDs.
                 let mut entries = lock(&self.cache.entries);
-                let entry = ReplayCache::entry(&mut entries, self.key, None, u64::MAX);
+                let entry = ReplayCache::entry(&mut entries, self.key, None);
                 entry.pending = std::mem::take(&mut turn.pending);
             }
             active.remove(self.key);
@@ -205,22 +205,16 @@ impl Drop for ReplayBranch<'_> {
 /// 条目总上限与每个会话的锚点上限：超出后按写入顺序淘汰最旧的条目。
 const MAX_ENTRIES: usize = 1024;
 const MAX_ANCHORS_PER_CONVERSATION: usize = 8;
-/// 单个准备结果的最长保留时间；复用绑定更早到期时以绑定为准。
-pub(crate) const MAX_REPLAY_MS: u64 = 5 * 60 * 1000;
-
 /// 一次准备的结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PreparedBlock {
     pub block: String,
-    pub binding: String,
-    pub rewritten_query: Option<String>,
 }
 
 struct Entry {
     key: TurnKey,
     /// `None` 表示 Core 返回空上下文：同样复用，不重复检索。
     prepared: Option<PreparedBlock>,
-    expires_ms: u64,
     pending: HashSet<Option<u64>>,
     omitted_model: Option<u64>,
 }
@@ -283,7 +277,7 @@ impl ReplayCache {
         self.retire_delivered(&mut active, &key);
         let mut entries = lock(&self.entries);
         if exceeds {
-            let entry = Self::entry(&mut entries, &key, None, u64::MAX);
+            let entry = Self::entry(&mut entries, &key, None);
             entry.omitted_model = Some(model);
             self.has_omissions.store(true, Ordering::Release);
             return true;
@@ -338,11 +332,9 @@ impl ReplayCache {
         }
     }
 
-    /// 同一会话、同一锚点、未过期的结果：`Some(None)` 表示已知为空，`None` 表示需要准备。
-    pub(crate) fn get(&self, key: &TurnKey, now_ms: u64) -> Option<Option<PreparedBlock>> {
-        let mut entries = lock(&self.entries);
-        entries.retain(|e| e.expires_ms > now_ms);
-        entries
+    /// 同一会话、同一锚点的结果：`Some(None)` 表示已知为空，`None` 表示需要准备。
+    pub(crate) fn get(&self, key: &TurnKey) -> Option<Option<PreparedBlock>> {
+        lock(&self.entries)
             .iter()
             .find(|entry| entry.key == *key)
             .map(|e| e.prepared.clone())
@@ -358,10 +350,10 @@ impl ReplayCache {
     }
 
     pub(crate) fn forget_scope(&self, scope: &str) {
-        lock(&self.entries).retain(|entry| entry.key.scope_id != scope);
+        lock(&self.entries).retain(|e| e.key.scope_id != scope);
     }
 
-    /// 丢弃一个锚点的结果，例如它的复用证明已不能通过 check；下一次请求重新准备。
+    /// 在最后一个并行工具分支完成后移除该回合的准备结果。
     pub(crate) fn forget(&self, key: &TurnKey) {
         lock(&self.entries).retain(|entry| entry.key != *key);
     }
@@ -372,9 +364,8 @@ impl ReplayCache {
         &self,
         key: &TurnKey,
         prepared: Option<PreparedBlock>,
-        expires_ms: u64,
     ) -> Option<PreparedBlock> {
-        Self::entry(&mut lock(&self.entries), key, prepared, expires_ms)
+        Self::entry(&mut lock(&self.entries), key, prepared)
             .prepared
             .clone()
     }
@@ -383,7 +374,6 @@ impl ReplayCache {
         entries: &'a mut VecDeque<Entry>,
         key: &TurnKey,
         prepared: Option<PreparedBlock>,
-        expires_ms: u64,
     ) -> &'a mut Entry {
         if let Some(index) = entries.iter().position(|entry| entry.key == *key) {
             return &mut entries[index];
@@ -402,7 +392,6 @@ impl ReplayCache {
         entries.push_back(Entry {
             key: key.clone(),
             prepared,
-            expires_ms,
             pending: HashSet::new(),
             omitted_model: None,
         });
@@ -419,68 +408,69 @@ mod tests {
     use super::*;
 
     fn block(text: &str) -> Option<PreparedBlock> {
-        Some(PreparedBlock {
-            block: text.into(),
-            binding: "b".into(),
-            rewritten_query: None,
-        })
+        Some(PreparedBlock { block: text.into() })
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn long_tool_loops_keep_the_first_block_and_empty_result() {
+        let cache = ReplayCache::default();
+        let key = TurnKey::new("s", "c", 1, None);
+        let empty = TurnKey::new("s", "empty", 1, None);
+        cache.put_if_absent(&key, block("historical content"));
+        cache.put_if_absent(&empty, None);
+        tokio::time::advance(std::time::Duration::from_secs(30 * 60)).await;
+        assert_eq!(cache.get(&key), Some(block("historical content")));
+        assert_eq!(cache.get(&empty), Some(None));
     }
 
     #[test]
-    fn entries_expire_and_are_bounded() {
+    fn entries_are_capacity_bounded() {
         let cache = ReplayCache::default();
         let key = TurnKey::new("s", "c", 1, None);
-        cache.put_if_absent(&key, block("x"), 100);
-        assert_eq!(cache.get(&key, 50), Some(block("x")));
-        assert_eq!(cache.get(&key, 100), None);
+        cache.put_if_absent(&key, block("x"));
+        assert_eq!(cache.get(&key), Some(block("x")));
         let conversation = |index| TurnKey::new("s", &format!("c{index}"), 1, None);
         for index in 0..=MAX_ENTRIES {
-            cache.put_if_absent(&conversation(index), None, 1_000);
+            cache.put_if_absent(&conversation(index), None);
         }
         assert_eq!(
-            cache.get(&conversation(0), 0),
+            cache.get(&conversation(0)),
             None,
             "the oldest entry is evicted"
         );
-        assert_eq!(cache.get(&conversation(MAX_ENTRIES), 0), Some(None));
+        assert_eq!(cache.get(&conversation(MAX_ENTRIES)), Some(None));
     }
 
     #[test]
     fn the_first_value_for_an_anchor_wins() {
         let cache = ReplayCache::default();
         let key = TurnKey::new("s", "c", 1, None);
-        assert_eq!(
-            cache.put_if_absent(&key, block("first"), 1_000),
-            block("first")
-        );
-        assert_eq!(
-            cache.put_if_absent(&key, block("second"), 1_000),
-            block("first")
-        );
+        assert_eq!(cache.put_if_absent(&key, block("first")), block("first"));
+        assert_eq!(cache.put_if_absent(&key, block("second")), block("first"));
     }
 
     #[test]
     fn conversations_and_scopes_are_isolated() {
         let cache = ReplayCache::default();
-        cache.put_if_absent(&TurnKey::new("s", "a", 1, None), block("a"), 1_000);
-        assert_eq!(cache.get(&TurnKey::new("s", "b", 1, None), 0), None);
-        assert_eq!(cache.get(&TurnKey::new("other", "a", 1, None), 0), None);
+        cache.put_if_absent(&TurnKey::new("s", "a", 1, None), block("a"));
+        assert_eq!(cache.get(&TurnKey::new("s", "b", 1, None)), None);
+        assert_eq!(cache.get(&TurnKey::new("other", "a", 1, None)), None);
     }
 
     #[test]
     fn anchors_of_one_conversation_coexist_within_a_bound() {
         let cache = ReplayCache::default();
         let turn = |anchor| TurnKey::new("s", "c", anchor, None);
-        cache.put_if_absent(&turn(2), block("current"), 1_000);
+        cache.put_if_absent(&turn(2), block("current"));
         // A late completion for an earlier anchor must not replace the current one.
-        cache.put_if_absent(&turn(1), block("late"), 1_000);
-        assert_eq!(cache.get(&turn(2), 0), Some(block("current")));
-        assert_eq!(cache.get(&turn(1), 0), Some(block("late")));
+        cache.put_if_absent(&turn(1), block("late"));
+        assert_eq!(cache.get(&turn(2)), Some(block("current")));
+        assert_eq!(cache.get(&turn(1)), Some(block("late")));
         for anchor in 10..(10 + MAX_ANCHORS_PER_CONVERSATION as u64) {
-            cache.put_if_absent(&turn(anchor), None, 1_000);
+            cache.put_if_absent(&turn(anchor), None);
         }
         assert_eq!(
-            cache.get(&turn(2), 0),
+            cache.get(&turn(2)),
             None,
             "the conversation keeps its newest anchors"
         );

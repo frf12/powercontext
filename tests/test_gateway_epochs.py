@@ -131,6 +131,16 @@ def test_private_epoch_channel_opens_and_resolves_authorized_sessions(tmp_path) 
             and getattr(route, "include_in_schema", False)
             for route in app.routes
         )
+        generation_response = client.post("/_powercontext/private/gateway-epochs/process", headers=headers)
+        assert generation_response.status_code == 200, generation_response.text
+        generation = generation_response.json()["generation"]
+        command = {
+            "scope_id": scope_id,
+            "conversation_id": "powercontext:host-session",
+            "generation": generation,
+        }
+        denied = client.post("/_powercontext/private/gateway-epochs/resolve", headers=headers, json=command)
+        assert denied.status_code == 403, denied.text
         binding = client.post(
             "/v1/access/bindings/create",
             headers={"Authorization": "Bearer core-token"},
@@ -142,14 +152,6 @@ def test_private_epoch_channel_opens_and_resolves_authorized_sessions(tmp_path) 
             },
         )
         assert binding.status_code == 201, binding.text
-        generation_response = client.post("/_powercontext/private/gateway-epochs/process", headers=headers)
-        assert generation_response.status_code == 200, generation_response.text
-        generation = generation_response.json()["generation"]
-        command = {
-            "scope_id": scope_id,
-            "conversation_id": "powercontext:host-session",
-            "generation": generation,
-        }
         assert (
             client.post("/_powercontext/private/gateway-epochs/resolve", headers=headers, json=command).status_code
             == 409

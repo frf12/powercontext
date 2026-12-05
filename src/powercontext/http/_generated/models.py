@@ -2088,35 +2088,6 @@ class PreparedContextStageTiming(BaseModel):
 
 
 class Schema5(StrEnum):
-    POWERCONTEXT_PREPARED_CONTEXT_WITH_REUSE_V1 = "powercontext.prepared-context-with-reuse.v1"
-
-
-class Schema6(StrEnum):
-    POWERCONTEXT_CONTEXT_REUSE_V1 = "powercontext.context-reuse.v1"
-
-
-class PreserveEnum(StrEnum):
-    CONTENT = "content"
-    CITATIONS = "citations"
-    TRUST = "trust"
-    ORDER = "order"
-
-
-class RefreshOnEnum(StrEnum):
-    PERMISSION_CHANGE = "permission_change"
-    SOURCE_INELIGIBLE = "source_ineligible"
-    CONTEXT_BOUNDARY = "context_boundary"
-
-
-class ContextReuseConstraints(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    preserve: Annotated[list[PreserveEnum], Field(max_length=4, min_length=4)]
-    refresh_on: Annotated[list[RefreshOnEnum], Field(max_length=3, min_length=3)]
-
-
-class Schema7(StrEnum):
     POWERCONTEXT_MODEL_JSON_PAYLOAD_V1 = "powercontext.model-json-payload.v1"
 
 
@@ -2124,7 +2095,7 @@ class ModelJsonPayload(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_: Annotated[Schema7, Field(alias="schema")]
+    schema_: Annotated[Schema5, Field(alias="schema")]
     headers: Annotated[
         dict[str, StrictStr],
         Field(
@@ -2158,30 +2129,20 @@ class UpstreamResponsePayload(BaseModel):
     ]
 
 
-class Schema8(StrEnum):
-    POWERCONTEXT_MODEL_JSON_TEXT_LOCATION_V1 = "powercontext.model-json-text-location.v1"
-
-
-class ModelJsonTextLocation(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    schema_: Annotated[Schema8, Field(alias="schema")]
-    pointer: Annotated[StrictStr, Field(max_length=256, min_length=1)]
-    start_byte: Annotated[StrictInt, Field(ge=0)]
-    end_byte: Annotated[StrictInt, Field(ge=1)]
-
-
-class PreparedContextLocation(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    binding: Annotated[StrictStr, Field(max_length=65536, min_length=1)]
-    location: ModelJsonTextLocation
-
-
 class Phase(StrEnum):
     BEFORE_SEND = "before_send"
+
+
+class Protocol(StrEnum):
+    OPENAI_CHAT = "openai-chat"
+    OPENAI_RESPONSES = "openai-responses"
+    ANTHROPIC_MESSAGES = "anthropic-messages"
+    OPENAI_EMBEDDINGS = "openai-embeddings"
+    MINIMAX_EMBEDDINGS = "minimax-embeddings"
+    JEV_RERANK = "jev-rerank"
+    GOOGLE_CODEASSIST = "google-codeassist"
+    GOOGLE_CODEASSIST_CHAT = "google-codeassist-chat"
+    CLAUDE_CLI_PROMPT = "claude-cli-prompt"
 
 
 class CheckContextBeforeSend(BaseModel):
@@ -2190,9 +2151,8 @@ class CheckContextBeforeSend(BaseModel):
     )
     scope_id: Annotated[StrictStr, Field(max_length=256, min_length=1, pattern=".*\\S.*")]
     phase: Literal["before_send"]
-    target_profile: Annotated[StrictStr, Field(max_length=128, min_length=1)]
+    protocol: Protocol
     payload: ModelJsonPayload
-    prepared_contexts: Annotated[list[PreparedContextLocation], Field(max_length=16)]
 
 
 class Phase1(StrEnum):
@@ -2209,8 +2169,7 @@ class CheckContextBeforeRelease(BaseModel):
     )
     scope_id: Annotated[StrictStr, Field(max_length=256, min_length=1, pattern=".*\\S.*")]
     phase: Literal["before_release"]
-    target_profile: Annotated[StrictStr, Field(max_length=128, min_length=1)]
-    request_binding: Annotated[StrictStr, Field(max_length=65536, min_length=1)]
+    protocol: Protocol
     payload: ModelJsonPayload
     upstream_payload: Annotated[
         UpstreamResponsePayload | None,
@@ -2237,8 +2196,8 @@ class ContextCheckCoverage(BaseModel):
     complete: StrictBool
 
 
-class Schema9(StrEnum):
-    POWERCONTEXT_CONTEXT_CHECK_V1 = "powercontext.context-check.v1"
+class Schema6(StrEnum):
+    POWERCONTEXT_CONTEXT_CHECK_V2 = "powercontext.context-check.v2"
 
 
 class Phase2(StrEnum):
@@ -2256,60 +2215,24 @@ class ReasonCode(RootModel[StrictStr]):
     root: Annotated[StrictStr, Field(max_length=128)]
 
 
-class TargetProtocol(StrEnum):
-    OPENAI_CHAT = "openai-chat"
-    OPENAI_RESPONSES = "openai-responses"
-    ANTHROPIC_MESSAGES = "anthropic-messages"
-    OPENAI_EMBEDDINGS = "openai-embeddings"
-    MINIMAX_EMBEDDINGS = "minimax-embeddings"
-    JEV_RERANK = "jev-rerank"
-    GOOGLE_CODEASSIST = "google-codeassist"
-    GOOGLE_CODEASSIST_CHAT = "google-codeassist-chat"
-    CLAUDE_CLI_PROMPT = "claude-cli-prompt"
+class Mode4(StrEnum):
+    DISABLED = "disabled"
+    SHADOW = "shadow"
+    ADVISORY = "advisory"
+    ENFORCING = "enforcing"
 
 
 class ContextCheckResult(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_: Annotated[Schema9, Field(alias="schema")]
+    schema_: Annotated[Schema6, Field(alias="schema")]
     phase: Phase2
     decision: Decision
     reason_codes: Annotated[list[ReasonCode], Field(max_length=32)]
     coverage: ContextCheckCoverage
     policy_version: Annotated[StrictStr, Field(max_length=128, min_length=1)]
-    valid_until: AwareDatetime
-    correlate_until: Annotated[
-        AwareDatetime | None,
-        Field(description="Present only for a before_send allow; this deadline never permits a new send."),
-    ] = None
-    binding: Annotated[
-        StrictStr | None,
-        Field(
-            description="Present only for allow, bound to this phase, identity, target, policy, and exact payload.",
-            max_length=65536,
-            min_length=1,
-        ),
-    ] = None
-    early_release: Annotated[
-        StrictBool | None,
-        Field(
-            description="Present and true only on a before_send allow issued while protection is disabled. The executor may forward the response of this request to its caller while it arrives. The completed response still requires before_release with this request's binding."
-        ),
-    ] = None
-    target_endpoint: Annotated[
-        StrictStr | None,
-        Field(
-            description="Exact Core-configured endpoint, present only on an allow for before_send when X-PowerContext-Resolve-Target was authorized for a service principal.",
-            max_length=2048,
-        ),
-    ] = None
-    target_protocol: Annotated[
-        TargetProtocol | None,
-        Field(
-            description="Protocol of the Core-configured endpoint; present under the same condition as target_endpoint."
-        ),
-    ] = None
+    mode: Mode4
 
 
 class ContextProtectionCapabilitiesLimits(BaseModel):
@@ -2317,11 +2240,6 @@ class ContextProtectionCapabilitiesLimits(BaseModel):
         extra="forbid",
     )
     payload_bytes: Annotated[StrictInt, Field(ge=1)]
-    binding_bytes: Annotated[StrictInt, Field(ge=1)]
-    prepared_contexts: Annotated[StrictInt, Field(ge=1)]
-    dependencies: Annotated[StrictInt, Field(ge=1)]
-    send_seconds: Annotated[StrictInt, Field(ge=1)]
-    correlate_seconds: Annotated[StrictInt, Field(ge=1)]
     atomic_memory_input_tokens: Annotated[
         StrictInt | None,
         Field(
@@ -3175,7 +3093,7 @@ class CodeQueryRequest(BaseModel):
         return self
 
 
-class Schema10(StrEnum):
+class Schema7(StrEnum):
     POWERCONTEXT_CODE_QUERY_V1 = "powercontext.code-query.v1"
 
 
@@ -3193,7 +3111,7 @@ class CodeQueryResult(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_: Annotated[Schema10, Field(alias="schema")] = Schema10.POWERCONTEXT_CODE_QUERY_V1
+    schema_: Annotated[Schema7, Field(alias="schema")] = Schema7.POWERCONTEXT_CODE_QUERY_V1
     scope_id: StrictStr
     fingerprint: Annotated[StrictStr, Field(pattern="^[0-9a-f]{64}$")]
     before_fingerprint: Annotated[StrictStr | None, Field(pattern="^[0-9a-f]{64}$")] = None
@@ -3208,7 +3126,7 @@ class CodeQueryResult(BaseModel):
     limitations: list[StrictStr] | None = None
 
 
-class Schema11(StrEnum):
+class Schema8(StrEnum):
     POWERCONTEXT_CODE_STATUS_V1 = "powercontext.code-status.v1"
 
 
@@ -3231,7 +3149,7 @@ class CodeStatus(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_: Annotated[Schema11, Field(alias="schema")] = Schema11.POWERCONTEXT_CODE_STATUS_V1
+    schema_: Annotated[Schema8, Field(alias="schema")] = Schema8.POWERCONTEXT_CODE_STATUS_V1
     scope_id: StrictStr
     status: Status4
     freshness: Freshness = Freshness.UNKNOWN
@@ -3961,7 +3879,7 @@ class SchemaVersion(StrEnum):
     POWERCONTEXT_PROMPT_V1 = "powercontext.prompt.v1"
 
 
-class Mode4(StrEnum):
+class Mode6(StrEnum):
     AUTO = "auto"
     CUSTOM = "custom"
 
@@ -4058,7 +3976,7 @@ class PromptConfiguration(BaseModel):
     prompt_key: PromptKey
     status: Status5
     reason: Annotated[Reason2 | None, Field(...)]
-    mode: Mode4
+    mode: Mode6
     system_prompt_id: Annotated[
         StrictStr | None, Field(description="Deployment entry actually selected for this operation.")
     ] = None
@@ -5726,24 +5644,13 @@ class PreparedContextPromptIdentity(BaseModel):
     artifact_address: PreparedContextPromptArtifactAddress | None
 
 
-class ContextReuse(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    schema_: Annotated[Schema6, Field(alias="schema")]
-    constraints: ContextReuseConstraints
-    expires_at: AwareDatetime
-    binding: Annotated[StrictStr, Field(max_length=65536, min_length=1)]
-
-
 class ContextProtectionCapabilities(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     check_versions: list[StrictStr]
     payload_versions: list[StrictStr]
-    reuse_versions: list[StrictStr]
-    reuse_families: list[StrictStr]
+    mode: Mode4
     enforcing: StrictBool
     limits: ContextProtectionCapabilitiesLimits
 
@@ -6274,7 +6181,7 @@ class PromptContent(BaseModel):
         extra="forbid",
     )
     schema_version: SchemaVersion
-    mode: Mode4
+    mode: Mode6
     instructions: Annotated[StrictStr, Field(max_length=32768)]
     demonstrations: Annotated[list[PromptDemonstration], Field(max_length=50)]
 
@@ -6602,12 +6509,6 @@ class PrepareContextRequest(BaseModel):
     include_code: Annotated[
         StrictBool,
         Field(description="Opt into current-Scope native code evidence. No index is built during preparation."),
-    ] = False
-    include_reuse: Annotated[
-        StrictBool,
-        Field(
-            description="Return a versioned context and reuse envelope. Supported for single-Scope Atomic Memory with complete bounded dependencies; unsupported selected families, code, or references are rejected explicitly."
-        ),
     ] = False
     include_receipt: Annotated[
         StrictBool | None, Field(description="Opt into a bounded, content-free PreparedContext Receipt.")
@@ -7246,7 +7147,7 @@ class PreparedContext(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_: Annotated[Literal["powercontext.prepared-context.v1"], Field(alias="schema")]
+    schema_: Annotated[PreparedContextSchema, Field(alias="schema")]
     status: PreparedContextStatus
     content: Annotated[StrictStr | None, Field(...)]
     content_bytes: Annotated[StrictInt, Field(ge=0)]
@@ -7255,13 +7156,8 @@ class PreparedContext(BaseModel):
     ] = None
 
 
-class PreparedContextWithReuse(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-    )
-    schema_: Annotated[Literal["powercontext.prepared-context-with-reuse.v1"], Field(alias="schema")]
-    context: PreparedContext
-    reuse: ContextReuse
+class PrepareContextResult(RootModel[PreparedContext]):
+    root: PreparedContext
 
 
 _CREATE_ARTIFACT_REQUEST_BUILTIN_FAMILIES = frozenset([
@@ -7292,7 +7188,3 @@ class CreateArtifactRequest(RootModel[CreateBuiltinArtifactRequest | CreatePlugi
             description="A built-in family's creation request, or the complete content of an Artifact in a loaded plugin's family. The family name selects the branch: built-in names select the built-in branch."
         ),
     ]
-
-
-class PrepareContextResult(RootModel[PreparedContext | PreparedContextWithReuse]):
-    root: Annotated[PreparedContext | PreparedContextWithReuse, Field(discriminator="schema_")]

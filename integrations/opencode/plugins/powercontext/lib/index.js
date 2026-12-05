@@ -4364,7 +4364,7 @@ const OPERATIONS = {
 		scopeMode: "current",
 		pathParameters: [],
 		queryParams: [],
-		headerParams: ["X-PowerContext-Resolve-Target"],
+		headerParams: [],
 		successStatuses: [200],
 		emptyStatuses: []
 	},

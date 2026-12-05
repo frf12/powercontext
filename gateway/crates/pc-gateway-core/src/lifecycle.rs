@@ -118,7 +118,6 @@ impl RequestControl {
         Execution {
             control: self,
             epoch: None,
-            release_deadline_ms: None,
         }
     }
 }
@@ -358,7 +357,6 @@ impl ExecutionObservation {
 pub(crate) struct Execution {
     control: RequestControl,
     pub(crate) epoch: Option<crate::EpochGuard>,
-    pub(crate) release_deadline_ms: Option<u64>,
 }
 
 impl Execution {
