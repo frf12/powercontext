@@ -1,0 +1,58 @@
+website/scripts/generate-content.ts
+  s_ae46c8d4beb665::t_24a2796a1fa708 21
+  s_ae46c8d4beb665::t_e74555380c9f32 71,90,101-112,218
+docs/en/docs/integrations/minimax.md
+  s_ae46c8d4beb665::t_29e3673f0ee469 4,15,17,19,25-27,30-32,34-36,38-41,43,46-49,52,54,56-68,70-77,81-88,164-166
+  s_ae46c8d4beb665::t_334a3b53216f00 11,136
+  s_ae46c8d4beb665::t_3a570532b5ac03 23
+  s_ae46c8d4beb665::t_5b6828f521d549 33,42,44-45,50,55
+  s_ae46c8d4beb665::t_1c683bdcdc3ada 29,37,51,53,69
+  s_ae46c8d4beb665::t_22c8bf7e8c3e7f 28
+docs/zh/docs/integrations/minimax.md
+  s_ae46c8d4beb665::t_5b6828f521d549 33,42,44-45,50,55
+  s_ae46c8d4beb665::t_334a3b53216f00 11,136
+  s_ae46c8d4beb665::t_3a570532b5ac03 23
+  s_ae46c8d4beb665::t_29e3673f0ee469 4,15,17,19,25-27,30-32,34-36,39-41,43,46-49,52,54,56-68,70-77,81-88,164-166
+  s_ae46c8d4beb665::t_1c683bdcdc3ada 29,37-38,51,53,69
+  s_ae46c8d4beb665::t_b114465c3c1f7f 28
+website/src/lib/documentation-assets.ts
+  s_ae46c8d4beb665::t_24a2796a1fa708 1-16,54
+  s_ae46c8d4beb665::t_e74555380c9f32 17-53
+website/tests/documentation-assets.test.ts
+  s_ae46c8d4beb665::t_24a2796a1fa708 1-65
+integrations/minimax/plugins/powercontext/README.md
+  s_ae46c8d4beb665::t_f9d6a595493271 61
+  s_ae46c8d4beb665::t_4d67d431e40fcb 22-28,73
+integrations/minimax/acceptance.md
+  s_ae46c8d4beb665::t_334a3b53216f00 5
+  s_ae46c8d4beb665::t_1c683bdcdc3ada 11
+  s_ae46c8d4beb665::t_29e3673f0ee469 3,6-10,12-15,135
+  s_ae46c8d4beb665::t_78613c92563a94 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1729e1acfc1b88a1d06a71ef31fc5041e3a82adb",
+  "prompts": {},
+  "sessions": {
+    "s_ae46c8d4beb665": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24165-dc90-7b33-8a3a-8c542171e954",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1c683bdcdc3ada": 23,
+    "t_24a2796a1fa708": 6,
+    "t_29e3673f0ee469": 6,
+    "t_334a3b53216f00": 6,
+    "t_3a570532b5ac03": 23,
+    "t_4d67d431e40fcb": 23,
+    "t_5b6828f521d549": 6,
+    "t_e74555380c9f32": 6,
+    "t_f9d6a595493271": 23
+  }
+}
