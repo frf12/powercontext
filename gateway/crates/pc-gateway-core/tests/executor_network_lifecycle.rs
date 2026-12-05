@@ -15,8 +15,8 @@
 //! Real TCP Core/provider receivers through the public Executor. No paid provider or real Core claim.
 use axum::{extract::State, routing::post, Json, Router};
 use pc_gateway_core::{
-    DegradePolicy, ExecutionState, ExecutionTerminal, Executor, HttpGateClient,
-    LifecycleStopReason, ManagedCall, ManagedOutcome, ModelSendState, RequestControl,
+    ExecutionState, ExecutionTerminal, Executor, HttpGateClient, LifecycleStopReason, ManagedCall,
+    ManagedOutcome, ModelSendState, RequestControl,
 };
 use pc_gateway_evidence::NoopEvidenceSink;
 use pc_gateway_protocol::{
@@ -48,9 +48,9 @@ async fn check(State(state): State<Arc<Receiver>>, Json(request): Json<Value>) -
         state.release.notified().await;
     }
     Json(json!({
-        "schema": "powercontext.context-check.v1", "phase": phase,
+        "schema": "powercontext.context-check.v2", "phase": phase,
         "decision": "allow", "reason_codes": [], "coverage": {"profile": "test", "complete": true},
-        "policy_version": "test", "valid_until": "2999-01-01T00:00:00Z", "binding": "binding"
+        "policy_version": "test", "mode": "enforcing"
     }))
 }
 
@@ -85,14 +85,13 @@ fn call(base: &str) -> ManagedCall {
         },
         target_url: format!("{base}/model"),
         headers: vec![],
-        degrade_policy: DegradePolicy::PassthroughWithoutMemory,
+
         inject_context: true,
         include_code: false,
         capture_prefix: false,
         conversation_id: None,
         sediment: true,
         internal: false,
-        prepared_contexts: vec![],
     }
 }
 
@@ -290,151 +289,51 @@ async fn http_core_dripping_framing_stays_within_the_shared_deadline() {
 }
 
 #[tokio::test]
-async fn refused_model_connect_requires_fresh_admission_and_obeys_stops() {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    for mode in [
-        "success",
-        "cancel",
-        "deadline",
-        "closed",
-        "signal_closed",
-        "expired",
-    ] {
-        let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let provider_address = reserved.local_addr().unwrap();
-        drop(reserved); // First real TCP connect must be refused, before any request bytes.
-        let recheck_entered = Arc::new(tokio::sync::Notify::new());
-        let release_recheck = Arc::new(tokio::sync::Notify::new());
-        let admissions = Arc::new(AtomicUsize::new(0));
-        let checks = admissions.clone();
-        let entered = recheck_entered.clone();
-        let release = release_recheck.clone();
-        let router = Router::new().route("/v1/context/check", post(move |Json(request): Json<Value>| {
-            let checks = checks.clone(); let entered = entered.clone(); let release = release.clone();
-            async move {
-                let phase = request["phase"].as_str().unwrap();
-                let binding = if phase == "before_send" {
-                    let number = checks.fetch_add(1, Ordering::SeqCst) + 1;
-                    if number == 2 { entered.notify_one(); release.notified().await; }
-                    format!("binding-{number}")
-                } else {
-                    assert_eq!(request["request_binding"], "binding-2", "release must consume the fresh approval");
-                    "released".into()
-                };
-                Json(json!({"schema":"powercontext.context-check.v1", "phase":phase, "decision":"allow",
-                    "reason_codes":[], "coverage":{"profile":"test", "complete":true},
-                    "policy_version":"test", "binding":binding,
-                    "valid_until": if mode == "expired" && binding == "binding-2" { "2000-01-01T00:00:00Z" } else { "2999-01-01T00:00:00Z" }}))
-            }
-        }));
-        let core = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let core_url = format!("http://{}", core.local_addr().unwrap());
-        let server = tokio::spawn(async move {
-            axum::serve(core, router).await.unwrap();
-        });
-        let executor = Executor::new(
-            HttpGateClient::with_token(core_url, None),
-            ReqwestTransport::default(),
-            NonZeroU32::new(2).unwrap(),
-        );
-        let control = RequestControl::new(
-            tokio::time::Instant::now() + Duration::from_millis(250),
-            None,
-        );
-        let cancellation = control.cancellation();
-        let observation = control.observation();
-        let mut managed = call(&format!("http://{provider_address}"));
-        managed.inject_context = false;
-        managed.sediment = false;
-        let execute = executor.run(control, managed, &OpenAiChatRenderer, &NoopEvidenceSink);
-        let supervise = async {
-            tokio::time::timeout(Duration::from_secs(2), recheck_entered.notified())
-                .await
-                .unwrap();
-            let provider = match mode {
-                "success" => {
-                    let listener = tokio::net::TcpListener::bind(provider_address)
-                        .await
-                        .unwrap();
-                    Some(tokio::spawn(async move {
-                        let (mut stream, _) = listener.accept().await.unwrap();
-                        let mut head = Vec::new();
-                        while !head.ends_with(b"\r\n\r\n") {
-                            head.push(stream.read_u8().await.unwrap());
-                        }
-                        let len: usize = String::from_utf8_lossy(&head)
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length: ")
-                                    .map(str::to_owned)
-                            })
-                            .unwrap()
-                            .parse()
-                            .unwrap();
-                        let mut body = vec![0; len];
-                        stream.read_exact(&mut body).await.unwrap();
-                        assert_eq!(
-                            serde_json::from_slice::<Value>(&body).unwrap()["model"],
-                            "test"
-                        );
-                        let body =
-                            r#"{"choices":[{"message":{"role":"assistant","content":"ok"}}]}"#;
-                        stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
-                        assert!(tokio::time::timeout(
-                            Duration::from_millis(100),
-                            listener.accept()
-                        )
-                        .await
-                        .is_err());
-                    }))
-                }
-                "cancel" => {
-                    cancellation.cancel();
-                    None
-                }
-                "signal_closed" => {
-                    executor.model_admission().close();
-                    None
-                }
-                "closed" => {
-                    executor.close_model_admission();
-                    None
-                }
-                _ => None,
-            };
-            if mode != "deadline" {
-                release_recheck.notify_one();
-            }
-            provider
-        };
-        let (outcome, provider) = tokio::join!(execute, supervise);
-        match mode {
-            "success" => assert!(
-                matches!(outcome, ManagedOutcome::Released { .. }),
-                "{outcome:?}"
-            ),
-            "expired" => assert!(matches!(outcome, ManagedOutcome::AdmissionExpired)),
-            _ => {
-                let reason = match mode {
-                    "cancel" => LifecycleStopReason::RequestCancelled,
-                    "closed" | "signal_closed" => LifecycleStopReason::GatewayShutdown,
-                    _ => LifecycleStopReason::DeadlineExceeded,
-                };
-                assert!(
-                    matches!(outcome, ManagedOutcome::Stopped { reason: actual, model_send: ModelSendState::DefinitelyNotSent } if actual == reason),
-                    "{mode}: {outcome:?}"
-                );
-                assert_eq!(observation.snapshot().stop_reason, Some(reason));
-            }
+async fn refused_model_connect_retries_without_rechecking_content() {
+    let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let provider_address = reserved.local_addr().unwrap();
+    drop(reserved);
+    let checks = Arc::new(AtomicUsize::new(0));
+    let seen = checks.clone();
+    let router = Router::new().route("/v1/context/check", post(move |Json(request): Json<Value>| {
+        let seen = seen.clone();
+        async move {
+            seen.fetch_add(1, Ordering::SeqCst);
+            assert_eq!(request["phase"], "before_send");
+            Json(json!({"schema":"powercontext.context-check.v2", "phase":"before_send", "decision":"allow",
+                "reason_codes":[], "coverage":{"profile":"test", "complete":true},
+                "policy_version":"test", "mode":"enforcing"}))
         }
-        assert_eq!(admissions.load(Ordering::SeqCst), 2);
-        if let Some(provider) = provider {
-            provider.await.unwrap();
-        }
-        server.abort();
-        let _ = server.await;
-    }
+    }));
+    let core = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let core_url = format!("http://{}", core.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        axum::serve(core, router).await.unwrap();
+    });
+    let executor = Executor::new(
+        HttpGateClient::with_token(core_url, None),
+        ReqwestTransport::default(),
+        NonZeroU32::new(2).unwrap(),
+    );
+    let control = RequestControl::new(tokio::time::Instant::now() + Duration::from_secs(5), None);
+    let observation = control.observation();
+    let mut managed = call(&format!("http://{provider_address}"));
+    managed.inject_context = false;
+    managed.sediment = false;
+    let outcome = executor
+        .run(control, managed, &OpenAiChatRenderer, &NoopEvidenceSink)
+        .await;
+    assert!(
+        matches!(outcome, ManagedOutcome::NotSent { attempts: 2 }),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        observation.snapshot().model_send,
+        ModelSendState::DefinitelyNotSent
+    );
+    assert_eq!(checks.load(Ordering::SeqCst), 1);
+    server.abort();
+    let _ = server.await;
 }
 
 #[tokio::test]

@@ -142,7 +142,7 @@ enum Format {
     Responses,
 }
 
-/// Marks a response carrying released or explicitly degraded model content.
+/// Marks a response carrying model content ready for local delivery.
 #[derive(Clone, Copy)]
 pub(crate) struct ModelContent;
 
@@ -209,8 +209,8 @@ fn valid_continuation(messages: &[ContinuationMessage]) -> bool {
         })
 }
 
-/// 在保留的前缀后追加 Core 的抽取指令并发送。请求照常经过 before_send/before_release 检查，沿用原请求里注入块的
-/// 绑定与位置；不再注入、不沉淀、不保留前缀。前缀不可用时返回 404，由 Core 回退到普通抽取。
+/// Append extraction instructions to the retained historical prefix and apply the
+/// configured content-check mode to this new request. No recall, capture or approval is reused.
 pub async fn extract(
     State((state, _)): State<SharedProxy>,
     headers: HeaderMap,
@@ -272,14 +272,12 @@ pub async fn extract(
         request: canonical,
         target_url: channel.target_url,
         headers: channel.headers,
-        degrade_policy: pc_gateway_core::DegradePolicy::Pause,
         inject_context: false,
         include_code: false,
         capture_prefix: false,
         conversation_id: Some(prefix.conversation_id.clone()),
         sediment: false,
         internal: false,
-        prepared_contexts: prefix.prepared_contexts.clone(),
     };
     // 期限从连接开始接收请求时起算，读取请求体的时间也在其中。
     let control = match owner {
@@ -743,14 +741,6 @@ async fn ingress_model(
         request: canonical,
         target_url,
         headers: upstream_headers,
-        // P1-3：降级资格由启动时 capabilities 查询决定，环境变量只是运维申请。
-        degrade_policy: if state.degradation_allowed
-            && subscription_kind != Some(pc_gateway_auth::Subscription::Claude)
-        {
-            state.degrade
-        } else {
-            pc_gateway_core::DegradePolicy::Pause
-        },
         inject_context,
         include_code: state.inject_code,
         capture_prefix: state.prefix_extraction && !internal,
@@ -758,7 +748,6 @@ async fn ingress_model(
         // An internal request is not a turn: it never prepares, replays or captures context.
         sediment: state.sediment && !internal,
         internal,
-        prepared_contexts: Vec::new(),
     };
 
     if let Err(reason) = lifecycle.checkpoint() {
@@ -795,17 +784,13 @@ async fn ingress_model(
     )
 }
 
-/// 流式 Responses 客户端：把放行（或允许降级直通）后的完整响应重放为 Responses SSE 事件。
+/// Replay the complete response as Responses SSE events.
 /// 非 200 或无法解析的结果按普通 JSON 返回，错误状态码不被包装成流；
-/// 降级直通的流保留 `x-pc-degraded` 头。
 fn respond_responses_sse(outcome: ManagedOutcome) -> Response {
-    let (body, degraded) = match &outcome {
+    let body = match &outcome {
         ManagedOutcome::Released {
             status: 200, body, ..
-        } => (body, false),
-        ManagedOutcome::Degraded {
-            status: 200, body, ..
-        } => (body, true),
+        } => body,
         _ => return respond(outcome, OutputProtocol::OpenAiResponses),
     };
     let Ok(resp) = serde_json::from_slice::<serde_json::Value>(body) else {
@@ -824,12 +809,7 @@ fn respond_responses_sse(outcome: ManagedOutcome) -> Response {
     response
         .extensions_mut()
         .insert(FirstContentOffset(first_content));
-    if degraded {
-        response.headers_mut().insert(
-            "x-pc-degraded",
-            header::HeaderValue::from_static("passthrough_without_memory"),
-        );
-    }
+
     response
 }
 
@@ -1563,7 +1543,7 @@ fn to_canonical_responses(r: OpenAiResponsesRequest) -> Result<CanonicalRequest,
     })
 }
 
-/// 结果映射：不存在静默成功；降级直通必须显式标记。
+/// Map execution outcomes to client responses without masking failures as success.
 fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
     let first_content = match &outcome {
         ManagedOutcome::Released {
@@ -1571,11 +1551,6 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
             content_type,
             body,
             ..
-        }
-        | ManagedOutcome::Degraded {
-            status,
-            content_type,
-            body,
         } if (200..300).contains(status) => {
             let mime = content_type.split(';').next().unwrap_or("").trim();
             if mime.eq_ignore_ascii_case("application/json")
@@ -1610,48 +1585,16 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
             response.extensions_mut().insert(ModelContent);
             response
         }
-        ManagedOutcome::Degraded {
-            status,
-            content_type,
-            body,
-        } => match Response::builder()
-            .status(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY))
-            .header(header::CONTENT_TYPE, content_type.as_str())
-            .header("x-pc-degraded", "passthrough_without_memory")
-            .body(axum::body::Body::from(body.to_vec()))
-        {
-            Ok(mut response) => {
-                response.extensions_mut().insert(ModelContent);
-                response
-            }
-            Err(e) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                axum::Json(serde_json::json!({ "error": e.to_string() })),
-            )
-                .into_response(),
-        },
         ManagedOutcome::Blocked { reason_codes } => (
             StatusCode::FORBIDDEN,
             Json(serde_json::json!({ "decision": "block", "reason_codes": reason_codes })),
         )
             .into_response(),
-        ManagedOutcome::Withheld {
-            reason_codes,
-            retryable,
-        } => {
-            // Codex retries generic 403/409 errors as stream failures. A deterministic
-            // refusal must be a bad request; only a context refresh remains recoverable.
-            let status = if retryable {
-                StatusCode::CONFLICT
-            } else {
-                StatusCode::BAD_REQUEST
-            };
-            (
-                status,
-                Json(serde_json::json!({ "decision": "withhold", "reason_codes": reason_codes })),
-            )
-                .into_response()
-        }
+        ManagedOutcome::Withheld { reason_codes } => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "decision": "withhold", "reason_codes": reason_codes })),
+        )
+            .into_response(),
         ManagedOutcome::SendIndeterminate => (
             StatusCode::BAD_GATEWAY,
             Json(serde_json::json!({ "decision": "send_indeterminate" })),
@@ -1660,11 +1603,6 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
         ManagedOutcome::NotSent { attempts } => (
             StatusCode::BAD_GATEWAY,
             Json(serde_json::json!({ "decision": "not_sent", "attempts": attempts })),
-        )
-            .into_response(),
-        ManagedOutcome::AdmissionExpired => (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "decision": "admission_expired" })),
         )
             .into_response(),
         ManagedOutcome::Stopped { reason, model_send } => (
@@ -1729,7 +1667,6 @@ pub(crate) mod tests {
             let response = respond(
                 ManagedOutcome::Withheld {
                     reason_codes: reasons.iter().map(|reason| (*reason).to_owned()).collect(),
-                    retryable: false,
                 },
                 OutputProtocol::OpenAiResponses,
             );
@@ -1743,22 +1680,6 @@ pub(crate) mod tests {
                 serde_json::json!({
                     "decision": "withhold", "reason_codes": reasons,
                 })
-            );
-        }
-    }
-
-    #[test]
-    fn retryable_withholds_and_expired_admissions_remain_conflicts() {
-        for outcome in [
-            ManagedOutcome::Withheld {
-                reason_codes: vec!["executor-defined-recoverable-reason".into()],
-                retryable: true,
-            },
-            ManagedOutcome::AdmissionExpired,
-        ] {
-            assert_eq!(
-                respond(outcome, OutputProtocol::OpenAiResponses).status(),
-                StatusCode::CONFLICT,
             );
         }
     }
@@ -1801,18 +1722,15 @@ pub(crate) mod tests {
                     }
                     let refused = phase == CheckPhase::BeforeSend
                         && received.refuse_send.load(std::sync::atomic::Ordering::SeqCst);
-                    let mut verdict = serde_json::json!({
+                    let verdict = serde_json::json!({
                         "schema": pc_gateway_types::CONTEXT_CHECK_SCHEMA,
                         "phase": phase,
                         "decision": if refused { "block" } else { "allow" },
                         "reason_codes": if refused { vec!["forbidden_value"] } else { vec![] },
                         "coverage": {"profile": "text-and-tools.v1", "complete": true},
                         "policy_version": "test",
-                        "valid_until": "2999-01-01T00:00:00Z"
+                        "mode": "enforcing"
                     });
-                    if !refused {
-                        verdict["binding"] = serde_json::json!("test-binding");
-                    }
                     Json(verdict)
                 }),
             )
@@ -1877,7 +1795,6 @@ pub(crate) mod tests {
             upstream_responses_api_key: String::new(),
             subscription: None,
             api_key: Some("gateway-key".into()),
-            degrade: pc_gateway_core::DegradePolicy::Pause,
             injection: Injection::Off,
             inject_responses: false,
             inject_code: false,
@@ -1886,7 +1803,7 @@ pub(crate) mod tests {
             prefix_extraction: false,
             default_scope: "test".into(),
             max_body_bytes: 1024 * 1024,
-            degradation_allowed: false,
+            non_enforcing: false,
         });
         let router = crate::middleware::apply_chain(
             crate::router(state, crate::proxy::ProxyState::from_env()),
@@ -2065,7 +1982,7 @@ pub(crate) mod tests {
             );
             assert_eq!(
                 observation.snapshot().execution,
-                ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+                ExecutionState::Finished(ExecutionTerminal::Released)
             );
             assert_eq!(
                 response.headers()["x-powercontext-request-id"],
@@ -2162,7 +2079,7 @@ pub(crate) mod tests {
             assert_eq!(snapshot.model_send, ModelSendState::ResponseReceived);
             assert_eq!(
                 snapshot.execution,
-                ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+                ExecutionState::Finished(ExecutionTerminal::Released)
             );
 
             drop(response);
@@ -2252,7 +2169,7 @@ pub(crate) mod tests {
             conversation_id: "codex-thread:a".into(),
             request_body: serde_json::to_vec(&sent).unwrap().into(),
             response_output: PrefixOutput::Responses(output),
-            prepared_contexts: Vec::new(),
+
             session_id: None,
         };
         let request = ExtractRequest {
@@ -2319,7 +2236,7 @@ pub(crate) mod tests {
                 "role": "assistant", "status": "completed",
                 "content": [{"type": "output_text", "text": "done", "annotations": []}]}),
             ]),
-            prepared_contexts: Vec::new(),
+
             session_id: None,
         };
         let step = |messages: &[(&str, &str)]| {
@@ -2420,7 +2337,6 @@ pub(crate) mod tests {
             upstream_responses_api_key: "SYNTHETIC_STATIC_KEY".into(),
             subscription,
             api_key: None,
-            degrade: pc_gateway_core::DegradePolicy::Pause,
             injection: Injection::Off,
             inject_responses: false,
             inject_code: false,
@@ -2429,7 +2345,7 @@ pub(crate) mod tests {
             prefix_extraction: true,
             default_scope: "test".into(),
             max_body_bytes: 1024 * 1024,
-            degradation_allowed: true,
+            non_enforcing: true,
         })
     }
 
@@ -2477,7 +2393,7 @@ pub(crate) mod tests {
             conversation_id: "codex-thread:a".into(),
             request_body: serde_json::to_vec(&sent).unwrap().into(),
             response_output: PrefixOutput::Responses(Vec::new()),
-            prepared_contexts: Vec::new(),
+
             session_id: None,
         };
         let request = ExtractRequest {
@@ -2805,21 +2721,12 @@ pub(crate) mod tests {
                 ]
             }]
         });
-        for degraded in [false, true] {
+        {
             let body = bytes::Bytes::from(serde_json::to_vec(&resp).unwrap());
-            let outcome = if degraded {
-                ManagedOutcome::Degraded {
-                    status: 200,
-                    content_type: "application/json".into(),
-                    body,
-                }
-            } else {
-                ManagedOutcome::Released {
-                    binding: None,
-                    status: 200,
-                    content_type: "application/json".into(),
-                    body,
-                }
+            let outcome = ManagedOutcome::Released {
+                status: 200,
+                content_type: "application/json".into(),
+                body,
             };
             let response = respond_responses_sse(outcome);
             let body = axum::body::to_bytes(response.into_body(), usize::MAX)
@@ -2854,30 +2761,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn degraded_responses_are_replayed_as_a_marked_stream() {
-        let outcome = ManagedOutcome::Degraded {
-            status: 200,
-            content_type: "application/json".into(),
-            body: bytes::Bytes::from_static(
-                br#"{"id":"resp_1","object":"response","status":"completed","output":[]}"#,
-            ),
-        };
-        let response = respond_responses_sse(outcome);
-        assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(
-            response.headers()[header::CONTENT_TYPE],
-            "text/event-stream"
-        );
-        assert_eq!(
-            response.headers()["x-pc-degraded"],
-            "passthrough_without_memory"
-        );
-    }
-
-    #[test]
     fn upstream_errors_are_not_wrapped_in_a_stream() {
         let outcome = ManagedOutcome::Released {
-            binding: None,
             status: 400,
             content_type: "application/json".into(),
             body: bytes::Bytes::from_static(br#"{"error":{"message":"bad"}}"#),
@@ -3320,8 +3205,7 @@ pub(crate) mod tests {
                     >= events[3]["evidence"]["elapsed_ms"].as_u64()
             );
             assert!(
-                events[2]["evidence"]["elapsed_ms"].as_u64()
-                    >= call["release_authorized_ms"].as_u64()
+                events[2]["evidence"]["elapsed_ms"].as_u64() >= call["response_ready_ms"].as_u64()
             );
         }
         server.abort();

@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use crate::sender::{
-    AdmittedSend, NotSentReason, RawResponse, SendIndeterminateReason, SendOutcome, Transport,
+    ModelSend, NotSentReason, RawResponse, SendIndeterminateReason, SendOutcome, Transport,
 };
 use bytes::Bytes;
 use std::future::Future;
@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 /// - 连接失败/请求构造失败 → 确定性 NotSent（可重试）；
 /// - 发送后连接丢失、超时、解码中断 → Indeterminate（不自动重发）；
 /// - 流式接收：逐块读入（计量首字节延迟、字节数受 `max_buffer_bytes` 上限），
-///   strict 语义不变——完整缓冲后仍需过 before_release 才释放。
+///   Complete buffering remains; enforcing mode scans before delivery.
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport {
     client: reqwest::Client,
@@ -85,7 +85,7 @@ impl Default for ReqwestTransport {
 }
 
 impl Transport for ReqwestTransport {
-    fn send<'a>(&'a self, send: AdmittedSend) -> impl Future<Output = SendOutcome> + Send + 'a {
+    fn send<'a>(&'a self, send: ModelSend) -> impl Future<Output = SendOutcome> + Send + 'a {
         Box::pin(async move {
             let model = if self.codeassist_chat {
                 serde_json::from_slice::<serde_json::Value>(&send.payload)
@@ -271,7 +271,7 @@ impl Transport for ReqwestTransport {
         })
     }
 
-    fn cancel<'a>(&'a self, _send: &'a AdmittedSend) -> impl Future<Output = ()> + Send + 'a {
+    fn cancel<'a>(&'a self, _send: &'a ModelSend) -> impl Future<Output = ()> + Send + 'a {
         // 非流式/全量缓冲调用在响应完整返回后已无进行中的上游工作；
         // 放弃响应体即断开连接（连接池按目标隔离）。
         std::future::ready(())

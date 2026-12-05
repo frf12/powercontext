@@ -15,14 +15,12 @@
 use bytes::Bytes;
 use std::future::Future;
 
-/// 一次已获准的发送。
+/// One model transport attempt owned by Gateway.
 #[derive(Debug, Clone)]
-pub struct AdmittedSend {
-    /// before_send allow 返回的不透明绑定字符串；必须原样用于 before_release。
-    pub binding: String,
-    /// 最终获准字节（渲染产物，binding 绑定的就是这些字节）。
+pub struct ModelSend {
+    /// Final rendered bytes, including any verbatim recalled block.
     pub payload: Bytes,
-    /// 获准目标 URL；不得静默重映射。
+    /// Configured provider URL; transport must not silently reroute it.
     pub target_url: String,
     /// 目标协议要求的头部（凭据由受控配置解析，不经请求字段）。
     pub headers: Vec<(String, String)>,
@@ -30,7 +28,7 @@ pub struct AdmittedSend {
     pub stream: bool,
 }
 
-/// 原始响应 + 传输结果，交给 output/check 后才允许释放。
+/// Buffered response and transport evidence; enforcing mode scans it before delivery.
 #[derive(Debug)]
 pub struct RawResponse {
     pub status: u16,
@@ -50,7 +48,7 @@ pub struct RawResponse {
 /// 发送结果：确定性状态优先；不确定即不确定。
 #[derive(Debug)]
 pub enum SendOutcome {
-    /// 成功取得完整原始响应（尚未过 output/check，不得释放）。
+    /// Complete buffered response; the executor applies its configured output-check mode.
     Delivered(RawResponse),
     /// 确定尚未送达：可在有界次数内由唯一所有者重试。
     NotSent(NotSentReason),
@@ -84,11 +82,11 @@ pub enum SendIndeterminateReason {
     BufferLimitExceeded,
 }
 
-/// 传输器抽象；实现保证只发送 `AdmittedSend`（类型上无法构造未准入的发送）。
+/// 传输器抽象；实现保证只发送 `ModelSend`（类型上无法构造未准入的发送）。
 pub trait Transport: Send + Sync {
-    fn send<'a>(&'a self, send: AdmittedSend) -> impl Future<Output = SendOutcome> + Send + 'a;
+    fn send<'a>(&'a self, send: ModelSend) -> impl Future<Output = SendOutcome> + Send + 'a;
 
     /// 尽力取消上游（strict 检查失败/缓冲超限时必需）。
     /// RPITIT 声明以固化 Send 约束（trait 是公开 API）。
-    fn cancel<'a>(&'a self, send: &'a AdmittedSend) -> impl Future<Output = ()> + Send + 'a;
+    fn cancel<'a>(&'a self, send: &'a ModelSend) -> impl Future<Output = ()> + Send + 'a;
 }

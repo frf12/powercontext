@@ -18,7 +18,7 @@
 //! 且结果归为 Indeterminate 而非可重试的 NotSent。
 
 use pc_gateway_transport::{
-    AdmittedSend, ReqwestTransport, SendIndeterminateReason, SendOutcome, Transport,
+    ModelSend, ReqwestTransport, SendIndeterminateReason, SendOutcome, Transport,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -73,8 +73,7 @@ async fn upstream_closing_after_full_body_is_indeterminate_and_not_resent() {
     });
 
     let transport = ReqwestTransport::default();
-    let send = AdmittedSend {
-        binding: "b".into(),
+    let send = ModelSend {
         payload: bytes::Bytes::from_static(br#"{"model":"m","messages":[]}"#),
         target_url: format!("http://127.0.0.1:{port}/v1/chat/completions"),
         headers: vec![],

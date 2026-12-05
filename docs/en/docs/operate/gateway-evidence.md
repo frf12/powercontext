@@ -66,10 +66,10 @@ framework observations. Do not sum the three units or count delivery events as a
 
 | Evidence facts | Top-level operational `outcome` |
 | --- | --- |
-| Call `release_authorized` or `degraded`, observed upstream status < 400 | `success` |
+| Call `released`, observed upstream status < 400 | `success` |
 | Same terminals with observed upstream status >= 400 | `failure` |
 | Same terminals with missing upstream status | null |
-| Call `blocked`, `withheld`, `admission_expired` | `blocked` |
+| Call `blocked`, `withheld` | `blocked` |
 | Call `send_indeterminate`, `not_sent`, `gate_paused`, or a confirmed `stopped` cause | `failure` |
 | Call `abandoned`, regardless of observed interruption intent/deadline | null |
 | Attempt `delivered` | `success` |
@@ -80,7 +80,7 @@ framework observations. Do not sum the three units or count delivery events as a
 Null is unavailable classification, not `success` or `noop`. In particular, destruction-time cancellation intent
 is not a confirmed cancellation cause and is not projected as `cancelled`. Keep the nested terminal, sending,
 interruption and attempt outcome fields: the common outcome does not replace them. `success` here does not prove
-strict release authorization for degraded output, client receipt, task adoption or task success.
+Core approval in ordinary mode, client receipt, task adoption or task success.
 Top-level `duration_ms` copies call/attempt duration; it is null for delivery, whose `elapsed_ms` has a different origin.
 
 The existing managed Collector receives Server OTLP logs and reduces them through the Server field allowlist.
@@ -103,9 +103,7 @@ Source projection coverage. No task association is available unless the embeddin
 
 Coverage starts when `Executor::run` is polled. Authentication, invalid-body, middleware rejection and other ingress
 failures before execution are outside this stream. A complete model response does not imply successful release.
-`attempts` counts actual transport handoffs, including a degraded send; an expired admission has zero attempts.
-Retries keep one `call_id` and increment attempt numbers only after fresh admission. An uncertain attempt is never
-retried. The legacy demo-only `record_not_sent(0, ...)` diagnostics for preparation/capture/degradation are not
+`attempts` counts actual transport handoffs. Retries keep one `call_id` and increment attempt numbers only on another handoff. An uncertain attempt is never retried. The legacy demo-only `record_not_sent(0, ...)` diagnostics for preparation/capture are not
 exported and are not model-send facts.
 
 ## Turn classification
@@ -141,15 +139,15 @@ and `RUST_LOG` filtering applies.
 
 The `call` record contains `terminal`, `sending`, `attempts`, `upstream_status`, normalized `usage`, optional
 `interruption`, `internal`, and timing fields. `internal` is true when the host marked the request with
-`X-PowerContext-Turn: internal`; the request is still checked and forwarded, but it is never prepared, injected,
-replayed or captured as a turn. Terminal values are `release_authorized`, `blocked`, `withheld`,
-`send_indeterminate`, `not_sent`, `gate_paused`, `degraded`, `admission_expired`, and `abandoned`.
+`X-PowerContext-Turn: internal`; the request follows the configured privacy mode and is forwarded, but it is never prepared, injected,
+replayed or captured as a turn. Terminal values are `released`, `blocked`, `withheld`,
+`send_indeterminate`, `not_sent`, `gate_paused`, and `abandoned`.
 A known lifecycle stop is encoded as `{"stopped":"deadline_exceeded"}`, `{"stopped":"gateway_shutdown"}`,
 or `{"stopped":"request_cancelled"}`.
 Lifecycle snapshots and evidence share `ExecutionTerminal` and `ModelSendState` from `pc-gateway-types`;
 `ManagedOutcome` has one terminal mapping. Existing Rust import names in core and evidence remain re-exports.
 `sending` independently reports `no_send`, `definitely_not_sent`, `possibly_sent`, or `response_received`.
-A release refusal or expiry after a response preserves `response_received` and any reported usage.
+A required output scan refusal after a response preserves `response_received` and any reported usage.
 
 The execution owner records confirmed deadline, shutdown, or cancellation stops. On pending-future destruction,
 evidence preserves the owner's terminal and sending facts; destruction without a known stop remains `abandoned`.
@@ -169,7 +167,7 @@ both waiting for response headers and timing out while reading the body, includi
 usage survives decoding/release failures. A dropped pending transport cannot provide its private partial observations.
 A response-buffer overflow produces a `withheld` call with `possibly_sent`, one `buffer_limit_exceeded` attempt,
 unknown usage/completion, and any observed status/first-byte timing. It releases no response prefix and does not retry,
-including degraded passthrough. This preserves the capacity-limit decision separately from possible billing.
+including ordinary-mode delivery. This preserves the capacity-limit decision separately from possible billing.
 
 ## Usage mapping
 
@@ -207,18 +205,17 @@ All durations are monotonic milliseconds, truncated to integers. Null means unav
 | `response_first_byte_ms` | Transport send start, **before** awaiting headers, to first nonempty HTTP body chunk |
 | `response_complete_ms` | Same transport origin to complete buffered response |
 | `upstream_ttft_ms` | Always null: HTTP JSON/SSE bytes do not establish a model's first token |
-| `release_decision_ms` | Request-control creation to before-release check result, including error/refusal |
-| `release_authorized_ms` | Request-control creation to validated, unexpired release after optional capture |
+| `release_decision_ms` | Request-control creation to the enforcing output check result, including error/refusal; absent when no output scan runs |
+| `response_ready_ms` | Request-control creation to response readiness after any required output scan and optional capture |
 | Delivery `elapsed_ms` | Request-control creation to the named framework observation |
 
 The executor handoff and the transport's own send start are separate origins. Their exact offset is not recorded;
 `started_ms + response_first_byte_ms` or `started_ms + response_complete_ms` is not an exact call-relative timestamp.
 
-A `delivery` record reports `framework_handoff` when the released/degraded body is placed in the HTTP response,
+A `delivery` record reports `framework_handoff` when the released body is placed in the HTTP response,
 `first_body_frame` when the framework first polls a nonempty data frame, `first_model_content` when it polls
 the frame containing the first encoded byte of recognized model output, `body_completed` when the wrapped body
-reports completion, or `body_dropped` if dropped before observed completion. Strict release authorization precedes
-framework handoff and both first-frame/content observations. A degraded response has no release authorization timestamp.
+reports completion, or `body_dropped` if dropped before observed completion. In enforcing mode the output scan precedes framework handoff and both first-frame/content observations. `response_ready_ms` records readiness, not an approval lifetime.
 
 The content boundary recognizes nonempty assistant text, refusal strings, and function-call names/arguments in
 OpenAI Chat/Responses JSON and their supported SSE output, including Responses replay. It skips role-only, usage,

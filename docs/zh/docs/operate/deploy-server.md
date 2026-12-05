@@ -165,7 +165,7 @@ Server 使用 UDS 时，设备上的 `powercontext source-agent` 通过 `--serve
 
 通过 `PC_GATEWAY_SUBSCRIPTION` 选择 `codex`、`copilot`、`grok`、`qwen`、`kimi`、`gemini` 或 `claude`。HTTP 渠道要求 `PC_GATEWAY_SUBSCRIPTION_CREDENTIALS` 指向私有凭据文件。Codex 和 Gemini 复用 CLI 登录，Grok 与 CLI 协调续期；Copilot、Qwen 和 Kimi 可创建独立设备授权。
 
-构建可执行程序、配置 Core 鉴权及批准的上游 profile 后，在 `gateway/` 下执行：
+构建可执行程序、配置 Core 鉴权及 Gateway 上游路由 后，在 `gateway/` 下执行：
 
 ```bash
 install -d -m 700 /path/to/private/oauth
@@ -181,13 +181,13 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 
 设备登录也支持 `copilot` 和 `kimi`，创建权限为 `0600` 的新文件，拒绝覆盖已有文件。重新授权应使用新路径并更新服务配置。HTTP 渠道只接受对应服务支持的 HTTPS endpoint，发生错误或送达不确定时不会自动重放模型请求。
 
-Gemini 关闭 Gateway 上下文注入。Claude CLI 只接受新的单轮文本请求，要求已确认的非 enforcing Core 部署。Codex 的端点无法执行输出 token 上限，因此要求该上限的 Core 策略可能暂缓请求。凭据、路由和 Core profile 配置见 [Gateway OAuth 订阅](https://github.com/oceanbase/powercontext/blob/master/gateway/SUBSCRIPTIONS.md)。
+Gemini 关闭 Gateway 上下文注入。Claude CLI 只接受新的单轮文本请求，要求已确认的非 enforcing Core 部署。Gateway 的内容检查不会对 Codex 施加 Core 内部模型的预算设置。凭据、路由和隐私覆盖范围见 [Gateway OAuth 订阅](https://github.com/oceanbase/powercontext/blob/master/gateway/SUBSCRIPTIONS.md)。
 
 不要在缺少独立递归边界时，让 Core 内部生成回经自动召回或捕获对话的 Gateway。
 
 ### Gateway 请求 Scope
 
-向 `/gateway/v1/chat/completions` 或 `/gateway/v1/responses` 发送 `X-PowerContext-Scope-ID` 请求头，可选择召回、Core 两阶段检查和轮次采集使用的 Scope。请发送一个 Scope ID，由 1–256 个可见 ASCII 字符组成，不含逗号。请求头无效或重复时，返回 HTTP 400 和 `invalid_scope_id`。未发送该请求头时，Gateway 使用 `PC_GATEWAY_DEFAULT_SCOPE`（默认值为 `gateway:default`）。同一对话的每个请求应使用相同的 Scope。Gateway 按 Scope 和对话 ID 隔离已准备上下文的重放。
+向 `/gateway/v1/chat/completions` 或 `/gateway/v1/responses` 发送 `X-PowerContext-Scope-ID` 请求头，可选择召回、按模式启用的 Core 隐私检查和轮次采集使用的 Scope。请发送一个 Scope ID，由 1–256 个可见 ASCII 字符组成，不含逗号。请求头无效或重复时，返回 HTTP 400 和 `invalid_scope_id`。未发送该请求头时，Gateway 使用 `PC_GATEWAY_DEFAULT_SCOPE`（默认值为 `gateway:default`）。同一对话的每个请求应使用相同的 Scope。Gateway 按 Scope 和对话 ID 隔离已准备上下文的重放。
 
 请只让受信任的客户端使用 Gateway，这些客户端可以选择其 Core 凭据可访问的 Scope。Core 按配置的访问模式检查该凭据的权限。客户端或受信任的代理可以在每个请求中设置此请求头。
 
@@ -208,11 +208,11 @@ Gemini 关闭 Gateway 上下文注入。Claude CLI 只接受新的单轮文本�
 
 如果这些头均未提供 ID，网关可以根据入口以及模型、开头的指令和第一条用户消息的哈希，识别携带完整历史的 Chat 或 Responses 请求。历史开头必须有用户消息，且其前面只能有 system 或 developer 消息。通过 `previous_response_id` 或 `conversation` 续接的 Responses 请求需要提供请求头才能复用准备结果。推导出的 ID 仅在当前网关进程内用于重放准备结果。开头完全相同的会话可能共享推导出的 ID，需要区分时请发送显式会话头。
 
-带 `X-PowerContext-Turn: internal` 的请求不是会话回合：网关不推导 ID，不准备、不注入、不重放上下文，也不加入固定指令，也不把响应捕获为回合。before-send 检查仍会执行，网关也不会向上游转发该请求头。该头只接受单个大小写不敏感的 `internal`；空值、重复或其他取值会返回 `400 invalid_turn_header`，而不是静默当作普通回合处理。
+带 `X-PowerContext-Turn: internal` 的请求不是会话回合：网关不推导 ID，不准备、不注入、不重放上下文，也不加入固定指令，也不把响应捕获为回合。隐私检查仍按部署模式执行，网关也不会向上游转发该请求头。该头只接受单个大小写不敏感的 `internal`；空值、重复或其他取值会返回 `400 invalid_turn_header`，而不是静默当作普通回合处理。
 
 如果既没有显式 ID 也无法推导 ID，组合部署默认跳过注入，并记录 `context injection skipped: no conversation identity`。设置 `PC_GATEWAY_INJECTION=on` 后，没有 ID 的请求如果带有可用的用户消息，就会各自准备。设置 `PC_GATEWAY_INJECTION=off` 关闭注入，设置 `PC_GATEWAY_INJECTION_RESPONSES=off` 仅关闭 Responses 入口的注入。独立部署（`PC_GATEWAY_CORE_BASE`）必须设置 `PC_GATEWAY_INJECTION=on` 才会注入。准备结果为空或准备失败时，请求照常发送，不注入内容。只有用户回合会向 Core 查询上下文；同一回合的后续请求复用已准备的块，不再查询，没有可重放身份的非用户尾部直接发送、不召回。网关为证据与日志判定每个请求尾部的类型，见[Gateway 调用证据](gateway-evidence.md#回合类型)。
 
-设置 `PC_GATEWAY_INJECTION_CODE=on` 后，准备的上下文同时包含 Scope 代码索引中的代码证据；该选项默认关闭，并要求 Scope 已配置代码仓库。重放的内容因被引用的来源变化（例如 Agent 修改了被引用的文件）而不再通过检查时，网关丢弃该会话的重放，为该请求重新准备一次，而不是把 withhold 返回给客户端。
+设置 `PC_GATEWAY_INJECTION_CODE=on` 后，准备的上下文同时包含 Scope 代码索引中的代码证据；该选项默认关闭，并要求 Scope 已配置代码仓库。首次准备的块保留为历史输入，即使引用文件后来变化也不刷新。回放没有固定有效期；容量淘汰和进程重启仍有原来的限制。
 
 ### 网关固定指令
 
@@ -220,19 +220,19 @@ Gemini 关闭 Gateway 上下文注入。Claude CLI 只接受新的单轮文本�
 
 `PC_GATEWAY_STEERING_FILE` 用自定义指令替换内置文本。开启指令时，网关只在启动时读取一次该文件。文件必须是 UTF-8，去掉首尾空白后不能为空，不超过 4096 字节，并且不能含有 PowerContext 保留的 `BEGIN_POWERCONTEXT_` 标记；否则网关在启动时退出，不会改用其他指令。`PC_GATEWAY_STEERING=off` 优先于文件配置，关闭时不读取文件。
 
-在 Responses 入口，指令文本成为客户端第一条 developer 消息之后那条 developer 消息的第一个内容块，也就是 Codex 放置自身 `developer_instructions` 的位置。没有这样的消息时，网关在客户端第一条 developer 消息之后插入一条新的 developer 消息；请求中没有 developer 消息时，插在第一条用户消息之前。在 Chat 入口，网关将指令追加到第一条 system 消息，或在第一条用户消息之前插入一条 system 消息。每个请求中的文本都相同，因此它始终是缓存前缀的一部分。Core 把它作为最终请求的一部分，像其他请求文本一样检查。它与上下文注入、沉淀和重放相互独立。
+在 Responses 入口，指令文本成为客户端第一条 developer 消息之后那条 developer 消息的第一个内容块，也就是 Codex 放置自身 `developer_instructions` 的位置。没有这样的消息时，网关在客户端第一条 developer 消息之后插入一条新的 developer 消息；请求中没有 developer 消息时，插在第一条用户消息之前。在 Chat 入口，网关将指令追加到第一条 system 消息，或在第一条用户消息之前插入一条 system 消息。每个请求中的文本都相同，因此它始终是缓存前缀的一部分。隐私模式在召回前将其与完整非召回输入一起检查。它与上下文注入、沉淀和重放相互独立。
 
 ### Gateway 字节容量
 
-Rust Gateway 在启动时通过 `/v1/capabilities` 查询一次 `context_protection`。模型入口要求 OpenAPI 定义的完整 `ContextProtectionCapabilities` DTO： `check_versions`、`payload_versions`、`reuse_versions`、`reuse_families`、`enforcing`，以及包含 `payload_bytes`、`binding_bytes`、`prepared_contexts`、`dependencies`、`send_seconds` 和 `correlate_seconds` 的 `limits`。即使存在输入容量，任何必需字段缺失或类型错误也会暂停准入。 check/payload 版本必须包含 v1，且 `limits.payload_bytes` 必须是正整数。查询失败、版本不兼容、DTO 不完整或容量无效时，两个模型入口返回 HTTP 503 暂停服务； `/healthz` 和已配置的 Core/MCP 转发仍可访问。恢复 Core 契约后，重启 Gateway 以重新发现容量。每次模型发送和响应释放仍须分别通过 Core 检查。若 Core 在 Gateway 重启前收紧限制，这次检查可以拒绝调用；增大 Core 限制不会在重启前放大 Gateway 启动时确认的额度。启动诊断通过固定消息区分传输失败、查询被拒、响应畸形/不完整、版本不兼容和容量无效，不输出 Core 错误值。
+Rust 网关启动时通过 `/v1/capabilities` 读取隐私模式和输入容量。模式必须是 `disabled`、`shadow`、`advisory` 或 `enforcing`；未知模式不会关闭隐私。实际载荷限制继续生效。disabled 模式不依赖旧的 check 或 reuse 批准合同。隐私模式使用 check v2 和 v1 载荷。发现失败或缺少必需的隐私合同支持时，模型入口返回 HTTP 503，健康检查和 Core/MCP 转发仍可用。修改模式或容量后需重启 Gateway。不协商发送或返回凭据、有效期、依赖数量限制。检查顺序、失败行为及配套升级要求见[上下文历史与隐私检查](context-protection.md)。
 
 `PC_GATEWAY_MAX_BODY_BYTES` 默认 16 MiB（1 MiB = 1,048,576 字节）。模型输入的有效上限是该配置、 Core 声明的输入容量和当前完整正文解析器 1 MiB 硬上限的最小值。部署上限为零时，模型输入禁用，返回 HTTP 503 和 `input_capacity_disabled`，不表示 Core 能力查询失败。 Content-Length 预检和 chunked 正文实际读取都受限。执行器还会在 prepared context 注入/重放、 固定指令注入 和协议渲染后，检查最终 UTF-8 JSON 正文字节数。Chat 和 Responses 的固定指令都计入有效输入上限。客户端正文在注入前未超限，也可能因加入固定指令而超限。入口正文超限返回 HTTP 413；最终正文超限返回 HTTP 403 和 `request_payload_too_large`，不会发送模型。放大配置不能绕过解析器硬上限。
 
 固定长度和 chunked/SSE provider 响应的默认缓冲上限均为 1 MiB。传输器显式设置的缓冲上限可以进一步收紧该值。输入 `payload_bytes` **不声明**输出额度。 Core 的响应配置、内容检查以及 JSON/RPC 包装仍有各自的限制，因此低于 1 MiB 的正文也可能被拒绝。 UDS 客户端的 8 MiB RPC 响应解析上限属于另一个传输方向，不是模型正文容量。
 
-响应缓冲超限时丢弃响应，返回 HTTP 400 和 `response_buffer_limit_exceeded`。不会释放 provider 正文，也不会自动重发。执行观察保留 `PossiblySent` 与 `Withheld` 终态： provider 可能已经计费。这不代表收到了完整响应，也不承诺零费用。该观察仅在进程内可见；本阶段尚未导出含尝试次数、执行终态与发送状态的可读取调用记录。 G5-A 的“可能已计费进入调用证据”仍待接入 [#2506](https://github.com/oceanbase/powercontext/pull/2506)，并通过导出记录的回归测试后才能验收。更小的完整响应仍须通过 `before_release` 才能释放。
+响应缓冲超限时丢弃响应，返回 HTTP 400 和 `response_buffer_limit_exceeded`。不会释放 provider 正文，也不会自动重发。执行观察保留 `PossiblySent` 与 `Withheld` 终态： provider 可能已经计费。这不代表收到了完整响应，也不承诺零费用。该观察仅在进程内可见；本阶段尚未导出含尝试次数、执行终态与发送状态的可读取调用记录。 G5-A 的“可能已计费进入调用证据”仍待接入 [#2506](https://github.com/oceanbase/powercontext/pull/2506)，并通过导出记录的回归测试后才能验收。更小的完整响应仅在 enforcing 模式下需要通过 `before_release`。
 
-透明 Core/MCP 转发继续使用部署正文上限，不消耗模型输入额度。 `PC_GATEWAY_MAX_CONCURRENT`（默认 64）分别限制模型调用与 fallback 调用， 活跃的 fallback SSE 连接不会耗尽模型并发许可。两类合计最多可持有配置值两倍的许可， 不含豁免的健康探测；该设置不是进程全局并发上限。 模型许可由实际 HTTP/1 连接 owner 持有，覆盖本地响应交付及相关请求工作结束， 包括 body EOF/drop 后仍由框架缓冲的待写数据。模型响应声明 `Connection: close`； 连接正常完成表示本地完成，不证明客户端已经读取或接受响应。 原始 180 秒单调期限覆盖入口、执行和本地交付；到期直接结束连接，不另加交付或清理窗口， 部分响应可能截断，错误 JSON 仅尽力返回。框架实际观察到断连时以 `request_cancelled` 停止本地工作； 没有观察到断连的网络失联由原期限收束。交付中断保留已完成的执行终态和模型发送事实， 包括 `ReleaseAuthorized` 与 `ResponseReceived`；取消不证明 provider 回滚，也不代表可以安全重发。 进程内 `ExecutionSnapshot::local_delivery` 用 `NotStarted`、`InProgress`、`Completed` 与 `Interrupted(reason)` 表示模型内容的交付状态；拒绝和生命周期错误响应不启动模型内容交付。 它独立于执行终态，不持有响应字节或并发许可。 fallback 许可仍随响应 body 持有，直到 body drop；fallback 保留认证、keep-alive 与流式行为， 不继承模型期限或强制关闭连接策略。provider 发送与 HTTP Core RPC 使用全新 HTTP/1 连接，不复用空闲连接； UDS Core 客户端保留有界空闲连接池。Gateway 从首个停机信号起最多排空 25 秒，并将进程退出限制在 30 秒内。 `/healthz` 豁免两类并发限制。已知 Content-Length 的 fallback 超限请求在转发前返回 413。 未知长度超限会产生 body error：前缀可能已经到达 Core，转发失败时代理返回 502。 这不是成功截断，Gateway 不会通过完整缓冲 MCP 流来强制统一错误状态码。
+透明 Core/MCP 转发继续使用部署正文上限，不消耗模型输入额度。 `PC_GATEWAY_MAX_CONCURRENT`（默认 64）分别限制模型调用与 fallback 调用， 活跃的 fallback SSE 连接不会耗尽模型并发许可。两类合计最多可持有配置值两倍的许可， 不含豁免的健康探测；该设置不是进程全局并发上限。 模型许可由实际 HTTP/1 连接 owner 持有，覆盖本地响应交付及相关请求工作结束， 包括 body EOF/drop 后仍由框架缓冲的待写数据。模型响应声明 `Connection: close`； 连接正常完成表示本地完成，不证明客户端已经读取或接受响应。 原始 180 秒单调期限覆盖入口、执行和本地交付；到期直接结束连接，不另加交付或清理窗口， 部分响应可能截断，错误 JSON 仅尽力返回。框架实际观察到断连时以 `request_cancelled` 停止本地工作； 没有观察到断连的网络失联由原期限收束。交付中断保留已完成的执行终态和模型发送事实， 包括 `Released` 与 `ResponseReceived`；取消不证明 provider 回滚，也不代表可以安全重发。 进程内 `ExecutionSnapshot::local_delivery` 用 `NotStarted`、`InProgress`、`Completed` 与 `Interrupted(reason)` 表示模型内容的交付状态；拒绝和生命周期错误响应不启动模型内容交付。 它独立于执行终态，不持有响应字节或并发许可。 fallback 许可仍随响应 body 持有，直到 body drop；fallback 保留认证、keep-alive 与流式行为， 不继承模型期限或强制关闭连接策略。provider 发送与 HTTP Core RPC 使用全新 HTTP/1 连接，不复用空闲连接； UDS Core 客户端保留有界空闲连接池。Gateway 从首个停机信号起最多排空 25 秒，并将进程退出限制在 30 秒内。 `/healthz` 豁免两类并发限制。已知 Content-Length 的 fallback 超限请求在转发前返回 413。 未知长度超限会产生 body error：前缀可能已经到达 Core，转发失败时代理返回 502。 这不是成功截断，Gateway 不会通过完整缓冲 MCP 流来强制统一错误状态码。
 
 这些是逐正文和分类并发限制，不是驻留字节测量，也不构成进程 RSS 上限。全局驻留字节记账与输出容量发现属于 [#2464 的 G5-B 后续工作](https://github.com/oceanbase/powercontext/issues/2464)。
 
@@ -271,7 +271,7 @@ Rust Gateway 在启动时通过 `/v1/capabilities` 查询一次 `context_protect
 自动处理按退避间隔重试。只有前者更低时才复用前缀。工具输出较多的回合通常满足这一条件；长会话的前缀不断增长后，就不再满足。随后 Server 把抽取指令、输出 Schema 和该 Source 的来源信息发给
 `POST /gateway/v1/extract`。网关把它们作为一条用户消息追加在保留的请求和响应之后，关闭抽取请求的工具选择，并发往
 Agent 自己的目标和账号。请求保留工具、`prompt_cache_key`、推理设置和响应格式等缓存相关字段。该请求
-照常经过 Server 的 `before_send` 和 `before_release` 检查。前缀里含有网关注入的记忆块，抽取指令说明
+按配置模式检查完整保留前缀和新抽取指令：disabled 不扫描，shadow/advisory 观察输入，enforcing 检查输入和输出。不携带旧上下文凭据。前缀里含有网关注入的记忆块，抽取指令说明
 `BEGIN_POWERCONTEXT_*` 与 `END_POWERCONTEXT_*` 标记之间的内容不是这一回合的证据。enforcing 模式下，Server 会暂扣重放服务商加密推理的请求，
 因此对 Codex 等客户端，抽取会回退到普通抽取。它不注入、也不沉淀。Server
 用与普通抽取相同的 Schema 和规则校验回复。Server 等待这次请求的时间与普通抽取相同，为

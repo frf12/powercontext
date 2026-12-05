@@ -13,9 +13,7 @@
 // limitations under the License.
 #![cfg(unix)]
 
-use pc_gateway_transport::{
-    AdmittedSend, GatewayTransport, ReqwestTransport, SendOutcome, Transport,
-};
+use pc_gateway_transport::{GatewayTransport, ModelSend, ReqwestTransport, SendOutcome, Transport};
 use serde_json::{json, Value};
 use std::{os::unix::fs::PermissionsExt, path::Path};
 
@@ -30,8 +28,8 @@ fn script(directory: &Path, body: &str) -> std::path::PathBuf {
     path
 }
 
-fn admitted() -> AdmittedSend {
-    AdmittedSend {binding:"approved-prompt".into(),payload:serde_json::to_vec(&json!({
+fn admitted() -> ModelSend {
+    ModelSend {payload:serde_json::to_vec(&json!({
         "model":"sonnet","messages":[{"role":"user","content":"ordinary request"}],"stream":false
     })).unwrap().into(),target_url:"claude-cli://execute".into(),headers:vec![],stream:false}
 }

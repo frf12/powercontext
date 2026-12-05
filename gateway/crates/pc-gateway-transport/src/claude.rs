@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::{AdmittedSend, NotSentReason, RawResponse, SendIndeterminateReason, SendOutcome};
+use crate::{ModelSend, NotSentReason, RawResponse, SendIndeterminateReason, SendOutcome};
 use serde_json::{json, Value};
 use std::{
     ffi::OsString,
@@ -36,7 +36,7 @@ fn forbidden_override() -> bool {
     .any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()))
 }
 
-pub(super) async fn send(executable: &OsString, send: AdmittedSend) -> SendOutcome {
+pub(super) async fn send(executable: &OsString, send: ModelSend) -> SendOutcome {
     if forbidden_override() {
         return SendOutcome::NotSent(NotSentReason::RejectedLocally);
     }
@@ -54,7 +54,7 @@ pub(super) async fn send(executable: &OsString, send: AdmittedSend) -> SendOutco
         return SendOutcome::NotSent(NotSentReason::RejectedLocally);
     }
     let start = Instant::now();
-    // The admitted JSON is the exact prompt byte sequence, not an unchecked reconstruction.
+    // The rendered JSON is the exact prompt byte sequence passed to the CLI.
     // Claude Code owns its internal HTTP and retries. This path is unavailable under enforcing Core.
     let output = run(
         executable,

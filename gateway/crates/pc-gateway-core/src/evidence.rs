@@ -149,8 +149,8 @@ impl<'a> CallRecorder<'a> {
     pub(crate) fn prepare_failed(&mut self) {
         self.sink.record_not_sent(0, "prepare_failed");
     }
-    pub(crate) fn authorized(&mut self) {
-        self.call.release_authorized_ms = Some(self.observation.elapsed_ms());
+    pub(crate) fn response_ready(&mut self) {
+        self.call.response_ready_ms = Some(self.observation.elapsed_ms());
     }
 
     pub(crate) fn finish(&mut self, outcome: &ManagedOutcome) {

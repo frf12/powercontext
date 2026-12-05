@@ -678,10 +678,9 @@ mod tests {
             );
             assert_eq!(
                 observation.snapshot().execution,
-                ExecutionState::Finished(expected_stop.map_or(
-                    ExecutionTerminal::ReleaseAuthorized,
-                    ExecutionTerminal::Stopped
-                ))
+                ExecutionState::Finished(
+                    expected_stop.map_or(ExecutionTerminal::Released, ExecutionTerminal::Stopped)
+                )
             );
             assert!(owner.lifecycle().is_none());
             assert_eq!(received.sends.load(Ordering::SeqCst), 1);
@@ -753,7 +752,7 @@ mod tests {
             let terminal = observation.snapshot().execution;
             assert_eq!(
                 terminal,
-                ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+                ExecutionState::Finished(ExecutionTerminal::Released)
             );
             assert_eq!(
                 observation.snapshot().model_send,
@@ -971,7 +970,7 @@ mod tests {
         );
         assert_eq!(
             observation.snapshot().execution,
-            ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+            ExecutionState::Finished(ExecutionTerminal::Released)
         );
         assert_eq!(
             observation.snapshot().model_send,
@@ -1071,7 +1070,7 @@ mod tests {
         let terminal = observation.snapshot().execution;
         assert_eq!(
             terminal,
-            ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+            ExecutionState::Finished(ExecutionTerminal::Released)
         );
         assert_eq!(
             observation.snapshot().local_delivery,
@@ -1362,7 +1361,7 @@ mod tests {
         assert_eq!(snapshot.local_delivery, LocalDeliveryState::Completed);
         assert_eq!(
             snapshot.execution,
-            ExecutionState::Finished(ExecutionTerminal::ReleaseAuthorized)
+            ExecutionState::Finished(ExecutionTerminal::Released)
         );
         assert_eq!(snapshot.model_send, ModelSendState::ResponseReceived);
         assert_eq!(snapshot.stop_reason, None);

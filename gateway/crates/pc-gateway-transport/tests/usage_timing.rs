@@ -14,7 +14,7 @@
 
 //! Real HTTP transport fixtures; these are local providers, not hosted-model acceptance.
 use pc_gateway_evidence::{UsageCompleteness, UsageEvidence, UsageMapping};
-use pc_gateway_transport::{AdmittedSend, ReqwestTransport, SendOutcome, Transport};
+use pc_gateway_transport::{ModelSend, ReqwestTransport, SendOutcome, Transport};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -38,8 +38,7 @@ async fn response(
     });
     let transport = ReqwestTransport::new(Duration::from_secs(5));
     let outcome = transport
-        .send(AdmittedSend {
-            binding: "test".into(),
+        .send(ModelSend {
             payload: bytes::Bytes::from_static(b"{}"),
             target_url: format!("http://{addr}/v1/responses"),
             headers: vec![],
@@ -171,8 +170,7 @@ async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
             });
             let transport = ReqwestTransport::new(Duration::from_millis(100));
             let outcome = transport
-                .send(AdmittedSend {
-                    binding: "fixture".into(),
+                .send(ModelSend {
                     payload: bytes::Bytes::from_static(b"{}"),
                     target_url: format!("http://{address}/provider"),
                     headers: vec![],

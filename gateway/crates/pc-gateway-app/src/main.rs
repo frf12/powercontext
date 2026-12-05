@@ -22,7 +22,7 @@
 //! 环境变量：PC_GATEWAY_LISTEN、PC_GATEWAY_CORE_UDS、PC_GATEWAY_CORE_BASE、
 //! PC_GATEWAY_API_KEY（网关密钥，替代服务商 key）、PC_GATEWAY_UPSTREAM_URL、
 //! PC_GATEWAY_UPSTREAM_API_KEY、PC_GATEWAY_UPSTREAM_PROFILE、
-//! PC_GATEWAY_POLICY_VERSION、PC_GATEWAY_MAX_ATTEMPTS、PC_GATEWAY_DEGRADE。
+//! PC_GATEWAY_POLICY_VERSION、PC_GATEWAY_MAX_ATTEMPTS。
 
 mod authentication;
 mod codex_task_outcome_guidance;
@@ -59,7 +59,6 @@ pub struct AppState {
     pub upstream_responses_api_key: String,
     pub subscription: Option<pc_gateway_auth::SubscriptionAuth>,
     pub api_key: Option<String>,
-    pub degrade: pc_gateway_core::DegradePolicy,
     /// 是否调 prepare 注入上下文（默认关）。
     pub injection: Injection,
     /// Responses 入口是否注入：默认跟随 injection，
@@ -67,7 +66,7 @@ pub struct AppState {
     pub inject_responses: bool,
     /// 注入时同时请求代码证据：`PC_GATEWAY_INJECTION_CODE=on`（默认关）。
     pub inject_code: bool,
-    /// 过检后同步沉淀对话（默认关）。
+    /// 同步沉淀可交付的对话（默认关）。
     pub sediment: bool,
     /// 默认内置固定指令，插入 Responses 和 Chat 请求；文件可覆盖，`PC_GATEWAY_STEERING=off` 可关闭。
     pub steering: Option<String>,
@@ -77,8 +76,8 @@ pub struct AppState {
     pub default_scope: String,
     /// Confirmed model input intersection in bytes; zero pauses model routes.
     pub max_body_bytes: usize,
-    /// 启动时查 capabilities 确定降级资格：enforcing=true 或查询失败 → 不允许。
-    pub degradation_allowed: bool,
+    /// Trusted startup mode is explicitly disabled, shadow or advisory.
+    pub non_enforcing: bool,
 }
 
 #[tokio::main]
@@ -176,11 +175,6 @@ async fn main() {
         .and_then(|v| v.parse().ok())
         .filter(|v| *v > 0)
         .unwrap_or(64);
-    let degrade = match std::env::var("PC_GATEWAY_DEGRADE").as_deref() {
-        Ok("passthrough") => pc_gateway_core::DegradePolicy::PassthroughWithoutMemory,
-        _ => pc_gateway_core::DegradePolicy::Pause,
-    };
-
     let steering_enabled = default_on("PC_GATEWAY_STEERING").unwrap_or_else(|reason| {
         eprintln!("{reason}");
         std::process::exit(2);
@@ -250,7 +244,9 @@ async fn main() {
         .and_then(|caps| caps.input_payload_limit())
         .map(|limit| limit.min(max_body_bytes))
         .unwrap_or(0);
-    let degradation_allowed = capabilities.as_ref().is_some_and(|caps| !caps.enforcing);
+    let non_enforcing = capabilities
+        .as_ref()
+        .is_some_and(|caps| caps.mode != pc_gateway_types::ProtectionMode::Enforcing);
     let sediment = matches!(std::env::var("PC_GATEWAY_SEDIMENT").as_deref(), Ok("on"));
     let capture_batch = capabilities
         .as_ref()
@@ -261,7 +257,7 @@ async fn main() {
             "PC_GATEWAY_SEDIMENT=on, but Core does not offer batch Source capture; turns are not sedimented until Core is upgraded and the gateway restarted"
         );
     }
-    if subscription_kind == Some(pc_gateway_auth::Subscription::Claude) && !degradation_allowed {
+    if subscription_kind == Some(pc_gateway_auth::Subscription::Claude) && !non_enforcing {
         eprintln!("Claude CLI requires confirmed non-enforcing Core; its internal HTTP sends are not observable");
         std::process::exit(2);
     }
@@ -270,7 +266,7 @@ async fn main() {
     let prefix_extraction = prefix_extraction_requested
         && match subscription_kind {
             None => true,
-            Some(pc_gateway_auth::Subscription::Codex) => degradation_allowed,
+            Some(pc_gateway_auth::Subscription::Codex) => non_enforcing,
             Some(_) => false,
         };
     if prefix_extraction_requested && !prefix_extraction {
@@ -306,7 +302,12 @@ async fn main() {
                     .and_then(|caps| caps.limits.atomic_memory_input_tokens),
             ))
             .with_capture_batch_limit(capture_batch)
-            .with_core_enforcement(capabilities.as_ref().is_none_or(|caps| caps.enforcing)),
+            .with_protection_mode(
+                capabilities
+                    .as_ref()
+                    .map(|caps| caps.mode)
+                    .unwrap_or(pc_gateway_types::ProtectionMode::Enforcing),
+            ),
         ),
         evidence,
         upstream_profile: std::env::var("PC_GATEWAY_UPSTREAM_PROFILE")
@@ -321,7 +322,6 @@ async fn main() {
             .or_else(|_| std::env::var("PC_GATEWAY_UPSTREAM_API_KEY"))
             .unwrap_or_default(),
         api_key,
-        degrade,
         injection: injection_mode(
             std::env::var("PC_GATEWAY_INJECTION").ok().as_deref(),
             std::env::var("PC_GATEWAY_CORE_UDS").is_ok(),
@@ -340,7 +340,7 @@ async fn main() {
         default_scope: std::env::var("PC_GATEWAY_DEFAULT_SCOPE")
             .unwrap_or_else(|_| "gateway:default".into()),
         max_body_bytes: model_body_bytes,
-        degradation_allowed,
+        non_enforcing,
     });
 
     let executor = state.executor.clone();
@@ -419,7 +419,7 @@ fn router(state: Arc<AppState>, proxy_state: proxy::ProxyState) -> Router {
 }
 
 /// A failed or incompatible startup discovery pauses model routes. Core still
-/// checks every send/release; restart the gateway to rediscover changed limits.
+/// privacy mode is deployment configuration; restart to rediscover changed limits.
 async fn resolve_core_capabilities(
     link: link::CoreLink,
 ) -> Result<pc_gateway_types::ContextProtectionCapabilities, &'static str> {

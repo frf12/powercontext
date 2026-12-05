@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::{AdmittedSend, NotSentReason, ReqwestTransport, SendOutcome, Transport};
+use crate::{ModelSend, NotSentReason, ReqwestTransport, SendOutcome, Transport};
 use std::ffi::OsString;
 
 /// One HTTP egress or a configured CLI execution boundary; no provider routing table.
@@ -32,7 +32,7 @@ impl GatewayTransport {
 }
 
 impl Transport for GatewayTransport {
-    async fn send(&self, send: AdmittedSend) -> SendOutcome {
+    async fn send(&self, send: ModelSend) -> SendOutcome {
         if send.target_url == "claude-cli://execute" {
             let Some(executable) = self.claude.as_ref() else {
                 return SendOutcome::NotSent(NotSentReason::RejectedLocally);
@@ -43,7 +43,7 @@ impl Transport for GatewayTransport {
         }
     }
 
-    async fn cancel(&self, send: &AdmittedSend) {
+    async fn cancel(&self, send: &ModelSend) {
         self.http.cancel(send).await;
     }
 }

@@ -117,7 +117,7 @@ pub struct CallEvidence {
     /// Elapsed from call start (monotonic milliseconds).
     pub duration_ms: u64,
     pub release_decision_ms: Option<u64>,
-    pub release_authorized_ms: Option<u64>,
+    pub response_ready_ms: Option<u64>,
     /// Unavailable with the current fully buffered transport, including non-streaming Responses.
     pub upstream_ttft_ms: Option<u64>,
     /// Canonical tail classification of the inbound request, when the executor classified it.

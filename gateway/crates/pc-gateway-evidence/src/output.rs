@@ -34,10 +34,11 @@ fn operational_outcome(event: &EvidenceEvent) -> Option<OperationalOutcome> {
     use OperationalOutcome::*;
     match event {
         EvidenceEvent::Call(call) => match call.terminal {
-            Terminal::ReleaseAuthorized | Terminal::Degraded => call
-                .upstream_status
-                .map(|status| if status >= 400 { Failure } else { Success }),
-            Terminal::Blocked | Terminal::Withheld | Terminal::AdmissionExpired => Some(Blocked),
+            Terminal::Released => {
+                call.upstream_status
+                    .map(|status| if status >= 400 { Failure } else { Success })
+            }
+            Terminal::Blocked | Terminal::Withheld => Some(Blocked),
             Terminal::SendIndeterminate
             | Terminal::NotSent
             | Terminal::GatePaused

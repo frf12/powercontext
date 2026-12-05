@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import asyncio
-import hmac
 import logging
 import warnings
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
@@ -64,14 +63,9 @@ from powercontext.builtin.runtime import (
 )
 from powercontext.builtin.runtime.composition import open_builtin_runtime
 from powercontext.builtin.runtime.config import BuiltinConfig
-from powercontext.builtin.runtime.context_bindings import BindingCodec
 from powercontext.builtin.runtime.context_check import (
     MAX_CHECK_BODY_BYTES,
-    MAX_PREPARED_CONTEXTS,
-    RESPONSE_CORRELATION,
-    SEND_VALIDITY,
 )
-from powercontext.builtin.runtime.context_reuse import MAX_REUSE_DEPENDENCIES
 from powercontext.builtin.runtime.processing_registry import processing_capabilities
 from powercontext.builtin.sources import CONTENT_SOURCE_NAME
 from powercontext.http import (
@@ -345,7 +339,7 @@ def create_server_app(  # noqa: C901
                 await recovery.initialize()
                 app.state.owner_recovery = recovery
                 await resources.enter_async_context(recovery.monitor())
-            server_id = await _initialize_server_identity(runtime, cursor_secret)
+            server_id = await _initialize_server_identity(runtime)
             records = runtime._records()
             if not isinstance(records, RelationalRecordService):
                 raise TypeError("Plugins require relational record storage")  # noqa: TRY003
@@ -554,16 +548,10 @@ def _upgrade_security(settings, access, legacy_static_principal, *, injected: bo
         return None
 
 
-async def _initialize_server_identity(runtime: BuiltinRuntime, cursor_secret: bytes | None) -> str:
+async def _initialize_server_identity(runtime: BuiltinRuntime) -> str:
     identity_repository = ServerIdentityRepository(runtime.primary_database)
     await identity_repository.initialize()
     server_id = await identity_repository.load_or_create()
-    if cursor_secret is not None:
-        runtime.context_binding_codec = BindingCodec(
-            key=hmac.digest(cursor_secret, b"powercontext.context-bindings.v1", "sha256"),
-            key_id="server-v1",
-            deployment_id=server_id,
-        )
     return server_id
 
 
@@ -854,18 +842,12 @@ async def _server_capabilities(runtime: BuiltinRuntime) -> Capabilities:
         search_modes=[MemorySearchMode(mode) for mode in capabilities.memory_search_modes],
         context_versions=[PreparedContextSchema(version) for version in capabilities.context_versions],
         context_protection=ContextProtectionCapabilities.model_validate({
-            "check_versions": ["powercontext.context-check.v1"],
+            "check_versions": ["powercontext.context-check.v2"],
             "payload_versions": ["powercontext.model-json-payload.v1"],
-            "reuse_versions": list(capabilities.context_reuse_versions),
-            "reuse_families": list(capabilities.context_reuse_families),
+            "mode": runtime.inference_protection.mode,
             "enforcing": runtime.inference_protection.mode == "enforcing",
             "limits": {
                 "payload_bytes": min(runtime.inference_protection.max_payload_bytes, MAX_CHECK_BODY_BYTES),
-                "binding_bytes": runtime.context_binding_codec.max_token_bytes,
-                "prepared_contexts": MAX_PREPARED_CONTEXTS,
-                "dependencies": MAX_REUSE_DEPENDENCIES,
-                "send_seconds": int(SEND_VALIDITY.total_seconds()),
-                "correlate_seconds": int(RESPONSE_CORRELATION.total_seconds()),
                 "capture_batch_sources": MAX_CAPTURE_BATCH_SOURCES,
                 **(
                     {}

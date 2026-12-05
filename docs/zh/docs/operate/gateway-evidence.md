@@ -60,10 +60,10 @@ application operation，也不是 worker 的 inference generation。
 
 | 证据事实 | 顶层运维 `outcome` |
 | --- | --- |
-| 调用 `release_authorized` 或 `degraded`，已观察上游状态码 < 400 | `success` |
+| 调用 `released`，已观察上游状态码 < 400 | `success` |
 | 同上，已观察上游状态码 >= 400 | `failure` |
 | 同上，上游状态码缺失 | null |
-| 调用 `blocked`、`withheld`、`admission_expired` | `blocked` |
+| 调用 `blocked`、`withheld` | `blocked` |
 | 调用 `send_indeterminate`、`not_sent`、`gate_paused` 或已确认原因的 `stopped` | `failure` |
 | 调用 `abandoned`，不论销毁时的取消意图/期限事实 | null |
 | 尝试 `delivered` | `success` |
@@ -73,7 +73,7 @@ application operation，也不是 worker 的 inference generation。
 
 null 表示分类不可得，不是 `success` 或 `noop`。销毁时存在取消意图不能证明取消原因，因此不投影为
 `cancelled`。保留嵌套的 terminal、sending、interruption 和尝试 outcome；通用 outcome 不能替代这些事实。
-这里的 `success` 不证明降级输出获得 strict 释放批准、客户端收到、任务采用或任务成功。
+这里的 `success` 不证明普通模式获得 Core 批准、客户端收到、任务采用或任务成功。
 顶层 `duration_ms` 复制调用/尝试耗时；delivery 为 null，因为其 `elapsed_ms` 使用不同的起点。
 
 现有托管 Collector 接收 Server OTLP 日志，并通过 Server 字段白名单精简；默认**不采集** Gateway stdout，
@@ -92,9 +92,8 @@ null 表示分类不可得，不是 `success` 或 `noop`。销毁时存在取消
 记录不证明任务身份或 Source 投影覆盖；除非嵌入宿主另行提供关联，否则没有任务关联能力。
 
 覆盖从 `Executor::run` 被轮询时开始。认证、非法请求体、中间件拒绝以及其他执行前入口错误不在本证据流内。
-完整模型响应不代表释放成功。`attempts` 只统计实际交给 transport 的尝试，包含降级发送；
-准入过期而未发送时为零。重试沿用同一 `call_id`，只有重新准入后真实发送才增加尝试编号。
-不确定尝试不重发。演示接口 `record_not_sent(0, ...)` 的 prepare/capture/降级诊断不导出，
+完整模型响应不代表交付成功。`attempts` 只统计实际交给 transport 的尝试。重试沿用同一 `call_id`，只有再次交给 transport 时才增加尝试编号。
+不确定尝试不重发。演示接口 `record_not_sent(0, ...)` 的 prepare/capture 诊断不导出，
 也不被当作模型未发送事实。
 
 ## 回合类型
@@ -124,14 +123,14 @@ reasoning 一类条目以及服务商已在响应内执行完毕的工具为 ass
 ## 终态与发送事实
 
 `call` 记录包含 `terminal`、`sending`、`attempts`、`upstream_status`、归一化 `usage`、`internal`、
-可选 `interruption` 和计时字段。`internal` 为 true 表示宿主用 `X-PowerContext-Turn: internal` 标记了该请求；网关仍会执行检查并转发，但不准备、不注入、不重放，也不把它捕获为回合。终态取值为 `release_authorized`、`blocked`、`withheld`、
-`send_indeterminate`、`not_sent`、`gate_paused`、`degraded`、`admission_expired`、`abandoned`。
+可选 `interruption` 和计时字段。`internal` 为 true 表示宿主用 `X-PowerContext-Turn: internal` 标记了该请求；网关仍按配置模式处理隐私检查并转发，但不准备、不注入、不重放，也不把它捕获为回合。终态取值为 `released`、`blocked`、`withheld`、
+`send_indeterminate`、`not_sent`、`gate_paused`、`abandoned`。
 已知生命周期停止编码为 `{"stopped":"deadline_exceeded"}`、`{"stopped":"gateway_shutdown"}`
 或 `{"stopped":"request_cancelled"}`。
 生命周期快照与证据共享 `pc-gateway-types` 的 `ExecutionTerminal`、`ModelSendState`；
 `ManagedOutcome` 只保留一处终态映射。core 与 evidence 现有 Rust 导入名称继续通过重导出提供。
 `sending` 独立表示 `no_send`、`definitely_not_sent`、`possibly_sent`、`response_received`。
-取得响应后发生释放拒绝或期限过期，仍保留 `response_received` 与已上报的 usage。
+取得响应后必需的输出检查拒绝，仍保留 `response_received` 与已上报的 usage。
 
 执行所有者记录已确认的期限、停机或取消停止。pending 执行 future 销毁时，证据保留所有者的终态和发送事实；
 没有已知停止原因的销毁仍记为 `abandoned`。共享取消信号已设置时，销毁观测字段 `interruption` 为
@@ -186,17 +185,17 @@ SSE 媒体类型在分离参数后按大小写不敏感方式比较。usage 与�
 | `response_first_byte_ms` | 从等待响应头**之前**的 transport 发送起点至首个非空 HTTP 正文 chunk |
 | `response_complete_ms` | 从同一 transport 起点至完整缓冲响应 |
 | `upstream_ttft_ms` | 始终为 null；HTTP JSON/SSE 字节无法证明模型首 token |
-| `release_decision_ms` | 创建请求控制至 before-release 检查返回，包含错误与拒绝 |
-| `release_authorized_ms` | 创建请求控制至通过校验且未过期的释放批准，位于可选 capture 之后 |
+| `release_decision_ms` | 创建请求控制至 enforcing 输出检查返回，包含错误与拒绝；未执行输出检查时为空 |
+| `response_ready_ms` | 创建请求控制至响应就绪，位于必需的输出检查和可选 capture 之后 |
 | 交付 `elapsed_ms` | 创建请求控制至所标记的框架观测 |
 
 执行器交接与 transport 自身的发送起点不同，两者的精确偏移没有记录。
 `started_ms + response_first_byte_ms` 或 `started_ms + response_complete_ms` 不能得到精确的调用相对时间戳。
 
-`delivery` 在获准/降级响应体放入 HTTP 响应时报告 `framework_handoff`，框架首次轮询取出非空 data frame
+`delivery` 在交付响应体放入 HTTP 响应时报告 `framework_handoff`，框架首次轮询取出非空 data frame
 时报告 `first_body_frame`，取出包含首个可识别模型输出编码字节的 frame 时报告 `first_model_content`，
 包装的 body 报告完成时为 `body_completed`，观察到完成之前被丢弃时为 `body_dropped`。
-strict 模式的释放批准先于框架交接、首个 data frame 与首内容观测。降级响应没有释放批准时间。
+enforcing 模式的输出检查先于框架交接、首个 data frame 与首内容观测。`response_ready_ms` 记录就绪时刻，不表示批准有效期。
 
 首内容边界识别 OpenAI Chat/Responses JSON 与所支持 SSE 输出中的非空 assistant 文本、拒绝字符串、
 函数调用名称及参数，包含 Responses 重放。仅含 role、usage、reasoning、error 及其他控制信息的事件不触发。

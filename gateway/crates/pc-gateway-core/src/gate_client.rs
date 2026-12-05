@@ -18,19 +18,19 @@ use pc_gateway_types::{
 };
 use std::future::Future;
 
-/// Core 检查的客户端抽象（PR #2199：单端点两阶段契约）。
+/// Core content scanning, preparation and capture client.
 /// 实现：TCP（独立部署形态）或 UDS（同机组合部署形态）；
 /// 嵌入式实现直接进程内调用等价算法。
 ///
-/// Gate 不可用 → `GateUnavailable`。是否降级为无记忆直通由调用方
-/// 的 `DegradePolicy` 决定（仅对未配置强制规则的 Scope 允许）。
+/// Enforcing callers require complete scans. Observation modes never block on
+/// scanner failure; disabled mode does not invoke the scanner.
 pub trait GateClient: Send + Sync {
     fn check(
         &self,
         request: ContextCheckRequest,
     ) -> impl Future<Output = Result<ContextCheckResult, GateError>> + Send;
 
-    /// GET_CAPABILITIES 能力发现：获知支持的模式、必需规则、可降级性等。
+    /// GET_CAPABILITIES 能力发现：获知部署模式、扫描合同及输入和沉淀容量。
     fn capabilities(&self) -> impl Future<Output = Result<serde_json::Value, GateError>> + Send;
 
     /// PREPARE_CONTEXT：检索并装配注入内容（智力全在 Core；网关只放置）。
@@ -39,8 +39,8 @@ pub trait GateClient: Send + Sync {
         request: PrepareContextRequest,
     ) -> impl Future<Output = Result<PrepareContextResult, GateError>> + Send;
 
-    /// CAPTURE_CONTENT_SOURCES：在一个事务内沉淀一轮过检对话的全部分段（同步落库；提取在 PC 后台）。
-    /// best-effort：失败只记证据，不影响已过检响应的交付语义。
+    /// CAPTURE_CONTENT_SOURCES：在一个事务内沉淀一轮可交付对话的全部分段（同步落库；提取在 PC 后台）。
+    /// best-effort：失败只记证据，不影响响应交付。
     fn capture(
         &self,
         request: CaptureContentSourcesRequest,
