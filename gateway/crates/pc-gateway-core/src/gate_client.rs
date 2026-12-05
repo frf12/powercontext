@@ -14,7 +14,7 @@
 
 use pc_gateway_types::{
     CaptureContentSourcesRequest, ContextCheckRequest, ContextCheckResult, PrepareContextRequest,
-    PrepareContextResult,
+    PreparedContext,
 };
 use std::future::Future;
 
@@ -37,7 +37,7 @@ pub trait GateClient: Send + Sync {
     fn prepare(
         &self,
         request: PrepareContextRequest,
-    ) -> impl Future<Output = Result<PrepareContextResult, GateError>> + Send;
+    ) -> impl Future<Output = Result<PreparedContext, GateError>> + Send;
 
     /// CAPTURE_CONTENT_SOURCES：在一个事务内沉淀一轮过检对话的全部分段（同步落库；提取在 PC 后台）。
     /// best-effort：失败只记证据，不影响已过检响应的交付语义。

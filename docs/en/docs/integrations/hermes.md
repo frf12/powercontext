@@ -131,7 +131,7 @@ and Hermes may include returned historical context in requests to its own model.
 only the first connection, not an absence of subsequent network transmission. Third-party plugin code does not
 by itself imply a third-party network recipient. See [Server configuration](../operate/configuration.md),
 [inference privacy protection](../operate/inference-protection.md) and
-[context reuse and final admission](../operate/context-protection.md) for deployment and supported-payload boundaries.
+[context preparation and stateless privacy checks](../operate/context-protection.md) for deployment and supported-payload boundaries.
 Inference protection defaults to `disabled`; `shadow` and `advisory` observe requests without blocking delivery or
 inspecting responses. Installing this provider does not establish enforcing protection for all Hermes model traffic.
 
@@ -216,7 +216,7 @@ Hermes 0.20.4 sends `store: false` and `prompt_cache_key` on every Responses req
 
 The window check counts each UTF-8 byte of the request as a token, so leave room in `context_window_tokens` for
 Hermes' tool definitions, system prompt and conversation. Restart the gateway after changing Core's mode, because it
-discovers the mode at startup. See [Context reuse and final admission](../operate/context-protection.md) and
+discovers the mode at startup. See [context preparation and stateless privacy checks](../operate/context-protection.md) and
 [Inference privacy protection](../operate/inference-protection.md) before choosing a mode.
 
 ### Configure the gateway

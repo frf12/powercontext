@@ -18,9 +18,7 @@ use std::future::Future;
 /// 一次已获准的发送。
 #[derive(Debug, Clone)]
 pub struct AdmittedSend {
-    /// before_send allow 返回的不透明绑定字符串；必须原样用于 before_release。
-    pub binding: String,
-    /// 最终获准字节（渲染产物，binding 绑定的就是这些字节）。
+    /// 最终获准字节（渲染产物，检查阶段扫描的就是这些字节）。
     pub payload: Bytes,
     /// 获准目标 URL；不得静默重映射。
     pub target_url: String,

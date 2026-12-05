@@ -210,8 +210,8 @@ handoff_generation: boolean, search_modes: Array<MemorySearchMode>, context_vers
 export type Configuration = "configured" | "unconfigured" | "unknown";
 export type ConnectionAuthentication = "disabled" | "authenticated";
 export type ConnectionIdentity = { server_id: string, authentication: ConnectionAuthentication, access_mode: AccessControlMode, principal: AccessPrincipal | null, };
-export type ContextProtectionCapabilities = { check_versions: Array<string>, payload_versions: Array<string>, reuse_versions: Array<string>, reuse_families: Array<string>, enforcing: boolean, limits: ContextProtectionCapabilitiesLimits, };
-export type ContextProtectionCapabilitiesLimits = { payload_bytes: number, binding_bytes: number, prepared_contexts: number, dependencies: number, send_seconds: number, correlate_seconds: number,
+export type ContextProtectionCapabilities = { check_versions: Array<string>, payload_versions: Array<string>, enforcing: boolean, limits: ContextProtectionCapabilitiesLimits, };
+export type ContextProtectionCapabilitiesLimits = { payload_bytes: number,
 /**
  * The effective estimated-token limit of one Atomic Memory model input, including a deployment override. A gateway sizes each captured Source against it. Absent when the runtime does not report the limit.
  */

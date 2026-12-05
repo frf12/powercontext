@@ -16,10 +16,8 @@
 //!
 //! 关键语义（openapi/powercontext.yaml 原文）：
 //! - HTTP success alone is not approval——只有完整覆盖的 allow 才许可对应阶段；
-//! - 执行器必须在 deadline（valid_until / limits.send_seconds）前
-//!   发送/释放**恰好获批的字节**；
-//! - binding 是不透明字符串，绑定 phase、身份、目标、策略与精确载荷；
-//! - correlate_until 只是关联窗口，绝不许可新的发送。
+//! - 每个阶段都是对**当下字节**的一次独立隐私扫描；
+//! - before_release 不引用 before_send 的结果：两个阶段互不关联，也没有任何凭据需要携带。
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -71,27 +69,8 @@ impl ModelJsonPayload {
     }
 }
 
-/// prepare 复用信封的定位（binding + 文本位置；位置语义归 Core）。
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PreparedContextLocation {
-    pub binding: String,
-    pub location: ModelJsonTextLocation,
-}
-
-/// 线格式 JSON 指针 + 解码后 UTF-8 文本的半开字节区间。
-/// 指针形如 /messages/{i}/content 或 /messages/{i}/content/{j}/text，
-/// 必须指向 user 消息（PC 的 _message_text 强制校验）。
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ModelJsonTextLocation {
-    pub schema: String,
-    pub pointer: String,
-    pub start_byte: u64,
-    pub end_byte: u64,
-}
-
-pub const MODEL_JSON_TEXT_LOCATION_SCHEMA: &str = "powercontext.model-json-text-location.v1";
-
 /// `check_context` 请求：按 phase 二选一（内部标签即 phase 字段）。
+/// 两个阶段都不携带任何上下文凭据：每个阶段只提交自己守护的字节。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "phase", rename_all = "snake_case")]
 pub enum ContextCheckRequest {
@@ -99,14 +78,10 @@ pub enum ContextCheckRequest {
         scope_id: String,
         target_profile: String,
         payload: ModelJsonPayload,
-        /// 线格式必填：无复用块时也必须显式携带空数组。
-        prepared_contexts: Vec<PreparedContextLocation>,
     },
     BeforeRelease {
         scope_id: String,
         target_profile: String,
-        /// 对应 before_send allow 返回的 binding。
-        request_binding: String,
         payload: ModelJsonPayload,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         upstream_payload: Option<UpstreamResponsePayload>,
@@ -116,6 +91,7 @@ pub enum ContextCheckRequest {
 
 /// `check_context` 响应。两阶段共用 allow/block/withhold：
 /// before_release 的 allow 即放行决定，block 即拒绝释放。
+/// 裁决不携带凭据、有效期或关联窗口：它是关于这批字节的一次性结论。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContextCheckResult {
     pub schema: String,
@@ -125,14 +101,6 @@ pub struct ContextCheckResult {
     pub reason_codes: Vec<String>,
     pub coverage: ContextCheckCoverage,
     pub policy_version: String,
-    /// RFC3339 时间；发送/释放必须在此之前完成。
-    pub valid_until: String,
-    /// 仅 before_send allow 有；绝不许可新发送。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub correlate_until: Option<String>,
-    /// 仅 allow 有：不透明绑定字符串。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binding: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -146,8 +114,6 @@ pub struct ContextCheckCoverage {
 pub struct ContextProtectionCapabilities {
     pub check_versions: Vec<String>,
     pub payload_versions: Vec<String>,
-    pub reuse_versions: Vec<String>,
-    pub reuse_families: Vec<String>,
     pub enforcing: bool,
     pub limits: ContextProtectionLimits,
 }
@@ -155,11 +121,6 @@ pub struct ContextProtectionCapabilities {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContextProtectionLimits {
     pub payload_bytes: u64,
-    pub binding_bytes: u64,
-    pub prepared_contexts: u64,
-    pub dependencies: u64,
-    pub send_seconds: u64,
-    pub correlate_seconds: u64,
     /// Core 生效的 Atomic Memory 输入上限（估算 token）；Core 没有报告时为 `None`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub atomic_memory_input_tokens: Option<u64>,

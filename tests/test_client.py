@@ -368,10 +368,12 @@ def test_prepare_client_omits_the_receipt_flag_a_server_may_not_know() -> None:
     asyncio.run(scenario())
 
 
-def test_prepare_client_rejects_a_silently_ignored_reuse_request() -> None:
+def test_prepare_client_drops_the_deprecated_reuse_request() -> None:
     async def scenario() -> None:
+        bodies: list[dict[str, object]] = []
+
         def respond(request: httpx.Request) -> httpx.Response:
-            assert json.loads(request.content)["include_reuse"] is True
+            bodies.append(json.loads(request.content))
             return httpx.Response(
                 200,
                 json={
@@ -384,8 +386,13 @@ def test_prepare_client_rejects_a_silently_ignored_reuse_request() -> None:
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http_client:
             client = PowerContextClient("https://memory.example", http_client=http_client)
-            with pytest.raises(InvalidResponseError):
-                await client.prepare_context(PrepareContextRequest(scope_id="scope", query="task", include_reuse=True))
+            prepared = await client.prepare_context(
+                PrepareContextRequest(scope_id="scope", query="task", include_reuse=True)
+            )
+
+        # The deprecated flag never reaches the wire, so no Server is asked to honor it.
+        assert "include_reuse" not in bodies[0]
+        assert prepared.status == "empty"
 
     asyncio.run(scenario())
 
@@ -395,8 +402,10 @@ def test_prepare_client_rejects_a_silently_ignored_reuse_request() -> None:
     [
         {},
         {"phase": "before_release"},
-        {"binding": None},
         {"coverage": {"profile": "text-and-tools.v1", "complete": False}},
+        {"binding": "opaque"},
+        {"valid_until": "2026-10-26T12:00:00Z"},
+        {"target_endpoint": "https://model.example/v1/chat"},
     ],
 )
 def test_check_client_requires_matching_phase_and_complete_allow(change) -> None:
@@ -412,8 +421,6 @@ def test_check_client_requires_matching_phase_and_complete_allow(change) -> None
                     "reason_codes": [],
                     "coverage": {"profile": "text-and-tools.v1", "complete": True},
                     "policy_version": "test",
-                    "valid_until": "2026-10-26T12:00:00Z",
-                    "binding": "opaque",
                     **change,
                 },
             )
@@ -436,32 +443,25 @@ def test_check_client_requires_matching_phase_and_complete_allow(change) -> None
                     await client.check_context(request)
             else:
                 result = await client.check_context(request)
-                assert result.decision == "allow" and result.binding == "opaque"
+                assert result.decision == "allow"
 
     asyncio.run(scenario())
 
 
-def test_check_client_opt_in_uses_a_header_and_requires_the_core_target_on_allow() -> None:
+def test_check_client_never_asks_for_a_target_and_rejects_a_retired_credential() -> None:
     async def scenario() -> None:
         requests: list[httpx.Request] = []
-        include_target = True
-        decision = "allow"
+        payload: dict[str, object] = {
+            "schema": "powercontext.context-check.v1",
+            "phase": "before_send",
+            "decision": "allow",
+            "reason_codes": [],
+            "coverage": {"profile": "text-and-tools.v1", "complete": True},
+            "policy_version": "test",
+        }
 
         def respond(request: httpx.Request) -> httpx.Response:
             requests.append(request)
-            payload = {
-                "schema": "powercontext.context-check.v1",
-                "phase": "before_send",
-                "decision": decision,
-                "reason_codes": [],
-                "coverage": {"profile": "text-and-tools.v1", "complete": True},
-                "policy_version": "test",
-                "valid_until": "2026-10-26T12:00:00Z",
-            }
-            if decision == "allow":
-                payload["binding"] = "opaque"
-            if include_target and decision == "allow":
-                payload.update({"target_endpoint": "https://model.example/v1/chat", "target_protocol": "openai-chat"})
             return httpx.Response(200, json=payload)
 
         request = CheckContextRequest.model_validate({
@@ -477,20 +477,28 @@ def test_check_client_opt_in_uses_a_header_and_requires_the_core_target_on_allow
         })
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http_client:
             client = PowerContextClient("https://memory.example", http_client=http_client)
-            ordinary = await client.check_context(request)
-            assert ordinary.decision == "allow"
+            result = await client.check_context(request)
+            assert result.decision == "allow"
+            # No request asks Core to resolve a target endpoint or protocol.
             assert "X-PowerContext-Resolve-Target" not in requests[-1].headers
-            privileged = await client.check_context(request, resolve_target=True)
-            assert requests[-1].headers["X-PowerContext-Resolve-Target"] == "true"
-            assert json.loads(requests[-1].content) == json.loads(requests[-2].content)
-            assert privileged.target_endpoint == "https://model.example/v1/chat"
-            include_target = False
-            with pytest.raises(InvalidResponseError):
-                await client.check_context(request, resolve_target=True)
-            assert requests[-1].headers["X-PowerContext-Resolve-Target"] == "true"
-            decision = "block"
-            blocked = await client.check_context(request, resolve_target=True)
-            assert blocked.decision == "block" and blocked.target_endpoint is None
+            assert not {"binding", "target_endpoint", "target_protocol"} & set(json.loads(requests[-1].content))
+
+            # A Server that still answers with a retired credential, target, or deadline is not accepted.
+            for retired in (
+                {"binding": "opaque"},
+                {"target_endpoint": "https://model.example/v1/chat"},
+                {"target_protocol": "openai-chat"},
+                {"valid_until": "2026-10-26T12:00:00Z"},
+            ):
+                payload.update(retired)
+                try:
+                    with pytest.raises(InvalidResponseError):
+                        await client.check_context(request)
+                finally:
+                    for key in retired:
+                        payload.pop(key)
+
+            # A release request still carries the legacy binding field, and Core ignores it.
             before_release = CheckContextRequest.model_validate({
                 "scope_id": "scope",
                 "phase": "before_release",
@@ -499,10 +507,10 @@ def test_check_client_opt_in_uses_a_header_and_requires_the_core_target_on_allow
                 "completion": "complete",
                 "payload": request.root.payload.model_dump(by_alias=True),
             })
-            count = len(requests)
-            with pytest.raises(ValueError, match="before_send"):
-                await client.check_context(before_release, resolve_target=True)
-            assert len(requests) == count
+            payload["phase"] = "before_release"
+            released = await client.check_context(before_release)
+            assert released.decision == "allow"
+            assert json.loads(requests[-1].content)["request_binding"] == "opaque"
 
     asyncio.run(scenario())
 

@@ -14,7 +14,7 @@
 
 //! 对真实 PowerContext Server（PR #2264）的 HTTP 级集成测试。
 //!
-//! 与单测（FakeGate）互补：这里验证的是 Core 侧加密 binding 的真实行为，
+//! 与单测（FakeGate）互补：这里验证的是 Core 对当下字节的真实裁决，
 //! mock 无法复现。运行条件：真实 Server 在 PC_TEST_CORE_BASE（默认
 //! http://127.0.0.1:8000）可达且配置了 enforcing 保护与 "coding" profile；
 //! 不可达时全部跳过（不失败）。
@@ -80,18 +80,16 @@ async fn before_send(scope: &str) -> Result<ContextCheckResult, GateError> {
             scope_id: scope.to_string(),
             target_profile: TARGET_PROFILE.to_string(),
             payload: payload(MODEL_BODY),
-            prepared_contexts: Vec::new(),
         })
         .await
 }
 
-async fn before_release(scope: &str, binding: &str) -> Result<ContextCheckResult, GateError> {
+async fn before_release(scope: &str) -> Result<ContextCheckResult, GateError> {
     client()
         .check(ContextCheckRequest::BeforeRelease {
             upstream_payload: None,
             scope_id: scope.to_string(),
             target_profile: TARGET_PROFILE.to_string(),
-            request_binding: binding.to_string(),
             payload: payload(RESPONSE_BODY),
             completion: pc_gateway_types::CONTEXT_CHECK_COMPLETION.to_string(),
         })
@@ -100,9 +98,9 @@ async fn before_release(scope: &str, binding: &str) -> Result<ContextCheckResult
 
 // ---------- 用例 ----------
 
-/// happy path：真实 allow 返回加密 binding、完整覆盖与两个期限。
+/// happy path：真实 allow 返回完整覆盖的裁决，没有凭据也没有有效期。
 #[tokio::test]
-async fn live_allow_returns_real_binding_and_deadlines() {
+async fn live_allow_returns_a_complete_verdict() {
     let Some(_) = require_core().await else {
         return;
     };
@@ -118,94 +116,36 @@ async fn live_allow_returns_real_binding_and_deadlines() {
         result.reason_codes
     );
     assert!(result.coverage.complete);
-    let binding = result.binding.as_deref().expect("allow 必须携带 binding");
-    assert!(
-        binding.starts_with("pc1."),
-        "真实加密 binding 前缀: {binding:.20}..."
-    );
-
-    // 期限分离：发送窗口 ~60s，关联窗口 ~300s。
-    let now = chrono_like_now();
-    let valid = parse_epoch_ms(&result.valid_until);
-    let correlate = result.correlate_until.as_deref().map(parse_epoch_ms);
-    assert!(
-        valid > now && valid <= now + 65_000,
-        "发送期限应在 60s 窗口内: valid={valid} now={now}"
-    );
-    let Some(correlate) = correlate else {
-        panic!("before_send allow 必须带 correlate_until")
-    };
-    assert!(
-        correlate > now && correlate <= now + 310_000,
-        "关联期限应在 300s 窗口内"
-    );
+    assert_eq!(result.phase, pc_gateway_types::CheckPhase::BeforeSend);
 }
 
-/// 伪造 binding 做 before_release → Core 必须拒绝（绝不能 allow）。
+/// 释放阶段是独立的扫描：不引用发送阶段，也不携带任何凭据。
 #[tokio::test]
-async fn live_forged_binding_is_rejected() {
+async fn live_release_scan_is_independent_of_the_send_scan() {
     let Some(_) = require_core().await else {
         return;
     };
-    let Some(scope) = create_scope("forged").await else {
+    let Some(scope) = create_scope("release").await else {
         panic!("scope creation failed")
     };
-    let result = before_release(&scope, "pc1.forged-binding-not-issued-by-core").await;
-    match result {
-        Ok(r) => assert_ne!(
-            r.decision,
-            CheckDecision::Allow,
-            "伪造 binding 不得被放行: {:?}",
-            r.reason_codes
-        ),
-        // 4xx 拒绝（如绑定校验直接失败）同样视为通过。
-        Err(GateError::GateUnavailable(msg)) => {
-            assert!(msg.contains("HTTP 4"), "期望 4xx 拒绝，得到: {msg}")
-        }
-        Err(other) => panic!("unexpected: {other}"),
-    }
-}
-
-/// binding 跨 Scope 使用 → 拒绝（对应 PC 测试
-/// `test_request_binding_cannot_cross_identity_scope_or_current_policy`）。
-#[tokio::test]
-async fn live_binding_cannot_cross_scope() {
-    let Some(_) = require_core().await else {
-        return;
-    };
-    let (Some(scope_a), Some(scope_b)) =
-        (create_scope("cross-a").await, create_scope("cross-b").await)
-    else {
-        panic!("scope creation failed");
-    };
-    let allow = before_send(&scope_a).await.expect("check a");
+    // 先做一次发送扫描：释放阶段不得引用它的任何结果。
+    before_send(&scope).await.expect("check should succeed");
+    let result = before_release(&scope)
+        .await
+        .expect("release check should succeed");
     assert_eq!(
-        allow.decision,
+        result.decision,
         CheckDecision::Allow,
         "reasons: {:?}",
-        allow.reason_codes
+        result.reason_codes
     );
-    let binding = allow.binding.expect("binding");
-
-    let cross = before_release(&scope_b, &binding).await;
-    match cross {
-        Ok(r) => assert_ne!(
-            r.decision,
-            CheckDecision::Allow,
-            "A 的 binding 不得放行 B 的释放: {:?}",
-            r.reason_codes
-        ),
-        Err(GateError::GateUnavailable(msg)) => {
-            assert!(msg.contains("HTTP 4"), "期望 4xx 拒绝，得到: {msg}")
-        }
-        Err(other) => panic!("unexpected: {other}"),
-    }
+    assert!(result.coverage.complete);
+    assert_eq!(result.phase, pc_gateway_types::CheckPhase::BeforeRelease);
 }
 
-/// 线格式刚性：缺 prepared_contexts（必填）→ 422，验证 Rust DTO 与
-/// 真实 OpenAPI 的逐字段对齐。
+/// 线格式：before_send 不再要求 prepared_contexts；省略它必须被接受。
 #[tokio::test]
-async fn live_missing_prepared_contexts_rejected() {
+async fn live_missing_prepared_contexts_is_accepted() {
     let Some(_) = require_core().await else {
         return;
     };
@@ -221,7 +161,7 @@ async fn live_missing_prepared_contexts_rejected() {
             "headers": {"content-type": "application/json"},
             "body": MODEL_BODY,
         },
-        // 故意省略 prepared_contexts
+        // 故意省略 prepared_contexts：它已不再是必填字段。
     });
     let resp = reqwest::Client::new()
         .post(format!("{CORE}/v1/context/check"))
@@ -229,47 +169,9 @@ async fn live_missing_prepared_contexts_rejected() {
         .send()
         .await
         .expect("post");
-    assert_eq!(resp.status().as_u16(), 422, "缺必填字段必须 422");
-}
-
-// ---------- 工具 ----------
-
-/// 无 chrono 依赖的简易 RFC3339 解析（足够测试用，格式由 Core 保证）。
-fn parse_epoch_ms(rfc3339: &str) -> u64 {
-    // 形如 2026-10-28T09:55:06.464580Z
-    let bytes = rfc3339.as_bytes();
-    let year: i64 = rfc3339[0..4].parse().unwrap();
-    let month: i64 = rfc3339[5..7].parse().unwrap();
-    let day: i64 = rfc3339[8..10].parse().unwrap();
-    let hour: i64 = rfc3339[11..13].parse().unwrap();
-    let min: i64 = rfc3339[14..16].parse().unwrap();
-    let sec: i64 = rfc3339[17..19].parse().unwrap();
-    let millis: i64 = if bytes.len() > 20 {
-        let frac = &rfc3339[20..rfc3339.len().saturating_sub(1)];
-        let frac = frac.trim_end_matches('Z');
-        let taken: String = frac.chars().take(3).collect();
-        taken.parse().unwrap_or(0)
-    } else {
-        0
-    };
-    // 简化儒略日换算（1970 起，平年近似，测试时间尺度下足够）。
-    let days = days_from_civil(year, month, day);
-    ((days * 86_400 + hour * 3600 + min * 60 + sec) * 1000 + millis) as u64
-}
-
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-fn chrono_like_now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    assert!(
+        resp.status().is_success(),
+        "省略 prepared_contexts 必须被接受，得到: {}",
+        resp.status()
+    );
 }

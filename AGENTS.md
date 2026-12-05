@@ -46,9 +46,9 @@ cargo test --locked --manifest-path gateway/Cargo.toml --workspace
 The gateway owns the model traffic boundary and nothing else. These invariants are not implementation preferences:
 
 - **No policy in the gateway.** Core decides admission, privacy, and capacity; the gateway executes a verdict and never infers one. HTTP success from an upstream call is not approval, and an unknown or unparseable verdict never becomes allow.
-- **Two-phase gating with bound identities.** `check(before_send)` gates the bytes that leave and `check(before_release)` gates what the client sees; the release call must carry the binding the send phase returned. A block or withhold sends zero bytes, and a refuse releases nothing and cancels upstream.
+- **Two-phase gating with stateless scans.** `check(before_send)` gates the bytes that leave and `check(before_release)` gates what the client sees; each phase is a stateless scan of the bytes it guards, and the release call does not cite the send phase. Core issues no credential, binding, or time-to-live, so the gateway never carries or revalidates one. A block or withhold sends zero bytes, and a refuse releases nothing and cancels upstream.
 - **Retries are deterministic-failure-only.** Connection-refused-class failures retry under a single owner. An indeterminate outcome after hand-off (timeout, truncated response) is surfaced as indeterminate and never re-sent, because a re-send may be billed twice.
-- **Injected context is byte-exact.** Prepared context is injected verbatim and its exact byte range declared; changing one byte invalidates Core's reuse binding. Injection stays tail-only so the client-owned history prefix remains byte-stable for upstream prefix caching.
+- **Injected context is byte-exact.** Prepared context is injected verbatim, and Core scans the injected bytes as ordinary request text. Injection stays tail-only so the client-owned history prefix remains byte-stable for upstream prefix caching.
 - **Credentials are server-side only.** They come from environment variables, are never read from request fields, and never enter a check payload. `PC_GATEWAY_API_KEY` protects only the two model routes and does not replace Core authentication.
 - **Evidence is body-free.** Never add request or response bodies, prompts, model output, vectors, credentials, or socket paths to evidence records or tracing.
 

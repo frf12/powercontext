@@ -24,7 +24,7 @@
 use crate::{GateClient, GateError};
 use pc_gateway_types::{
     CaptureContentSourcesRequest, ContextCheckRequest, ContextCheckResult, PrepareContextRequest,
-    PrepareContextResult,
+    PreparedContext,
 };
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -422,10 +422,7 @@ impl GateClient for UdsGateClient {
         }
     }
 
-    async fn prepare(
-        &self,
-        request: PrepareContextRequest,
-    ) -> Result<PrepareContextResult, GateError> {
+    async fn prepare(&self, request: PrepareContextRequest) -> Result<PreparedContext, GateError> {
         let body = serde_json::to_vec(&request).expect("serialize gate request");
         let this = self.clone();
         {

@@ -357,7 +357,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 
 None of these modes stops delivery for a privacy rule. Core reports incomplete privacy coverage, which the gateway
 accepts only when it discovered a non-enforcing Core at startup, so restart the gateway after changing the mode. See
-[Context reuse and final admission](../operate/context-protection.md) and
+[context preparation and stateless privacy checks](../operate/context-protection.md) and
 [Inference privacy protection](../operate/inference-protection.md) before choosing a mode.
 
 Codex sends `prompt_cache_key` with every request. A non-enforcing Core does not withhold the request for it, so

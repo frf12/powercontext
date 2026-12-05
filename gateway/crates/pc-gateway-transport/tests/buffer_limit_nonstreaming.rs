@@ -48,7 +48,6 @@ async fn nonstreaming_response_over_buffer_limit_is_rejected() {
 
     let transport = ReqwestTransport::new(Duration::from_secs(10)).with_buffer_limit(16);
     let send = AdmittedSend {
-        binding: "b".into(),
         payload: bytes::Bytes::from_static(b"{}"),
         target_url: format!("http://127.0.0.1:{port}/v1/chat/completions"),
         headers: vec![],
@@ -91,7 +90,6 @@ async fn nonstreaming_response_within_limit_still_delivers() {
 
     let transport = ReqwestTransport::new(Duration::from_secs(10)).with_buffer_limit(1024);
     let send = AdmittedSend {
-        binding: "b".into(),
         payload: bytes::Bytes::from_static(b"{}"),
         target_url: format!("http://127.0.0.1:{port}/v1/chat/completions"),
         headers: vec![],

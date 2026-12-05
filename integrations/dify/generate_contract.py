@@ -122,6 +122,18 @@ def json_schema(value):
     return {"anyOf": [result, {"type": "null"}]} if value.get("nullable") else result
 
 
+def without_deprecated(schema):
+    """Drop deprecated properties: the Server accepts and ignores them, so the plugin never carries them."""
+    properties = {
+        name: value
+        for name, value in schema.get("properties", {}).items()
+        if not (isinstance(value, dict) and value.get("deprecated"))
+    }
+    if properties == schema.get("properties", {}):
+        return schema
+    return {**schema, "properties": properties}
+
+
 def workflow_schema(schema, reference):
     """Expose traversable Dify metadata without changing Draft 7 validation or values."""
     shape = schema
@@ -254,10 +266,6 @@ def build():
                 for status, response in operation["responses"].items()
                 if str(status).startswith("2") and "application/json" in response.get("content", {})
             }
-            if operation["operationId"] == "prepare_context":
-                # This tool never requests include_reuse. Keep its workflow fields and
-                # response validation tied to the ordinary, non-executor result.
-                responses = {status: {"$ref": "#/components/schemas/PreparedContext"} for status in responses}
             operations[operation["operationId"]] = {
                 "method": method.upper(),
                 "path": path,
@@ -279,13 +287,23 @@ def build():
     visit(tool_requests)
     visit(tool_responses)
     visit({"$ref": "#/components/schemas/ErrorResponse"})
+    request_names = {
+        operation["request"]["$ref"].rsplit("/", 1)[-1]
+        for operation in operations.values()
+        if isinstance(operation["request"], dict) and "$ref" in operation["request"]
+    }
     contract = {
         "api_version": spec["info"]["version"],
         "operations": operations,
         "tools": {name: values[0] for name, values in TOOLS.items()},
         "json_parameters": {},
         "tool_requests": {name: json_schema(value) for name, value in tool_requests.items()},
-        "components": {"schemas": {name: json_schema(schemas[name]) for name in sorted(used)}},
+        "components": {
+            "schemas": {
+                name: json_schema(without_deprecated(schemas[name]) if name in request_names else schemas[name])
+                for name in sorted(used)
+            }
+        },
     }
     outputs = {}
     header = "\n".join(Path(__file__).read_text(encoding="utf-8").splitlines()[:13]) + "\n\n"
@@ -293,7 +311,7 @@ def build():
         request = tool_requests.get(operation_id)
         if request is None:
             request = schemas[operations[operation_id]["request"]["$ref"].rsplit("/", 1)[-1]]
-        params = deepcopy(request["properties"])
+        params = deepcopy(without_deprecated(request)["properties"])
         for hidden in HIDDEN_PARAMETERS:
             params.pop(hidden, None)
         if name == "pc_search":

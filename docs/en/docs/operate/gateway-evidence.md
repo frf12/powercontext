@@ -69,7 +69,7 @@ framework observations. Do not sum the three units or count delivery events as a
 | Call `release_authorized` or `degraded`, observed upstream status < 400 | `success` |
 | Same terminals with observed upstream status >= 400 | `failure` |
 | Same terminals with missing upstream status | null |
-| Call `blocked`, `withheld`, `admission_expired` | `blocked` |
+| Call `blocked`, `withheld` | `blocked` |
 | Call `send_indeterminate`, `not_sent`, `gate_paused`, or a confirmed `stopped` cause | `failure` |
 | Call `abandoned`, regardless of observed interruption intent/deadline | null |
 | Attempt `delivered` | `success` |
@@ -143,13 +143,13 @@ The `call` record contains `terminal`, `sending`, `attempts`, `upstream_status`,
 `interruption`, `internal`, and timing fields. `internal` is true when the host marked the request with
 `X-PowerContext-Turn: internal`; the request is still checked and forwarded, but it is never prepared, injected,
 replayed or captured as a turn. Terminal values are `release_authorized`, `blocked`, `withheld`,
-`send_indeterminate`, `not_sent`, `gate_paused`, `degraded`, `admission_expired`, and `abandoned`.
+`send_indeterminate`, `not_sent`, `gate_paused`, `degraded`, and `abandoned`.
 A known lifecycle stop is encoded as `{"stopped":"deadline_exceeded"}`, `{"stopped":"gateway_shutdown"}`,
 or `{"stopped":"request_cancelled"}`.
 Lifecycle snapshots and evidence share `ExecutionTerminal` and `ModelSendState` from `pc-gateway-types`;
 `ManagedOutcome` has one terminal mapping. Existing Rust import names in core and evidence remain re-exports.
 `sending` independently reports `no_send`, `definitely_not_sent`, `possibly_sent`, or `response_received`.
-A release refusal or expiry after a response preserves `response_received` and any reported usage.
+A release refusal after a response preserves `response_received` and any reported usage.
 
 The execution owner records confirmed deadline, shutdown, or cancellation stops. On pending-future destruction,
 evidence preserves the owner's terminal and sending facts; destruction without a known stop remains `abandoned`.

@@ -120,15 +120,8 @@ def core_and_recordings():
                         "enforcing": True,
                         "check_versions": ["powercontext.context-check.v1"],
                         "payload_versions": ["powercontext.model-json-payload.v1"],
-                        "reuse_versions": [],
-                        "reuse_families": [],
                         "limits": {
                             "payload_bytes": 1_048_576,
-                            "binding_bytes": 8192,
-                            "prepared_contexts": 16,
-                            "dependencies": 256,
-                            "send_seconds": 60,
-                            "correlate_seconds": 300,
                         },
                     }
                 }
@@ -147,8 +140,6 @@ def core_and_recordings():
                     "reason_codes": [],
                     "coverage": {"profile": "text-and-tools.v1", "complete": True},
                     "policy_version": "test",
-                    "valid_until": "2999-01-01T00:00:00Z",
-                    "binding": f"test-{phase}",
                 }
                 self.send_body(json.dumps(body).encode())
                 return

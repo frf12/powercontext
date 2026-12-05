@@ -251,7 +251,6 @@ def test_sdk_registers_exact_catalog_and_json_text_inputs(registry):
         ("pc_prepare_context", {"query": "scope"}, "scope_id", "scope-B"),
         ("pc_prepare_context", {"query": "scope"}, "max_bytes", 1),
         ("pc_prepare_context", {"query": "scope"}, "include_code", True),
-        ("pc_prepare_context", {"query": "scope"}, "include_reuse", True),
         ("pc_prepare_context", {"query": "scope"}, "assembly", {}),
         ("pc_prepare_context", {"query": "scope"}, "bootstrap_receipt_id", "receipt-1"),
         ("pc_search", {"query": "scope"}, "tag_filter", {"tags": ["private"]}),
@@ -264,6 +263,16 @@ def test_server_controlled_parameters_are_rejected_at_the_sdk_boundary(
     transport(lambda _request: pytest.fail("Server-controlled input must not reach the operation"))
     result = run(registry, tool, {**parameters, name: value})
     assert result["error"]["code"] == "invalid_request"
+
+
+def test_the_removed_reuse_flag_is_absent_from_the_plugin_contract(registry, transport):
+    """The reuse envelope is gone: the plugin neither offers nor carries `include_reuse`."""
+    assert "include_reuse" not in json.dumps(CONTRACT)
+    _, _, loaded = registry.tools_mapping["powercontext"]
+    assert "include_reuse" not in {parameter.name for parameter in loaded["pc_prepare_context"][0].parameters}
+    transport(lambda _request: pytest.fail("A removed reuse flag must not reach the operation"))
+    result = run(registry, "pc_prepare_context", {"query": "scope", "include_reuse": True})
+    assert result["ok"] is False and result["error"]["code"] == "invalid_request"
 
 
 def test_workflow_results_expose_context_references_and_complete_handoffs(registry):

@@ -209,8 +209,8 @@ fn valid_continuation(messages: &[ContinuationMessage]) -> bool {
         })
 }
 
-/// 在保留的前缀后追加 Core 的抽取指令并发送。请求照常经过 before_send/before_release 检查，沿用原请求里注入块的
-/// 绑定与位置；不再注入、不沉淀、不保留前缀。前缀不可用时返回 404，由 Core 回退到普通抽取。
+/// 在保留的前缀后追加 Core 的抽取指令并发送。请求照常经过 before_send/before_release 检查；
+/// 不再注入、不沉淀、不保留前缀。前缀不可用时返回 404，由 Core 回退到普通抽取。
 pub async fn extract(
     State((state, _)): State<SharedProxy>,
     headers: HeaderMap,
@@ -279,7 +279,6 @@ pub async fn extract(
         conversation_id: Some(prefix.conversation_id.clone()),
         sediment: false,
         internal: false,
-        prepared_contexts: prefix.prepared_contexts.clone(),
     };
     // 期限从连接开始接收请求时起算，读取请求体的时间也在其中。
     let control = match owner {
@@ -758,7 +757,6 @@ async fn ingress_model(
         // An internal request is not a turn: it never prepares, replays or captures context.
         sediment: state.sediment && !internal,
         internal,
-        prepared_contexts: Vec::new(),
     };
 
     if let Err(reason) = lifecycle.checkpoint() {
@@ -1635,19 +1633,11 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
             Json(serde_json::json!({ "decision": "block", "reason_codes": reason_codes })),
         )
             .into_response(),
-        ManagedOutcome::Withheld {
-            reason_codes,
-            retryable,
-        } => {
-            // Codex retries generic 403/409 errors as stream failures. A deterministic
-            // refusal must be a bad request; only a context refresh remains recoverable.
-            let status = if retryable {
-                StatusCode::CONFLICT
-            } else {
-                StatusCode::BAD_REQUEST
-            };
+        ManagedOutcome::Withheld { reason_codes } => {
+            // Codex retries generic 403/409 errors as stream failures. A withhold is a
+            // deterministic refusal of the guarded bytes, so it must be a bad request.
             (
-                status,
+                StatusCode::BAD_REQUEST,
                 Json(serde_json::json!({ "decision": "withhold", "reason_codes": reason_codes })),
             )
                 .into_response()
@@ -1660,11 +1650,6 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
         ManagedOutcome::NotSent { attempts } => (
             StatusCode::BAD_GATEWAY,
             Json(serde_json::json!({ "decision": "not_sent", "attempts": attempts })),
-        )
-            .into_response(),
-        ManagedOutcome::AdmissionExpired => (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "decision": "admission_expired" })),
         )
             .into_response(),
         ManagedOutcome::Stopped { reason, model_send } => (
@@ -1720,6 +1705,8 @@ pub(crate) mod tests {
     async fn deterministic_withholds_are_bad_requests_and_preserve_reasons() {
         for reasons in [
             vec!["target_unsupported"],
+            // A refresh hint is no longer a retryable class: it is one more
+            // deterministic refusal and never becomes a conflict.
             vec!["context-refresh-required"],
             vec!["invalid_response_encoding"],
             vec!["response_buffer_limit_exceeded"],
@@ -1729,7 +1716,6 @@ pub(crate) mod tests {
             let response = respond(
                 ManagedOutcome::Withheld {
                     reason_codes: reasons.iter().map(|reason| (*reason).to_owned()).collect(),
-                    retryable: false,
                 },
                 OutputProtocol::OpenAiResponses,
             );
@@ -1743,22 +1729,6 @@ pub(crate) mod tests {
                 serde_json::json!({
                     "decision": "withhold", "reason_codes": reasons,
                 })
-            );
-        }
-    }
-
-    #[test]
-    fn retryable_withholds_and_expired_admissions_remain_conflicts() {
-        for outcome in [
-            ManagedOutcome::Withheld {
-                reason_codes: vec!["executor-defined-recoverable-reason".into()],
-                retryable: true,
-            },
-            ManagedOutcome::AdmissionExpired,
-        ] {
-            assert_eq!(
-                respond(outcome, OutputProtocol::OpenAiResponses).status(),
-                StatusCode::CONFLICT,
             );
         }
     }
@@ -1801,18 +1771,14 @@ pub(crate) mod tests {
                     }
                     let refused = phase == CheckPhase::BeforeSend
                         && received.refuse_send.load(std::sync::atomic::Ordering::SeqCst);
-                    let mut verdict = serde_json::json!({
+                    let verdict = serde_json::json!({
                         "schema": pc_gateway_types::CONTEXT_CHECK_SCHEMA,
                         "phase": phase,
                         "decision": if refused { "block" } else { "allow" },
                         "reason_codes": if refused { vec!["forbidden_value"] } else { vec![] },
                         "coverage": {"profile": "text-and-tools.v1", "complete": true},
-                        "policy_version": "test",
-                        "valid_until": "2999-01-01T00:00:00Z"
+                        "policy_version": "test"
                     });
-                    if !refused {
-                        verdict["binding"] = serde_json::json!("test-binding");
-                    }
                     Json(verdict)
                 }),
             )
@@ -2252,7 +2218,6 @@ pub(crate) mod tests {
             conversation_id: "codex-thread:a".into(),
             request_body: serde_json::to_vec(&sent).unwrap().into(),
             response_output: PrefixOutput::Responses(output),
-            prepared_contexts: Vec::new(),
             session_id: None,
         };
         let request = ExtractRequest {
@@ -2319,7 +2284,6 @@ pub(crate) mod tests {
                 "role": "assistant", "status": "completed",
                 "content": [{"type": "output_text", "text": "done", "annotations": []}]}),
             ]),
-            prepared_contexts: Vec::new(),
             session_id: None,
         };
         let step = |messages: &[(&str, &str)]| {
@@ -2477,7 +2441,6 @@ pub(crate) mod tests {
             conversation_id: "codex-thread:a".into(),
             request_body: serde_json::to_vec(&sent).unwrap().into(),
             response_output: PrefixOutput::Responses(Vec::new()),
-            prepared_contexts: Vec::new(),
             session_id: None,
         };
         let request = ExtractRequest {
@@ -2815,7 +2778,6 @@ pub(crate) mod tests {
                 }
             } else {
                 ManagedOutcome::Released {
-                    binding: None,
                     status: 200,
                     content_type: "application/json".into(),
                     body,
@@ -2877,7 +2839,6 @@ pub(crate) mod tests {
     #[test]
     fn upstream_errors_are_not_wrapped_in_a_stream() {
         let outcome = ManagedOutcome::Released {
-            binding: None,
             status: 400,
             content_type: "application/json".into(),
             body: bytes::Bytes::from_static(br#"{"error":{"message":"bad"}}"#),

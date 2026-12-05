@@ -305,7 +305,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 
 这几种模式都不会因隐私规则阻止交付。Core 报告不完整的隐私覆盖；只有 gateway 启动时发现 Core 不是 enforcing，
 它才接受这种覆盖，因此修改模式后请重启 gateway。选择模式前请阅读
-[上下文复用与最终准入](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
+[上下文准备与无状态隐私检查](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
 
 Codex 的每个请求都带 `prompt_cache_key`。非 enforcing 的 Core 不会因此暂缓请求，所以是否在目标的
 `allowed_cache_retention` 中加入 `provider-default` 可以自行决定。

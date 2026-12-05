@@ -649,7 +649,7 @@ export interface paths {
         put?: never;
         /**
          * Check a final model request or complete raw response
-         * @description Read-only privacy and current context-reuse admission. This operation does not retrieve, rewrite, call a model, or grant model execution authority. Only allow with complete coverage permits the corresponding phase. The execution adapter must send or release exactly the approved bytes before their deadline.
+         * @description Read-only, stateless privacy admission. This operation does not retrieve, rewrite, call a model, or grant model execution authority. Only allow with complete coverage permits the corresponding phase, and each phase scans only the bytes it guards: the release phase never cites the send phase, and no phase issues, carries, or revalidates a context credential or a time-to-live.
          */
         post: operations["check_context"];
         delete?: never;
@@ -4575,11 +4575,7 @@ export interface components {
         /** @enum {string} */
         HandoffPromptKey: "handoff.generate";
         PreparedContext: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            schema: "powercontext.prepared-context.v1";
+            schema: components["schemas"]["PreparedContextSchema"];
             status: components["schemas"]["PreparedContextStatus"];
             content: string | null;
             content_bytes: number;
@@ -4694,28 +4690,6 @@ export interface components {
             duration_ms: number;
             count: number;
         };
-        PrepareContextResult: components["schemas"]["PreparedContext"] | components["schemas"]["PreparedContextWithReuse"];
-        PreparedContextWithReuse: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            schema: "powercontext.prepared-context-with-reuse.v1";
-            context: components["schemas"]["PreparedContext"];
-            reuse: components["schemas"]["ContextReuse"];
-        };
-        ContextReuse: {
-            /** @enum {string} */
-            schema: "powercontext.context-reuse.v1";
-            constraints: components["schemas"]["ContextReuseConstraints"];
-            /** Format: date-time */
-            expires_at: string;
-            binding: string;
-        };
-        ContextReuseConstraints: {
-            preserve: ("content" | "citations" | "trust" | "order")[];
-            refresh_on: ("permission_change" | "source_ineligible" | "context_boundary")[];
-        };
         ModelJsonPayload: {
             /** @enum {string} */
             schema: "powercontext.model-json-payload.v1";
@@ -4731,17 +4705,6 @@ export interface components {
             /** @description Complete raw UTF-8 provider JSON or Responses SSE before conversion. */
             body: string;
         };
-        ModelJsonTextLocation: {
-            /** @enum {string} */
-            schema: "powercontext.model-json-text-location.v1";
-            pointer: string;
-            start_byte: number;
-            end_byte: number;
-        };
-        PreparedContextLocation: {
-            binding: string;
-            location: components["schemas"]["ModelJsonTextLocation"];
-        };
         CheckContextBeforeSend: {
             scope_id: string;
             /**
@@ -4751,7 +4714,11 @@ export interface components {
             phase: "before_send";
             target_profile: string;
             payload: components["schemas"]["ModelJsonPayload"];
-            prepared_contexts: components["schemas"]["PreparedContextLocation"][];
+            /**
+             * @deprecated
+             * @description Deprecated and ignored. Accepted so an older caller keeps working; Core no longer locates injected blocks, verifies their provenance, or validates a binding.
+             */
+            prepared_contexts?: unknown[];
         };
         CheckContextBeforeRelease: {
             scope_id: string;
@@ -4761,7 +4728,11 @@ export interface components {
              */
             phase: "before_release";
             target_profile: string;
-            request_binding: string;
+            /**
+             * @deprecated
+             * @description Deprecated and ignored. Accepted so an older caller keeps working; the release phase no longer cites the send phase.
+             */
+            request_binding?: string;
             payload: components["schemas"]["ModelJsonPayload"];
             /** @description Optional pre-conversion response evidence. Core inspects it in addition to the final payload; both bodies share the response byte limit. */
             upstream_payload?: components["schemas"]["UpstreamResponsePayload"];
@@ -4784,38 +4755,15 @@ export interface components {
             reason_codes: string[];
             coverage: components["schemas"]["ContextCheckCoverage"];
             policy_version: string;
-            /** Format: date-time */
-            valid_until: string;
-            /**
-             * Format: date-time
-             * @description Present only for a before_send allow; this deadline never permits a new send.
-             */
-            correlate_until?: string;
-            /** @description Present only for allow, bound to this phase, identity, target, policy, and exact payload. */
-            binding?: string;
-            /** @description Exact Core-configured endpoint, present only on an allow for before_send when X-PowerContext-Resolve-Target was authorized for a service principal. */
-            target_endpoint?: string;
-            /**
-             * @description Protocol of the Core-configured endpoint; present under the same condition as target_endpoint.
-             * @enum {string}
-             */
-            target_protocol?: "openai-chat" | "openai-responses" | "anthropic-messages" | "openai-embeddings" | "minimax-embeddings" | "jev-rerank" | "google-codeassist" | "google-codeassist-chat" | "claude-cli-prompt";
         };
         ContextProtectionCapabilities: {
             check_versions: string[];
             payload_versions: string[];
-            reuse_versions: string[];
-            reuse_families: string[];
             enforcing: boolean;
             limits: components["schemas"]["ContextProtectionCapabilitiesLimits"];
         };
         ContextProtectionCapabilitiesLimits: {
             payload_bytes: number;
-            binding_bytes: number;
-            prepared_contexts: number;
-            dependencies: number;
-            send_seconds: number;
-            correlate_seconds: number;
             /** @description The effective estimated-token limit of one Atomic Memory model input, including a deployment override. A gateway sizes each captured Source against it. Absent when the runtime does not report the limit. */
             atomic_memory_input_tokens?: number;
             /** @description The most Sources one batch ContentSource capture request accepts. Absent when the Server does not offer the batch capture operation. */
@@ -5573,7 +5521,8 @@ export interface components {
              */
             include_code: boolean;
             /**
-             * @description Return a versioned context and reuse envelope. Supported for single-Scope Atomic Memory with complete bounded dependencies; unsupported selected families, code, or references are rejected explicitly.
+             * @deprecated
+             * @description Deprecated and ignored. Accepted so an older caller keeps working; preparation always returns the plain prepared-context shape.
              * @default false
              */
             include_reuse: boolean;
@@ -7906,7 +7855,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PrepareContextResult"];
+                    "application/json": components["schemas"]["PreparedContext"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -7919,10 +7868,7 @@ export interface operations {
     check_context: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Only for before_send by an authenticated service principal authorized for gateway.invoke on this Scope as well as scope.read. Neither scope.read nor server.admin implies invocation. */
-                "X-PowerContext-Resolve-Target"?: boolean;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };

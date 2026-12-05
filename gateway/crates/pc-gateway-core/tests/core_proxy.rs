@@ -76,7 +76,7 @@ fn proxy_probe_child() {
                     post(move |headers: axum::http::HeaderMap| {
                         assert_eq!(headers["authorization"], "Bearer core-service-token");
                         hits.fetch_add(1, Ordering::SeqCst);
-                        async { Json(verdict("core-binding")) }
+                        async { Json(verdict()) }
                     }),
                 ),
             )
@@ -89,7 +89,7 @@ fn proxy_probe_child() {
                 proxy,
                 Router::new().fallback(move || {
                     hits.fetch_add(1, Ordering::SeqCst);
-                    async { Json(verdict("proxy-binding")) }
+                    async { Json(verdict()) }
                 }),
             )
             .await
@@ -104,11 +104,10 @@ fn proxy_probe_child() {
                 scope_id: "test".into(),
                 target_profile: "test".into(),
                 payload: ModelJsonPayload::new(BTreeMap::new(), r#"{"model":"test"}"#.into()),
-                prepared_contexts: vec![],
             })
             .await
             .unwrap();
-        assert_eq!(checked.binding.as_deref(), Some("core-binding"));
+        assert_eq!(checked.decision, pc_gateway_types::CheckDecision::Allow);
         assert_eq!(
             core_hits.load(Ordering::SeqCst),
             1,
@@ -124,15 +123,13 @@ fn proxy_probe_child() {
     });
 }
 
-fn verdict(binding: &str) -> serde_json::Value {
+fn verdict() -> serde_json::Value {
     json!({
         "schema": "powercontext.context-check.v1",
         "phase": "before_send",
         "decision": "allow",
         "reason_codes": [],
         "coverage": {"profile": "test", "complete": true},
-        "policy_version": "test",
-        "valid_until": "2999-01-01T00:00:00Z",
-        "binding": binding
+        "policy_version": "test"
     })
 }

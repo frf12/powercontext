@@ -63,7 +63,7 @@ application operation，也不是 worker 的 inference generation。
 | 调用 `release_authorized` 或 `degraded`，已观察上游状态码 < 400 | `success` |
 | 同上，已观察上游状态码 >= 400 | `failure` |
 | 同上，上游状态码缺失 | null |
-| 调用 `blocked`、`withheld`、`admission_expired` | `blocked` |
+| 调用 `blocked`、`withheld` | `blocked` |
 | 调用 `send_indeterminate`、`not_sent`、`gate_paused` 或已确认原因的 `stopped` | `failure` |
 | 调用 `abandoned`，不论销毁时的取消意图/期限事实 | null |
 | 尝试 `delivered` | `success` |
@@ -125,13 +125,13 @@ reasoning 一类条目以及服务商已在响应内执行完毕的工具为 ass
 
 `call` 记录包含 `terminal`、`sending`、`attempts`、`upstream_status`、归一化 `usage`、`internal`、
 可选 `interruption` 和计时字段。`internal` 为 true 表示宿主用 `X-PowerContext-Turn: internal` 标记了该请求；网关仍会执行检查并转发，但不准备、不注入、不重放，也不把它捕获为回合。终态取值为 `release_authorized`、`blocked`、`withheld`、
-`send_indeterminate`、`not_sent`、`gate_paused`、`degraded`、`admission_expired`、`abandoned`。
+`send_indeterminate`、`not_sent`、`gate_paused`、`degraded`、`abandoned`。
 已知生命周期停止编码为 `{"stopped":"deadline_exceeded"}`、`{"stopped":"gateway_shutdown"}`
 或 `{"stopped":"request_cancelled"}`。
 生命周期快照与证据共享 `pc-gateway-types` 的 `ExecutionTerminal`、`ModelSendState`；
 `ManagedOutcome` 只保留一处终态映射。core 与 evidence 现有 Rust 导入名称继续通过重导出提供。
 `sending` 独立表示 `no_send`、`definitely_not_sent`、`possibly_sent`、`response_received`。
-取得响应后发生释放拒绝或期限过期，仍保留 `response_received` 与已上报的 usage。
+取得响应后发生释放拒绝，仍保留 `response_received` 与已上报的 usage。
 
 执行所有者记录已确认的期限、停机或取消停止。pending 执行 future 销毁时，证据保留所有者的终态和发送事实；
 没有已知停止原因的销毁仍记为 `abandoned`。共享取消信号已设置时，销毁观测字段 `interruption` 为

@@ -17,7 +17,7 @@
 use pc_gateway_core::{GateClient, GateError, HttpGateClient, UdsGateClient};
 use pc_gateway_types::{
     CaptureContentSourcesRequest, ContextCheckRequest, ContextCheckResult, PrepareContextRequest,
-    PrepareContextResult,
+    PreparedContext,
 };
 
 #[derive(Clone)]
@@ -55,10 +55,7 @@ impl GateClient for CoreLink {
         }
     }
 
-    async fn prepare(
-        &self,
-        request: PrepareContextRequest,
-    ) -> Result<PrepareContextResult, GateError> {
+    async fn prepare(&self, request: PrepareContextRequest) -> Result<PreparedContext, GateError> {
         match self {
             CoreLink::Uds(c) => c.prepare(request).await,
             CoreLink::Http(c) => c.prepare(request).await,

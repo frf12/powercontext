@@ -137,7 +137,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 
 其中的 endpoint、模型和上限只是示例。请先为你的模型核实这个上界，再设置 `validated_utf8_token_bound`；gateway
 在启动时发现 Core 的模式，因此修改模式后请重启 gateway。选择模式前请阅读
-[上下文复用与最终准入](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
+[上下文准备与无状态隐私检查](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
 
 ### 让 Pi 指向 gateway
 

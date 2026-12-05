@@ -36,8 +36,10 @@ from powercontext.http import (
     CaptureContentSourceRequest,
     CaptureContentSourceResponse,
     CaptureWorkingNoteRequest,
+    CheckContextRequest,
     CommitHandoffRequest,
     CommittedHandoff,
+    ContextCheckResult,
     ContinueHandoffRequest,
     CreateArtifactRequest,
     CreateBuiltinArtifactRequest,
@@ -72,7 +74,7 @@ from powercontext.http import (
     ListMemoryEntriesRequest,
     MemoryCapacity,
     PrepareContextRequest,
-    PrepareContextResult,
+    PreparedContext,
     PreparedHandoff,
     PreparedWorkHandoff,
     PrepareHandoffRequest,
@@ -104,6 +106,7 @@ from powercontext.http._generated.operations import (
     APPROVE_CANDIDATE,
     CAPTURE_CONTENT_SOURCE,
     CAPTURE_WORKING_NOTE,
+    CHECK_CONTEXT,
     COMMIT_HANDOFF,
     CONTINUE_HANDOFF,
     CREATE_ARTIFACT,
@@ -528,7 +531,7 @@ def test_access_contract_uses_logical_resources_and_generic_skill_read_access() 
 def test_prepared_context_is_a_generic_typed_operation_outside_the_mcp_memory_tools() -> None:
     assert PREPARE_CONTEXT.path == "/v1/context/prepare"
     assert PREPARE_CONTEXT.request_type is PrepareContextRequest
-    assert PREPARE_CONTEXT.response_type is PrepareContextResult
+    assert PREPARE_CONTEXT.response_type is PreparedContext
     assert PREPARE_CONTEXT.success_status == 200
 
     contract = yaml.safe_load(CONTRACT_PATH.read_text())
@@ -571,8 +574,58 @@ def test_prepared_context_is_a_generic_typed_operation_outside_the_mcp_memory_to
         "exclusiveMinimum": True,
     }
     assert schemas["PrepareContextRequest"]["properties"]["include_reuse"]["default"] is False
-    assert schemas["PrepareContextResult"]["discriminator"]["propertyName"] == "schema"
+    assert schemas["PrepareContextRequest"]["properties"]["include_reuse"]["deprecated"] is True
     assert not {"memory", "mode", "selection"} & set(schemas["PreparedContext"]["properties"])
+
+
+def test_context_prepare_always_returns_the_plain_prepared_context_shape() -> None:
+    contract = yaml.safe_load(CONTRACT_PATH.read_text())
+    schemas = contract["components"]["schemas"]
+
+    response = contract["paths"]["/v1/context/prepare"]["post"]["responses"]["200"]["content"]["application/json"]
+    assert response["schema"] == {"$ref": "#/components/schemas/PreparedContext"}
+    # No reuse envelope remains: the prepared context is the whole response.
+    assert "PreparedContextWithReuse" not in schemas
+    assert "ContextReuse" not in schemas
+
+
+def test_context_check_is_a_stateless_phase_scoped_contract() -> None:
+    assert CHECK_CONTEXT.path == "/v1/context/check"
+    assert CHECK_CONTEXT.request_type is CheckContextRequest
+    assert CHECK_CONTEXT.response_type is ContextCheckResult
+    assert CHECK_CONTEXT.success_status == 200
+
+    contract = yaml.safe_load(CONTRACT_PATH.read_text())
+    schemas = contract["components"]["schemas"]
+
+    result = schemas["ContextCheckResult"]
+    assert result["required"] == ["schema", "phase", "decision", "reason_codes", "coverage", "policy_version"]
+    assert set(result["properties"]) == {"schema", "phase", "decision", "reason_codes", "coverage", "policy_version"}
+
+    send = schemas["CheckContextBeforeSend"]
+    assert send["required"] == ["scope_id", "phase", "target_profile", "payload"]
+    assert send["properties"]["prepared_contexts"]["deprecated"] is True
+    assert "request_binding" not in send["properties"]
+
+    release = schemas["CheckContextBeforeRelease"]
+    assert release["required"] == ["scope_id", "phase", "target_profile", "payload", "completion"]
+    assert release["properties"]["request_binding"]["deprecated"] is True
+
+    # Core never issues a target endpoint or protocol, so no request can ask for one.
+    assert "X-PowerContext-Resolve-Target" not in CONTRACT_PATH.read_text()
+
+
+def test_context_protection_capabilities_expose_no_reuse_versions() -> None:
+    contract = yaml.safe_load(CONTRACT_PATH.read_text())
+    schemas = contract["components"]["schemas"]
+
+    protection = schemas["ContextProtectionCapabilities"]
+    assert protection["required"] == ["check_versions", "payload_versions", "enforcing", "limits"]
+    assert set(protection["properties"]) == {"check_versions", "payload_versions", "enforcing", "limits"}
+
+    limits = schemas["ContextProtectionCapabilitiesLimits"]
+    assert limits["required"] == ["payload_bytes"]
+    assert set(limits["properties"]) == {"payload_bytes", "atomic_memory_input_tokens", "capture_batch_sources"}
 
 
 def test_prepared_context_rerank_timeout_uses_openapi_30_exclusive_minimum() -> None:

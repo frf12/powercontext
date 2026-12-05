@@ -117,7 +117,7 @@ impl PowerContextClient {
             );
         }
         let parsed: PrepareResponse =
-            serde_json::from_str(&text).context("parse PrepareContextResult")?;
+            serde_json::from_str(&text).context("parse PreparedContext")?;
         Ok(PreparedContext {
             status: parsed.status,
             content: parsed.content.filter(|content| !content.trim().is_empty()),
@@ -130,8 +130,6 @@ impl PowerContextClient {
             "query": query,
             "max_bytes": self.max_bytes,
             "include_code": self.include_code,
-            // M1 never creates or persists a reuse binding.
-            "include_reuse": false,
         });
         if self.include_documents {
             body["assembly"] = serde_json::json!({"sections": [
@@ -358,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn the_request_asks_for_no_reuse_binding_and_carries_no_receipt() {
+    fn the_request_carries_no_reuse_flag_and_no_receipt() {
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("PC_MATE_TEST_PREPARE_TOKEN", "test-token");
         let settings = Settings {
@@ -376,7 +374,7 @@ mod tests {
         let body = client.request_body("how do I configure it?");
         assert_eq!(body["scope_id"], "scope-public");
         assert_eq!(body["query"], "how do I configure it?");
-        assert_eq!(body["include_reuse"], false);
+        assert!(body.get("include_reuse").is_none());
         assert!(body.get("include_receipt").is_none());
         assert_eq!(
             body["assembly"]["sections"][0],

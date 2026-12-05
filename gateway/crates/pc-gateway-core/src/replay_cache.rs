@@ -16,7 +16,7 @@
 //!
 //! 状态按 Scope + 重放会话 ID 分区；没有会话 ID 的请求
 //! 不读也不写这里，不会继承任何旧注入。会话内用"消息锚点"（截至最后一条用户消息的原始消息摘要）
-//! 区分工具续写（锚点相同 → 重放同一内容与绑定）和新的用户消息（锚点变化 → 准备一次）。
+//! 区分工具续写（锚点相同 → 重放同一内容）和新的用户消息（锚点变化 → 准备一次）。
 //! 锚点只在同一重放会话内比较，不用作会话身份。
 
 use crate::turn_message::last_user_index;
@@ -29,14 +29,14 @@ use std::sync::Mutex;
 /// 条目总上限与每个会话的锚点上限：超出后按写入顺序淘汰最旧的条目。
 const MAX_ENTRIES: usize = 1024;
 const MAX_ANCHORS_PER_CONVERSATION: usize = 8;
-/// 单个准备结果的最长保留时间；复用绑定更早到期时以绑定为准。
+/// 单个准备结果的最长保留时间。这是缓存的内存上限，不是授权期限或凭据有效期：
+/// 召回结果本身没有到期时间。
 pub(crate) const MAX_REPLAY_MS: u64 = 5 * 60 * 1000;
 
-/// 一次准备的结果。
+/// 一次准备的结果：只有内容，没有凭据。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PreparedBlock {
     pub block: String,
-    pub binding: String,
 }
 
 struct Entry {
@@ -63,7 +63,7 @@ pub(crate) fn message_anchor(request: &CanonicalRequest) -> Option<u64> {
 }
 
 impl ReplayCache {
-    /// 同一会话、同一锚点、未过期的结果：`Some(None)` 表示已知为空，`None` 表示需要准备。
+    /// 同一会话、同一锚点、仍在保留期内的结果：`Some(None)` 表示已知为空，`None` 表示需要准备。
     pub(crate) fn get(
         &self,
         scope_id: &str,
@@ -79,13 +79,6 @@ impl ReplayCache {
                 e.scope_id == scope_id && e.conversation_id == conversation_id && e.anchor == anchor
             })
             .map(|e| e.prepared.clone())
-    }
-
-    /// 丢弃一个锚点的结果，例如它的复用证明已不能通过 check；下一次请求重新准备。
-    pub(crate) fn forget(&self, scope_id: &str, conversation_id: &str, anchor: u64) {
-        lock(&self.entries).retain(|e| {
-            !(e.scope_id == scope_id && e.conversation_id == conversation_id && e.anchor == anchor)
-        });
     }
 
     /// 写入一个锚点的结果（put-if-absent）：已有同一锚点时保留先写入的值并返回它，保证同一锚点只有
@@ -134,10 +127,7 @@ mod tests {
     use super::*;
 
     fn block(text: &str) -> Option<PreparedBlock> {
-        Some(PreparedBlock {
-            block: text.into(),
-            binding: "b".into(),
-        })
+        Some(PreparedBlock { block: text.into() })
     }
 
     #[test]

@@ -314,7 +314,6 @@ async fn real_core_capture_commit_loss_recovers_same_record_and_prepare_is_not_r
             scope_id: scope.clone(),
             query: "hello".into(),
             max_bytes: 1024,
-            include_reuse: false,
             include_code: false,
             assembly: Some(pc_gateway_types::ContextAssembly::memory_only()),
         })
@@ -491,7 +490,6 @@ async fn subscription_wire_evidence_blocks_release_through_real_core_and_http() 
                 conversation_id: None,
                 sediment: false,
                 internal: false,
-                prepared_contexts: vec![],
             };
             let outcome = executor
                 .run(

@@ -27,7 +27,7 @@ static CONN_COUNT: AtomicUsize = AtomicUsize::new(0);
 fn result_json(decision: &str) -> String {
     let schema = "powercontext.context-check.v1";
     format!(
-        r#"{{"schema":"{schema}","phase":"before_send","decision":"{decision}","reason_codes":[],"coverage":{{"profile":"text-and-tools.v1","complete":true}},"policy_version":"t","valid_until":"2999-01-01T00:00:00Z","binding":"b1"}}"#
+        r#"{{"schema":"{schema}","phase":"before_send","decision":"{decision}","reason_codes":[],"coverage":{{"profile":"text-and-tools.v1","complete":true}},"policy_version":"t"}}"#
     )
 }
 
@@ -36,7 +36,6 @@ fn check_request() -> ContextCheckRequest {
         scope_id: "s".into(),
         target_profile: "p".into(),
         payload: ModelJsonPayload::new(BTreeMap::new(), "{}".into()),
-        prepared_contexts: Vec::new(),
     }
 }
 
@@ -262,7 +261,6 @@ async fn prepare_recovers_after_core_closes_a_pooled_idle_connection() {
             scope_id: "test".into(),
             query: "hello".into(),
             max_bytes: 1024,
-            include_reuse: false,
             include_code: false,
             assembly: None,
         }),
@@ -270,7 +268,7 @@ async fn prepare_recovers_after_core_closes_a_pooled_idle_connection() {
     .await
     .unwrap()
     .unwrap();
-    assert!(prepared.content().is_none());
+    assert!(prepared.content.is_none());
     tokio::time::timeout(Duration::from_secs(2), server)
         .await
         .unwrap()
@@ -303,7 +301,6 @@ async fn prepare_response_loss_is_not_replayed_after_handoff() {
             scope_id: "test".into(),
             query: "hello".into(),
             max_bytes: 1024,
-            include_reuse: false,
             include_code: false,
             assembly: None,
         })

@@ -120,7 +120,7 @@ required-capable 生命周期。checkpoint 时 Source 已持久化与提取成�
 或 generation 后端发送 query、候选或证据；Hermes 可能把返回的历史上下文放进自己的模型请求。
 环回 Server URL 只描述第一段连接，不能推出后续没有网络外发。使用第三方插件代码本身也不等于第三方网络服务接收数据。
 部署和支持载荷的边界见 [Server 配置](../operate/configuration.md)、
-[推理隐私保护](../operate/inference-protection.md) 和[上下文复用与最终准入](../operate/context-protection.md)。
+[推理隐私保护](../operate/inference-protection.md) 和[上下文准备与无状态隐私检查](../operate/context-protection.md)。
 推理保护默认 `disabled`；`shadow` 和 `advisory` 只观察请求，不阻止交付，也不检查响应。
 安装该 provider 不代表所有 Hermes 模型流量都具备 enforcing 保护。
 
@@ -206,7 +206,7 @@ Hermes 0.20.4 向自定义端点发送的每个 Responses 请求都带有 `store
 窗口检查把请求的每个 UTF-8 字节计为一个 token，
 因此 `context_window_tokens` 要为 Hermes 的工具定义、系统提示词和对话留出余量。
 gateway 在启动时发现 Core 的模式，修改模式后请重启 gateway。
-选择模式前，请阅读[上下文复用与最终准入](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
+选择模式前，请阅读[上下文准备与无状态隐私检查](../operate/context-protection.md)和[推理隐私保护](../operate/inference-protection.md)。
 
 ### 配置 gateway
 

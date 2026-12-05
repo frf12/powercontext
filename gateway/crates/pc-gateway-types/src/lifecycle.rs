@@ -53,7 +53,6 @@ pub enum ExecutionTerminal {
     NotSent,
     GatePaused,
     Degraded,
-    AdmissionExpired,
     Stopped(LifecycleStopReason),
     #[default]
     Abandoned,

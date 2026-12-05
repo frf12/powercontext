@@ -356,9 +356,6 @@ from powercontext.builtin.runtime import (
     PrepareContextRequest as RuntimePrepareContextRequest,
 )
 from powercontext.builtin.runtime import (
-    PrepareContextResult as RuntimePrepareContextResult,
-)
-from powercontext.builtin.runtime import (
     PreparedContext as RuntimePreparedContext,
 )
 from powercontext.builtin.runtime import (
@@ -615,7 +612,6 @@ from powercontext.http import (
     PluginScopePage,
     PluginState,
     PrepareContextRequest,
-    PrepareContextResult,
     PreparedContext,
     PreparedWorkHandoff,
     PrepareHandoffHintRequest,
@@ -1128,9 +1124,8 @@ class _ScopedContextApplication(Protocol):
         *,
         authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None = None,
         atomic_context=None,
-        binding_identity: str = "local",
         diagnostic_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
-    ) -> RuntimePrepareContextResult: ...
+    ) -> RuntimePreparedContext: ...
 
     async def check(
         self,
@@ -1138,9 +1133,6 @@ class _ScopedContextApplication(Protocol):
         /,
         *,
         authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None = None,
-        atomic_context=None,
-        binding_identity: str = "local",
-        resolve_target: bool = False,
     ) -> RuntimeContextCheckResult: ...
 
 
@@ -4700,23 +4692,20 @@ async def prepare_context(
     request: PrepareContextRequest,
     application: Annotated[ServerApplication, Depends(_require_application)],
     http_request: Request,
-) -> PrepareContextResult:
+) -> PreparedContext:
     prepared_request = await _with_plugin_sections(
         http_request, request.scope_id, mapping.prepare_context_request(request)
     )
     scoped = application.context.for_scope(request.scope_id)
-    reuse_arguments = {"binding_identity": _context_binding_identity()} if request.include_reuse else {}
     from powercontext.server.context_diagnostics import diagnostic_sink
 
     sink = diagnostic_sink(application)
-    if sink is not None:
-        reuse_arguments["diagnostic_sink"] = sink
     access = access_control_for_mode(
         http_request.app.state.access_control,
         mode=http_request.app.state.access_mode,
     )
     if access is None:
-        result = await scoped.prepare(prepared_request, **reuse_arguments)
+        result = await scoped.prepare(prepared_request, diagnostic_sink=sink)
     else:
 
         async def authorize_scopes(scope_ids: tuple[str, ...]) -> None:
@@ -4730,9 +4719,9 @@ async def prepare_context(
             prepared_request,
             authorize_scopes=authorize_scopes,
             atomic_context=_atomic_execution_context(http_request, PREPARE_CONTEXT.operation_id),
-            **reuse_arguments,
+            diagnostic_sink=sink,
         )
-    return mapping.prepare_context_result_response(result)
+    return mapping.prepared_context_response(result)
 
 
 async def _with_plugin_sections(http_request: Request, scope_id: str, request: Any) -> Any:
@@ -4787,24 +4776,11 @@ async def check_context(
     request: CheckContextRequest,
     application: Annotated[ServerApplication, Depends(_require_application)],
     http_request: Request,
-    x_powercontext_resolve_target: Annotated[bool, Header()] = False,
 ) -> ContextCheckResult:
     value = request.root
     checked_request = CHECK_CONTEXT_REQUEST.validate_json(value.model_dump_json(by_alias=True, exclude={"scope_id"}))
     scoped = application.context.for_scope(value.scope_id)
     access = access_control_for_mode(http_request.app.state.access_control, mode=http_request.app.state.access_mode)
-
-    # An endpoint is privileged deployment metadata, not a scope.read response. UDS is not authentication.
-    if x_powercontext_resolve_target:
-        principal = _require_principal()
-        if principal.type != "service" or access is None or value.phase != "before_send":
-            raise AccessDeniedError
-        await access.require(
-            principal,
-            AccessAction.GATEWAY_INVOKE,
-            ResourceRef.scope(value.scope_id),
-            context=_access_audit_context(CHECK_CONTEXT.operation_id),
-        )
 
     async def authorize_scopes(scope_ids: tuple[str, ...]) -> None:
         if access is not None:
@@ -4814,31 +4790,8 @@ async def check_context(
                 context=_access_audit_context(CHECK_CONTEXT.operation_id),
             )
 
-    result = await scoped.check(
-        checked_request,
-        binding_identity=_context_binding_identity(),
-        resolve_target=x_powercontext_resolve_target,
-        atomic_context=_atomic_execution_context(http_request, CHECK_CONTEXT.operation_id),
-        authorize_scopes=authorize_scopes,
-    )
+    result = await scoped.check(checked_request, authorize_scopes=authorize_scopes)
     return ContextCheckResult.model_validate_json(result.model_dump_json(by_alias=True, exclude_none=True))
-
-
-def _context_binding_identity() -> str:
-    """Partition short-lived bindings using current trusted authentication only."""
-    authentication = current_authentication()
-    principal = current_principal()
-    facts = {
-        "subject": None if principal is None else (principal.type, principal.id),
-        "actor": (
-            None
-            if authentication is None or authentication.actor is None
-            else (authentication.actor.type, authentication.actor.id)
-        ),
-        "groups": [] if authentication is None else sorted(group.id for group in authentication.subject_groups),
-        "credential_id": None if authentication is None else authentication.credential_id,
-    }
-    return sha256(json.dumps(facts, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 async def prepare_bootstrap_context(

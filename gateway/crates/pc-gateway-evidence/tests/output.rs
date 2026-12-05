@@ -214,12 +214,6 @@ fn operational_fields_preserve_domain_facts_and_do_not_infer_interruption_causes
         (Terminal::Degraded, Some(429), None, json!("failure")),
         (Terminal::Blocked, None, None, json!("blocked")),
         (Terminal::Withheld, Some(200), None, json!("blocked")),
-        (
-            Terminal::AdmissionExpired,
-            Some(200),
-            None,
-            json!("blocked"),
-        ),
         (Terminal::SendIndeterminate, None, None, json!("failure")),
         (Terminal::NotSent, None, None, json!("failure")),
         (Terminal::GatePaused, None, None, json!("failure")),

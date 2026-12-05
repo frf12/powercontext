@@ -1005,10 +1005,6 @@ pub struct ContextProtectionCapabilities {
     pub check_versions: Vec<String>,
     #[serde(rename = "payload_versions")]
     pub payload_versions: Vec<String>,
-    #[serde(rename = "reuse_versions")]
-    pub reuse_versions: Vec<String>,
-    #[serde(rename = "reuse_families")]
-    pub reuse_families: Vec<String>,
     #[serde(rename = "enforcing")]
     pub enforcing: bool,
     #[serde(rename = "limits")]
@@ -1020,16 +1016,12 @@ impl ContextProtectionCapabilities {
     pub fn new(
         check_versions: Vec<String>,
         payload_versions: Vec<String>,
-        reuse_versions: Vec<String>,
-        reuse_families: Vec<String>,
         enforcing: bool,
         limits: ContextProtectionCapabilitiesLimits,
     ) -> ContextProtectionCapabilities {
         ContextProtectionCapabilities {
             check_versions,
             payload_versions,
-            reuse_versions,
-            reuse_families,
             enforcing,
             limits,
         }
@@ -1041,16 +1033,6 @@ impl ContextProtectionCapabilities {
 pub struct ContextProtectionCapabilitiesLimits {
     #[serde(rename = "payload_bytes")]
     pub payload_bytes: i64,
-    #[serde(rename = "binding_bytes")]
-    pub binding_bytes: i64,
-    #[serde(rename = "prepared_contexts")]
-    pub prepared_contexts: i64,
-    #[serde(rename = "dependencies")]
-    pub dependencies: i64,
-    #[serde(rename = "send_seconds")]
-    pub send_seconds: i64,
-    #[serde(rename = "correlate_seconds")]
-    pub correlate_seconds: i64,
     /// The effective estimated-token limit of one Atomic Memory model input, including a deployment override. A gateway sizes each captured Source against it. Absent when the runtime does not report the limit.
     #[ts(optional)]
     #[serde(
@@ -1069,21 +1051,9 @@ pub struct ContextProtectionCapabilitiesLimits {
 
 impl ContextProtectionCapabilitiesLimits {
     #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        payload_bytes: i64,
-        binding_bytes: i64,
-        prepared_contexts: i64,
-        dependencies: i64,
-        send_seconds: i64,
-        correlate_seconds: i64,
-    ) -> ContextProtectionCapabilitiesLimits {
+    pub fn new(payload_bytes: i64) -> ContextProtectionCapabilitiesLimits {
         ContextProtectionCapabilitiesLimits {
             payload_bytes,
-            binding_bytes,
-            prepared_contexts,
-            dependencies,
-            send_seconds,
-            correlate_seconds,
             atomic_memory_input_tokens: None,
             capture_batch_sources: None,
         }

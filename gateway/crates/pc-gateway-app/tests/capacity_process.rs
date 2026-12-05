@@ -46,9 +46,8 @@ fn capabilities(limit: Value) -> Value {
     json!({"context_protection": {
         "check_versions": ["powercontext.context-check.v1"],
         "payload_versions": ["powercontext.model-json-payload.v1"],
-        "reuse_versions": [], "reuse_families": [], "enforcing": true,
-        "limits": {"payload_bytes": limit, "binding_bytes": 8192, "prepared_contexts": 16,
-            "dependencies": 256, "send_seconds": 60, "correlate_seconds": 300}
+        "enforcing": true,
+        "limits": {"payload_bytes": limit}
     }})
 }
 
@@ -81,7 +80,7 @@ async fn check(
         Json(json!({
             "schema": "powercontext.context-check.v1", "phase": request["phase"],
             "decision": "allow", "reason_codes": [], "coverage": {"profile": "test", "complete": true},
-            "policy_version": "test", "valid_until": "2999-01-01T00:00:00Z", "binding": "test-binding"
+            "policy_version": "test"
         })),
     )
 }
@@ -208,18 +207,41 @@ impl Gateway {
             fallback_seen: Mutex::new(vec![]),
         });
         let app = Router::new()
-            .route("/v1/capabilities", get(|State(s): State<Arc<Receiver>>| async move { (if s.caps.is_null() { StatusCode::SERVICE_UNAVAILABLE } else { StatusCode::OK }, Json(s.caps.clone())) }))
+            .route(
+                "/v1/capabilities",
+                get(|State(s): State<Arc<Receiver>>| async move {
+                    (
+                        if s.caps.is_null() {
+                            StatusCode::SERVICE_UNAVAILABLE
+                        } else {
+                            StatusCode::OK
+                        },
+                        Json(s.caps.clone()),
+                    )
+                }),
+            )
             .route("/v1/context/check", post(check))
-            .route("/v1/context/prepare", post(|| async { Json(json!({
-                "schema": "powercontext.prepared-context-with-reuse.v1",
-                "context": {"schema": "powercontext.prepared-context.v1", "status": "ready",
-                    "content": "准".repeat(128), "content_bytes": 384},
-                "reuse": {"schema": "powercontext.context-reuse.v1", "expires_at": "2999-01-01T00:00:00Z", "binding": "reuse"}
-            })) }))
+            .route(
+                "/v1/context/prepare",
+                post(|| async {
+                    Json(json!({
+                        "schema": "powercontext.prepared-context.v1", "status": "ready",
+                        "content": "准".repeat(128), "content_bytes": 384
+                    }))
+                }),
+            )
             .route("/echo", post(echo))
-            .route("/sse", get(|| async { axum::response::Response::builder()
-                .header("content-type", "text/event-stream").body(Body::new(OpenSse(false))).unwrap() }))
-            .route("/provider", post(provider)).with_state(state.clone());
+            .route(
+                "/sse",
+                get(|| async {
+                    axum::response::Response::builder()
+                        .header("content-type", "text/event-stream")
+                        .body(Body::new(OpenSse(false)))
+                        .unwrap()
+                }),
+            )
+            .route("/provider", post(provider))
+            .with_state(state.clone());
         let receiver = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let receiver_addr = receiver.local_addr().unwrap();
         let tcp_app = app.clone();
@@ -438,10 +460,9 @@ async fn capability_contract_and_positive_integer_capacity_are_required() {
 #[tokio::test]
 async fn incomplete_capability_dto_pauses_even_when_capacity_fields_exist() {
     for (section, field) in [
-        ("", "reuse_versions"),
-        ("", "reuse_families"),
         ("", "enforcing"),
-        ("limits", "binding_bytes"),
+        ("", "check_versions"),
+        ("limits", "payload_bytes"),
     ] {
         let mut caps = capabilities(json!(1024));
         let cp = &mut caps["context_protection"];

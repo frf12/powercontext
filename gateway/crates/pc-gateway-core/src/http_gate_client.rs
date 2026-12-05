@@ -15,7 +15,7 @@
 use crate::{GateClient, GateError};
 use pc_gateway_types::{
     CaptureContentSourcesRequest, ContextCheckRequest, ContextCheckResult, PrepareContextRequest,
-    PrepareContextResult,
+    PreparedContext,
 };
 use serde::de::DeserializeOwned;
 use std::time::Duration;
@@ -139,10 +139,7 @@ impl GateClient for HttpGateClient {
             .await
     }
 
-    async fn prepare(
-        &self,
-        request: PrepareContextRequest,
-    ) -> Result<PrepareContextResult, GateError> {
+    async fn prepare(&self, request: PrepareContextRequest) -> Result<PreparedContext, GateError> {
         self.request(
             reqwest::Method::POST,
             "/v1/context/prepare",

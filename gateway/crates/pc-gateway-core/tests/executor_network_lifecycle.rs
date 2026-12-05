@@ -50,7 +50,7 @@ async fn check(State(state): State<Arc<Receiver>>, Json(request): Json<Value>) -
     Json(json!({
         "schema": "powercontext.context-check.v1", "phase": phase,
         "decision": "allow", "reason_codes": [], "coverage": {"profile": "test", "complete": true},
-        "policy_version": "test", "valid_until": "2999-01-01T00:00:00Z", "binding": "binding"
+        "policy_version": "test"
     }))
 }
 
@@ -92,7 +92,6 @@ fn call(base: &str) -> ManagedCall {
         conversation_id: None,
         sediment: true,
         internal: false,
-        prepared_contexts: vec![],
     }
 }
 
@@ -292,14 +291,7 @@ async fn http_core_dripping_framing_stays_within_the_shared_deadline() {
 #[tokio::test]
 async fn refused_model_connect_requires_fresh_admission_and_obeys_stops() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    for mode in [
-        "success",
-        "cancel",
-        "deadline",
-        "closed",
-        "signal_closed",
-        "expired",
-    ] {
+    for mode in ["success", "cancel", "deadline", "closed", "signal_closed"] {
         let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let provider_address = reserved.local_addr().unwrap();
         drop(reserved); // First real TCP connect must be refused, before any request bytes.
@@ -313,18 +305,18 @@ async fn refused_model_connect_requires_fresh_admission_and_obeys_stops() {
             let checks = checks.clone(); let entered = entered.clone(); let release = release.clone();
             async move {
                 let phase = request["phase"].as_str().unwrap();
-                let binding = if phase == "before_send" {
+                if phase == "before_send" {
                     let number = checks.fetch_add(1, Ordering::SeqCst) + 1;
                     if number == 2 { entered.notify_one(); release.notified().await; }
-                    format!("binding-{number}")
                 } else {
-                    assert_eq!(request["request_binding"], "binding-2", "release must consume the fresh approval");
-                    "released".into()
-                };
+                    assert!(
+                        request.get("request_binding").is_none(),
+                        "the release scan must not cite the send phase"
+                    );
+                }
                 Json(json!({"schema":"powercontext.context-check.v1", "phase":phase, "decision":"allow",
                     "reason_codes":[], "coverage":{"profile":"test", "complete":true},
-                    "policy_version":"test", "binding":binding,
-                    "valid_until": if mode == "expired" && binding == "binding-2" { "2000-01-01T00:00:00Z" } else { "2999-01-01T00:00:00Z" }}))
+                    "policy_version":"test"}))
             }
         }));
         let core = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -414,7 +406,6 @@ async fn refused_model_connect_requires_fresh_admission_and_obeys_stops() {
                 matches!(outcome, ManagedOutcome::Released { .. }),
                 "{outcome:?}"
             ),
-            "expired" => assert!(matches!(outcome, ManagedOutcome::AdmissionExpired)),
             _ => {
                 let reason = match mode {
                     "cancel" => LifecycleStopReason::RequestCancelled,

@@ -1377,9 +1377,7 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "200": {
                         "description": "Final context ready for direct injection, or a normal empty result.",
                         "headers": {"X-PowerContext-Request-ID": {"$ref": "#/components/headers/RequestId"}},
-                        "content": {
-                            "application/json": {"schema": {"$ref": "#/components/schemas/PrepareContextResult"}}
-                        },
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PreparedContext"}}},
                     },
                     "401": {"$ref": "#/components/responses/Unauthorized"},
                     "403": {"$ref": "#/components/responses/Forbidden"},
@@ -1398,41 +1396,21 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
             "post": {
                 "tags": ["context"],
                 "summary": "Check a final model request or complete raw response",
-                "description": "Read-only privacy and current "
-                "context-reuse admission. This operation "
-                "does not retrieve, rewrite, call a "
-                "model, or grant model execution "
-                "authority. Only allow with complete "
-                "coverage permits the corresponding "
-                "phase. The execution adapter must send "
-                "or release exactly the approved bytes "
-                "before their deadline.",
+                "description": "Read-only, stateless privacy admission. "
+                "This operation does not retrieve, "
+                "rewrite, call a model, or grant model "
+                "execution authority. Only allow with "
+                "complete coverage permits the "
+                "corresponding phase, and each phase "
+                "scans only the bytes it guards: the "
+                "release phase never cites the send "
+                "phase, and no phase issues, carries, or "
+                "revalidates a context credential or a "
+                "time-to-live.",
                 "operationId": "check_context",
-                "x-powercontext-access": {
-                    "action": "scope.read",
-                    "resource": {"type": "scope", "scope-id-from": "scope_id"},
-                },
-                "x-powercontext-scope-mode": "current",
-                "parameters": [
-                    {
-                        "name": "X-PowerContext-Resolve-Target",
-                        "in": "header",
-                        "required": False,
-                        "schema": {"type": "boolean", "default": False},
-                        "description": "Only for before_send by "
-                        "an authenticated service "
-                        "principal authorized for "
-                        "gateway.invoke on this "
-                        "Scope as well as "
-                        "scope.read. Neither "
-                        "scope.read nor "
-                        "server.admin implies "
-                        "invocation.",
-                    }
-                ],
                 "requestBody": {
-                    "required": True,
                     "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CheckContextRequest"}}},
+                    "required": True,
                 },
                 "responses": {
                     "200": {
@@ -1456,6 +1434,11 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "503": {"$ref": "#/components/responses/Unavailable"},
                     "500": {"$ref": "#/components/responses/InternalError"},
                 },
+                "x-powercontext-access": {
+                    "action": "scope.read",
+                    "resource": {"type": "scope", "scope-id-from": "scope_id"},
+                },
+                "x-powercontext-scope-mode": "current",
             }
         },
         "/v1/context/bootstrap": {
@@ -11923,64 +11906,6 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 "type": "object",
                 "required": ["stage", "duration_ms", "count"],
             },
-            "PrepareContextResult": {
-                "oneOf": [
-                    {"$ref": "#/components/schemas/PreparedContext"},
-                    {"$ref": "#/components/schemas/PreparedContextWithReuse"},
-                ],
-                "discriminator": {
-                    "propertyName": "schema",
-                    "mapping": {
-                        "powercontext.prepared-context.v1": "#/components/schemas/PreparedContext",
-                        "powercontext.prepared-context-with-reuse.v1": "#/components/schemas/PreparedContextWithReuse",
-                    },
-                },
-            },
-            "PreparedContextWithReuse": {
-                "properties": {
-                    "schema": {"type": "string", "enum": ["powercontext.prepared-context-with-reuse.v1"]},
-                    "context": {"$ref": "#/components/schemas/PreparedContext"},
-                    "reuse": {"$ref": "#/components/schemas/ContextReuse"},
-                },
-                "additionalProperties": False,
-                "type": "object",
-                "required": ["schema", "context", "reuse"],
-            },
-            "ContextReuse": {
-                "properties": {
-                    "schema": {"type": "string", "enum": ["powercontext.context-reuse.v1"]},
-                    "constraints": {"$ref": "#/components/schemas/ContextReuseConstraints"},
-                    "expires_at": {"type": "string", "format": "date-time"},
-                    "binding": {"type": "string", "maxLength": 65536, "minLength": 1},
-                },
-                "additionalProperties": False,
-                "type": "object",
-                "required": ["schema", "constraints", "expires_at", "binding"],
-            },
-            "ContextReuseConstraints": {
-                "properties": {
-                    "preserve": {
-                        "items": {"type": "string", "enum": ["content", "citations", "trust", "order"]},
-                        "type": "array",
-                        "maxItems": 4,
-                        "minItems": 4,
-                        "uniqueItems": True,
-                    },
-                    "refresh_on": {
-                        "items": {
-                            "type": "string",
-                            "enum": ["permission_change", "source_ineligible", "context_boundary"],
-                        },
-                        "type": "array",
-                        "maxItems": 3,
-                        "minItems": 3,
-                        "uniqueItems": True,
-                    },
-                },
-                "additionalProperties": False,
-                "type": "object",
-                "required": ["preserve", "refresh_on"],
-            },
             "ModelJsonPayload": {
                 "properties": {
                     "schema": {"type": "string", "enum": ["powercontext.model-json-payload.v1"]},
@@ -12036,26 +11961,6 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 "type": "object",
                 "required": ["content_type", "body"],
             },
-            "ModelJsonTextLocation": {
-                "properties": {
-                    "schema": {"type": "string", "enum": ["powercontext.model-json-text-location.v1"]},
-                    "pointer": {"type": "string", "maxLength": 256, "minLength": 1},
-                    "start_byte": {"type": "integer", "minimum": 0.0},
-                    "end_byte": {"type": "integer", "minimum": 1.0},
-                },
-                "additionalProperties": False,
-                "type": "object",
-                "required": ["schema", "pointer", "start_byte", "end_byte"],
-            },
-            "PreparedContextLocation": {
-                "properties": {
-                    "binding": {"type": "string", "maxLength": 65536, "minLength": 1},
-                    "location": {"$ref": "#/components/schemas/ModelJsonTextLocation"},
-                },
-                "additionalProperties": False,
-                "type": "object",
-                "required": ["binding", "location"],
-            },
             "CheckContextBeforeSend": {
                 "properties": {
                     "scope_id": {"type": "string", "maxLength": 256, "minLength": 1, "pattern": ".*\\S.*"},
@@ -12063,21 +11968,66 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "target_profile": {"type": "string", "maxLength": 128, "minLength": 1},
                     "payload": {"$ref": "#/components/schemas/ModelJsonPayload"},
                     "prepared_contexts": {
-                        "items": {"$ref": "#/components/schemas/PreparedContextLocation"},
+                        "items": {},
                         "type": "array",
-                        "maxItems": 16,
+                        "description": "Deprecated "
+                        "and "
+                        "ignored. "
+                        "Accepted "
+                        "so "
+                        "an "
+                        "older "
+                        "caller "
+                        "keeps "
+                        "working; "
+                        "Core "
+                        "no "
+                        "longer "
+                        "locates "
+                        "injected "
+                        "blocks, "
+                        "verifies "
+                        "their "
+                        "provenance, "
+                        "or "
+                        "validates "
+                        "a "
+                        "binding.",
+                        "deprecated": True,
                     },
                 },
                 "additionalProperties": False,
                 "type": "object",
-                "required": ["scope_id", "phase", "target_profile", "payload", "prepared_contexts"],
+                "required": ["scope_id", "phase", "target_profile", "payload"],
             },
             "CheckContextBeforeRelease": {
                 "properties": {
                     "scope_id": {"type": "string", "maxLength": 256, "minLength": 1, "pattern": ".*\\S.*"},
                     "phase": {"type": "string", "enum": ["before_release"]},
                     "target_profile": {"type": "string", "maxLength": 128, "minLength": 1},
-                    "request_binding": {"type": "string", "maxLength": 65536, "minLength": 1},
+                    "request_binding": {
+                        "type": "string",
+                        "description": "Deprecated "
+                        "and "
+                        "ignored. "
+                        "Accepted "
+                        "so "
+                        "an "
+                        "older "
+                        "caller "
+                        "keeps "
+                        "working; "
+                        "the "
+                        "release "
+                        "phase "
+                        "no "
+                        "longer "
+                        "cites "
+                        "the "
+                        "send "
+                        "phase.",
+                        "deprecated": True,
+                    },
                     "payload": {"$ref": "#/components/schemas/ModelJsonPayload"},
                     "upstream_payload": {
                         "$ref": "#/components/schemas/UpstreamResponsePayload",
@@ -12107,7 +12057,7 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 },
                 "additionalProperties": False,
                 "type": "object",
-                "required": ["scope_id", "phase", "target_profile", "request_binding", "payload", "completion"],
+                "required": ["scope_id", "phase", "target_profile", "payload", "completion"],
             },
             "CheckContextRequest": {
                 "oneOf": [
@@ -12139,120 +12089,25 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "reason_codes": {"items": {"type": "string", "maxLength": 128}, "type": "array", "maxItems": 32},
                     "coverage": {"$ref": "#/components/schemas/ContextCheckCoverage"},
                     "policy_version": {"type": "string", "maxLength": 128, "minLength": 1},
-                    "valid_until": {"type": "string", "format": "date-time"},
-                    "correlate_until": {
-                        "type": "string",
-                        "format": "date-time",
-                        "description": "Present only for a before_send allow; this deadline never permits a new send.",
-                    },
-                    "binding": {
-                        "type": "string",
-                        "maxLength": 65536,
-                        "minLength": 1,
-                        "description": "Present "
-                        "only "
-                        "for "
-                        "allow, "
-                        "bound "
-                        "to "
-                        "this "
-                        "phase, "
-                        "identity, "
-                        "target, "
-                        "policy, "
-                        "and "
-                        "exact "
-                        "payload.",
-                    },
-                    "target_endpoint": {
-                        "type": "string",
-                        "maxLength": 2048,
-                        "description": "Exact "
-                        "Core-configured "
-                        "endpoint, "
-                        "present "
-                        "only "
-                        "on "
-                        "an "
-                        "allow "
-                        "for "
-                        "before_send "
-                        "when "
-                        "X-PowerContext-Resolve-Target "
-                        "was "
-                        "authorized "
-                        "for "
-                        "a "
-                        "service "
-                        "principal.",
-                    },
-                    "target_protocol": {
-                        "type": "string",
-                        "enum": [
-                            "openai-chat",
-                            "openai-responses",
-                            "anthropic-messages",
-                            "openai-embeddings",
-                            "minimax-embeddings",
-                            "jev-rerank",
-                            "google-codeassist",
-                            "google-codeassist-chat",
-                            "claude-cli-prompt",
-                        ],
-                        "description": "Protocol "
-                        "of "
-                        "the "
-                        "Core-configured "
-                        "endpoint; "
-                        "present "
-                        "under "
-                        "the "
-                        "same "
-                        "condition "
-                        "as "
-                        "target_endpoint.",
-                    },
                 },
                 "additionalProperties": False,
                 "type": "object",
-                "required": [
-                    "schema",
-                    "phase",
-                    "decision",
-                    "reason_codes",
-                    "coverage",
-                    "policy_version",
-                    "valid_until",
-                ],
+                "required": ["schema", "phase", "decision", "reason_codes", "coverage", "policy_version"],
             },
             "ContextProtectionCapabilities": {
                 "properties": {
                     "check_versions": {"items": {"type": "string"}, "type": "array"},
                     "payload_versions": {"items": {"type": "string"}, "type": "array"},
-                    "reuse_versions": {"items": {"type": "string"}, "type": "array"},
-                    "reuse_families": {"items": {"type": "string"}, "type": "array"},
                     "enforcing": {"type": "boolean"},
                     "limits": {"$ref": "#/components/schemas/ContextProtectionCapabilitiesLimits"},
                 },
                 "additionalProperties": False,
                 "type": "object",
-                "required": [
-                    "check_versions",
-                    "payload_versions",
-                    "reuse_versions",
-                    "reuse_families",
-                    "enforcing",
-                    "limits",
-                ],
+                "required": ["check_versions", "payload_versions", "enforcing", "limits"],
             },
             "ContextProtectionCapabilitiesLimits": {
                 "properties": {
                     "payload_bytes": {"type": "integer", "minimum": 1.0},
-                    "binding_bytes": {"type": "integer", "minimum": 1.0},
-                    "prepared_contexts": {"type": "integer", "minimum": 1.0},
-                    "dependencies": {"type": "integer", "minimum": 1.0},
-                    "send_seconds": {"type": "integer", "minimum": 1.0},
-                    "correlate_seconds": {"type": "integer", "minimum": 1.0},
                     "atomic_memory_input_tokens": {
                         "type": "integer",
                         "minimum": 1.0,
@@ -12315,14 +12170,7 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 },
                 "additionalProperties": False,
                 "type": "object",
-                "required": [
-                    "payload_bytes",
-                    "binding_bytes",
-                    "prepared_contexts",
-                    "dependencies",
-                    "send_seconds",
-                    "correlate_seconds",
-                ],
+                "required": ["payload_bytes"],
             },
             "BootstrapContextItem": {
                 "properties": {
@@ -13977,32 +13825,25 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     },
                     "include_reuse": {
                         "type": "boolean",
-                        "description": "Return "
-                        "a "
-                        "versioned "
-                        "context "
+                        "description": "Deprecated "
                         "and "
-                        "reuse "
-                        "envelope. "
-                        "Supported "
-                        "for "
-                        "single-Scope "
-                        "Atomic "
-                        "Memory "
-                        "with "
-                        "complete "
-                        "bounded "
-                        "dependencies; "
-                        "unsupported "
-                        "selected "
-                        "families, "
-                        "code, "
-                        "or "
-                        "references "
-                        "are "
-                        "rejected "
-                        "explicitly.",
+                        "ignored. "
+                        "Accepted "
+                        "so "
+                        "an "
+                        "older "
+                        "caller "
+                        "keeps "
+                        "working; "
+                        "preparation "
+                        "always "
+                        "returns "
+                        "the "
+                        "plain "
+                        "prepared-context "
+                        "shape.",
                         "default": False,
+                        "deprecated": True,
                     },
                     "include_receipt": {
                         "type": "boolean",

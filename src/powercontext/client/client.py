@@ -142,7 +142,6 @@ from powercontext.http import (
     MemoryMutationResponse,
     PrepareContextRequest,
     PreparedContext,
-    PreparedContextWithReuse,
     PreparedHandoff,
     PreparedWorkHandoff,
     PrepareHandoffHintRequest,
@@ -1099,32 +1098,16 @@ class PowerContextClient:
         """Read bounded native code evidence for an explicitly authorized Scope."""
         return await self._request(QUERY_CODE, request, path_parameters={"scope_id": scope_id})
 
-    async def prepare_context(self, request: PrepareContextRequest) -> PreparedContext | PreparedContextWithReuse:
+    async def prepare_context(self, request: PrepareContextRequest) -> PreparedContext:
         """Prepare final bounded context for one Agent turn."""
 
-        result = await self._request(PREPARE_CONTEXT, request)
-        if isinstance(result.root, PreparedContextWithReuse) != request.include_reuse:
-            raise InvalidResponseError(PREPARE_CONTEXT.path, request_id=None)
-        return result.root
+        return await self._request(PREPARE_CONTEXT, request)
 
-    async def check_context(self, request: CheckContextRequest, *, resolve_target: bool = False) -> ContextCheckResult:
-        """Check final bytes; privileged target resolution is opt-in on before_send only."""
-        if resolve_target and request.root.phase != "before_send":
-            raise ValueError("target resolution requires before_send")  # noqa: TRY003
-        result = await self._request(
-            CHECK_CONTEXT,
-            request,
-            extra_headers={"X-PowerContext-Resolve-Target": "true"} if resolve_target else None,
-        )
-        if (
-            result.phase != request.root.phase
-            or (result.decision == "allow" and (not result.coverage.complete or not result.binding))
-            or (
-                resolve_target
-                and result.decision == "allow"
-                and (not result.target_endpoint or not result.target_protocol)
-            )
-        ):
+    async def check_context(self, request: CheckContextRequest) -> ContextCheckResult:
+        """Check final bytes under current policy; each phase is a stateless scan."""
+
+        result = await self._request(CHECK_CONTEXT, request)
+        if result.phase != request.root.phase or (result.decision == "allow" and not result.coverage.complete):
             raise InvalidResponseError(CHECK_CONTEXT.path, request_id=None)
         return result
 
@@ -1500,8 +1483,8 @@ def _trim_prepare_context_payload(request: object, payload: dict[str, Any]) -> N
         # Server must not volunteer a flag whose default means "say nothing extra". ``false``
         # and absence are the same request.
         payload.pop("include_receipt", None)
-    if not payload.get("include_reuse", False):
-        payload.pop("include_reuse", None)
+    # Deprecated on the wire: an upgraded Server ignores it, so never send it.
+    payload.pop("include_reuse", None)
 
 
 def _bind_operation_path(

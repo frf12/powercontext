@@ -15,14 +15,19 @@
 """Reference final-boundary adapter for the public context protection contract.
 
 The embedding application supplies a trusted target matching the Server's profile,
-an authenticated PowerContextClient, and already-rendered JSON plus exact prepared
-block locations. Native cache settings must be rendered before this function.
-This is a single-request example, not a gateway implementation or compatibility claim.
+an authenticated PowerContextClient, and already-rendered JSON. This is a
+single-request example, not a gateway implementation or compatibility claim.
 It does not mask or restore values. Returned bytes still need application-level
 validation before their contents become tool actions or persisted facts.
 
-``await execute_checked_json(powercontext=client, target=target, scope_id=scope,
-payload=payload, prepared_contexts=locations)`` returns only approved response bytes.
+Context is prepared once per turn and then injected into the final request by the
+application. Each phase is an independent privacy scan of the bytes it guards: the
+release scan never cites the send scan, and no context credential, deadline or
+resolved target travels between them.
+
+```await prepare_context(powercontext=client, scope_id=scope, query=question)``
+returns the prepared snapshot; ```await execute_checked_json(powercontext=client,
+target=target, scope_id=scope, payload=payload)``` returns only approved response bytes.
 Use HTTPS for a remote Server; a separately authenticated UDS client is also supported.
 """
 
@@ -30,7 +35,6 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
@@ -39,7 +43,13 @@ from pydantic import SecretStr, ValidationError
 
 from powercontext.client import PowerContextClient
 from powercontext.client.errors import ClientError
-from powercontext.http import CheckContextRequest, ContextCheckResult, ModelJsonPayload, PreparedContextLocation
+from powercontext.http import (
+    CheckContextRequest,
+    ContextCheckResult,
+    ModelJsonPayload,
+    PrepareContextRequest,
+    PreparedContext,
+)
 
 
 class ExecutionRefused(RuntimeError):
@@ -83,64 +93,67 @@ class TrustedTarget:
             raise ValueError("invalid trusted execution target")  # noqa: TRY003
 
 
-def _require_allow(result: ContextCheckResult, phase: str) -> str:
-    if (
-        result.phase != phase
-        or result.decision != "allow"
-        or not result.coverage.complete
-        or result.binding is None
-        or result.valid_until.tzinfo is None
-        or result.valid_until <= datetime.now(UTC)
-    ):
+def _require_allow(result: ContextCheckResult, phase: str) -> None:
+    """Accept only a complete allow for this phase; a block and a withhold both refuse."""
+
+    if result.phase != phase or result.decision != "allow" or not result.coverage.complete:
         raise ExecutionRefused("context_admission_refused")
-    return result.binding
+
+
+async def prepare_context(
+    *,
+    powercontext: PowerContextClient,
+    scope_id: str,
+    query: str,
+    max_bytes: int = 8000,
+) -> PreparedContext:
+    """Prepare this turn's context once.
+
+    Preparation is stateless: the result is a plain prepared-context snapshot with no
+    credential and no expiry. The application injects the content into the final request
+    payload, and the two scans below guard exactly those bytes.
+    """
+
+    return await powercontext.prepare_context(
+        PrepareContextRequest.model_validate({
+            "scope_id": scope_id,
+            "query": query,
+            "max_bytes": max_bytes,
+        })
+    )
 
 
 async def _exchange(
-    target: TrustedTarget, raw_request: bytes, headers: dict[str, str], admission: ContextCheckResult
+    target: TrustedTarget, raw_request: bytes, headers: dict[str, str]
 ) -> tuple[int, dict[str, str], bytes]:
-    if admission.correlate_until is None or admission.correlate_until.tzinfo is None:
-        raise ExecutionRefused("context_admission_refused")
-    loop = asyncio.get_running_loop()
-    now, started = datetime.now(UTC), loop.time()
-    send_deadline = started + (admission.valid_until - now).total_seconds()
-    response_deadline = started + (admission.correlate_until - now).total_seconds()
     sent = False
+
+    async def trace_send(name: str, _info: dict[str, object]) -> None:
+        nonlocal sent
+        if name in {"http11.send_request_body.complete", "http2.send_request_body.complete"}:
+            sent = True
+
     async with (
-        asyncio.timeout_at(send_deadline) as deadline,
         httpx.AsyncClient(
             transport=httpx.AsyncHTTPTransport(retries=0),
             follow_redirects=False,
             timeout=target.timeout_seconds,
             trust_env=False,
         ) as upstream,
-    ):
-
-        async def trace_send(name: str, _info: dict[str, object]) -> None:
-            nonlocal sent
-            if name in {"http11.send_request_body.complete", "http2.send_request_body.complete"}:
-                _require_allow(admission, "before_send")
-                if loop.time() >= response_deadline:
-                    raise ExecutionRefused("context_admission_refused")
-                sent = True
-                # Only completed writes switch to the independent response budget.
-                # Connection and every request write remain under the send permit.
-                deadline.reschedule(response_deadline)
-
-        _require_allow(admission, "before_send")
-        async with upstream.stream(
+        upstream.stream(
             "POST", target.endpoint, content=raw_request, headers=headers, extensions={"trace": trace_send}
-        ) as response:
-            if not sent:
-                raise ExecutionRefused("request_completion_unconfirmed")
-            if response.headers.get("content-encoding", "identity").lower() not in {"", "identity"}:
-                raise ExecutionRefused("response_encoding_unsupported")
-            raw_response = bytearray()
-            async for chunk in response.aiter_raw():
-                if len(raw_response) + len(chunk) > target.max_response_bytes:
-                    raise ExecutionRefused("response_too_large")
-                raw_response.extend(chunk)
-            return response.status_code, {"content-type": response.headers.get("content-type", "")}, bytes(raw_response)
+        ) as response,
+    ):
+        if not sent:
+            raise ExecutionRefused("request_completion_unconfirmed")
+        if response.headers.get("content-encoding", "identity").lower() not in {"", "identity"}:
+            raise ExecutionRefused("response_encoding_unsupported")
+        raw_response = bytearray()
+        async for chunk in response.aiter_raw():
+            if len(raw_response) + len(chunk) > target.max_response_bytes:
+                raise ExecutionRefused("response_too_large")
+            raw_response.extend(chunk)
+        return response.status_code, {"content-type": response.headers.get("content-type", "")}, bytes(raw_response)
 
 
 async def execute_checked_json(
@@ -149,24 +162,22 @@ async def execute_checked_json(
     target: TrustedTarget,
     scope_id: str,
     payload: ModelJsonPayload,
-    prepared_contexts: tuple[PreparedContextLocation, ...] = (),
 ) -> bytes:
-    """Check final input, send once, then check the complete raw response before release.
+    """Scan the final input, send once, then scan the complete raw response before release.
 
-    Keep the returned request binding local to this invocation. Caller cancellation
-    propagates. Transport uncertainty never authorizes an automatic paid retry.
-    Connection and writes must finish within the send permit; response collection
-    uses its separate correlation deadline. Raw errors, partial responses, unknown
-    coverage and expired approvals are withheld.
+    Each phase is an independent scan of the bytes it guards: the release scan never
+    cites the send scan, and neither phase issues, carries or revalidates a credential
+    or a deadline. Caller cancellation propagates. Transport uncertainty never
+    authorizes an automatic paid retry. Raw errors, partial responses, unknown
+    coverage, a block and a withhold are withheld.
     """
     # Snapshot mutable DTO children before the first await; later caller mutations
-    # cannot change the bytes or locations already submitted for admission.
+    # cannot change the bytes already submitted for admission.
     request = CheckContextRequest.model_validate({
         "scope_id": scope_id,
         "phase": "before_send",
         "target_profile": target.profile_id,
         "payload": payload.model_dump(mode="json", by_alias=True),
-        "prepared_contexts": [item.model_dump(mode="json", by_alias=True) for item in prepared_contexts],
     })
     raw_request = request.root.payload.body.encode("utf-8")
     if len(raw_request) > target.max_request_bytes:
@@ -178,15 +189,14 @@ async def execute_checked_json(
     try:
         async with asyncio.timeout(target.timeout_seconds):
             admission = await powercontext.check_context(request)
-            request_binding = _require_allow(admission, "before_send")
+            _require_allow(admission, "before_send")
             # No representation changes, fallback or retry occur after approval.
-            response_status, response_headers, raw_response = await _exchange(target, raw_request, headers, admission)
+            response_status, response_headers, raw_response = await _exchange(target, raw_request, headers)
             checked = await powercontext.check_context(
                 CheckContextRequest.model_validate({
                     "scope_id": scope_id,
                     "phase": "before_release",
                     "target_profile": target.profile_id,
-                    "request_binding": request_binding,
                     "completion": "complete",
                     "payload": {
                         "schema": "powercontext.model-json-payload.v1",

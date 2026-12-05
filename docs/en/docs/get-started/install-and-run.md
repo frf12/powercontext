@@ -339,7 +339,7 @@ The support declaration is checked against the release matrix and installed-arti
 
 Review the [Dream coordinated upgrade requirements](../workflows/review-dream-revisions.md#coordinated-upgrade) before upgrading an existing database. The unified Candidate routes replace `/v1/artifact-candidates/*` with `/v1/candidates/*` without aliases, and Dream Clients require contract 2. Existing Dream storage needs an explicit migration after unfinished runs have drained. [Full Server migration](../operate/database-migrations.md) requires `state=ready` and `server_ready=true`; partial Artifact or Atomic Memory verification cannot replace it. Do not bypass the migration gate.
 
-Server builds with [context reuse and final admission](../operate/context-protection.md) always include
+Server builds with [context preparation and stateless privacy checks](../operate/context-protection.md) always include
 `context_protection` in `/v1/capabilities`, even when protection is disabled. Older Python SDKs reject this unknown
 field: `get_capabilities()` raises `InvalidResponseError`, and `powercontext client capabilities` fails. Coordinate
 the Server upgrade with the Python SDK environments and CLI installations that connect to it, using a matching

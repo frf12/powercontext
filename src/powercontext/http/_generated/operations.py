@@ -149,7 +149,6 @@ from powercontext.http._generated.models import (
     PluginScopePage,
     PluginState,
     PrepareContextRequest,
-    PrepareContextResult,
     PreparedContext,
     PreparedHandoff,
     PreparedWorkHandoff,
@@ -1207,14 +1206,14 @@ QUERY_CODE = Operation[CodeQueryRequest, CodeQueryResponse](
     access=AccessRequirement(action="scope.read", resource="scope", scope_id_field="scope_id", resolver="request"),
 )
 
-PREPARE_CONTEXT = Operation[PrepareContextRequest, PrepareContextResult](
+PREPARE_CONTEXT = Operation[PrepareContextRequest, PreparedContext](
     method="POST",
     path="/v1/context/prepare",
     operation_id="prepare_context",
     request_type=PrepareContextRequest,
     request_location="body",
     path_parameters=(),
-    response_type=PrepareContextResult,
+    response_type=PreparedContext,
     success_status=200,
     summary="Prepare bounded context for an Agent turn",
     tags=("context",),

@@ -144,7 +144,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 
 The endpoint, model, and limits are illustrative. Set `validated_utf8_token_bound` only after checking the bound for
 your model, and restart the gateway after changing Core's mode, because it discovers the mode at startup. See
-[Context reuse and final admission](../operate/context-protection.md) and
+[context preparation and stateless privacy checks](../operate/context-protection.md) and
 [Inference privacy protection](../operate/inference-protection.md) before choosing a mode.
 
 ### Point Pi at the gateway

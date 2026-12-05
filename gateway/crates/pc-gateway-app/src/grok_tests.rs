@@ -62,7 +62,7 @@ async fn magpie_tool_selection_and_identity_survive_checks_and_client_json_or_ss
                     Json(json!({"schema":"powercontext.context-check.v1", "phase":phase,
                 "decision":if blocked {"block"} else {"allow"}, "reason_codes":if blocked {vec!["forbidden_content"]} else {vec![]},
                 "coverage":{"profile":"text-and-tools.v1","complete":true},
-                "policy_version":"test", "valid_until":"2999-01-01T00:00:00Z", "binding":"test"
+                "policy_version":"test"
             })).into_response()
                 },
             ),
@@ -120,7 +120,6 @@ async fn magpie_tool_selection_and_identity_survive_checks_and_client_json_or_ss
                 conversation_id: None,
                 sediment: false,
                 internal: false,
-                prepared_contexts: vec![],
             };
             let outcome = executors[usize::from(degraded)]
                 .run(
@@ -267,7 +266,6 @@ async fn magpie_tool_selection_and_identity_survive_checks_and_client_json_or_ss
                 conversation_id: None,
                 sediment: false,
                 internal: false,
-                prepared_contexts: vec![],
             };
             let outcome = executors[usize::from(degraded)]
                 .run(

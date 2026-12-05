@@ -46,14 +46,12 @@ async fn evidence_fixture() -> (String, tokio::task::JoinHandle<()>) {
     let fixture = Router::new()
         .route("/v1/capabilities", get(|| async { Json(json!({"context_protection": {
             "check_versions": ["powercontext.context-check.v1"], "payload_versions": ["powercontext.model-json-payload.v1"], "enforcing":true,
-            "reuse_versions": [], "reuse_families": [],
-            "limits": {"payload_bytes": 1048576, "binding_bytes": 8192, "prepared_contexts": 16,
-                "dependencies": 256, "send_seconds": 60, "correlate_seconds": 300}
+            "limits": {"payload_bytes": 1048576}
         }})) }))
         .route("/v1/context/check", post(|Json(request): Json<Value>| async move { Json(json!({
             "schema":"powercontext.context-check.v1", "phase":request["phase"], "decision":"allow",
             "reason_codes":[], "coverage":{"profile":"text-and-tools.v1", "complete":true},
-            "policy_version":"fixture", "valid_until":"2999-01-01T00:00:00Z", "binding":"fixture-binding"
+            "policy_version":"fixture"
         })) }))
         .route("/v1/chat/completions", post(|Json(request): Json<Value>| async move {
             if request["stream"] == true {

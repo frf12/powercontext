@@ -19,19 +19,22 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from datetime import timedelta
 
 import httpx
 import pytest
 from httpcore._backends.anyio import AnyIOBackend, AnyIOStream
 from pydantic import SecretStr
 
-from examples.context_protection.external_executor import ExecutionRefused, TrustedTarget, execute_checked_json
+from examples.context_protection.external_executor import (
+    ExecutionRefused,
+    TrustedTarget,
+    execute_checked_json,
+    prepare_context,
+)
 from powercontext.builtin.authz.composition import open_builtin_access_control
 from powercontext.builtin.runtime import InferenceConfig
-from powercontext.builtin.runtime import context_check as context_check_runtime
 from powercontext.client import PowerContextClient
-from powercontext.http import ModelJsonPayload, PrepareContextRequest, PreparedContextLocation, PreparedContextWithReuse
+from powercontext.http import ModelJsonPayload, PrepareContextRequest
 from powercontext.server.factory import create_server_app
 from tests.e2e.server_storage import prepare_server_database
 from tests.e2e.test_access_control_regressions import _scope, _server
@@ -61,6 +64,18 @@ def _response(text: str) -> bytes:
     ).encode()
 
 
+def _safe_payload() -> ModelJsonPayload:
+    return ModelJsonPayload.model_validate({
+        "schema": "powercontext.model-json-payload.v1",
+        "headers": {"content-type": "application/json"},
+        "body": json.dumps({
+            "model": "test",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "safe"}],
+        }),
+    })
+
+
 @pytest.mark.parametrize("mode", ["disabled", "shadow", "advisory"])
 def test_external_executor_requires_privacy_coverage_even_when_core_allows(tmp_path, mode):
     async def scenario(server):
@@ -68,15 +83,7 @@ def test_external_executor_requires_privacy_coverage_even_when_core_allows(tmp_p
         async with _server(tmp_path, inference=_inference(mode)) as (_, http, _):
             scope_id = await _scope(http)
             client = PowerContextClient("http://localhost", http_client=http)
-            payload = ModelJsonPayload.model_validate({
-                "schema": "powercontext.model-json-payload.v1",
-                "headers": {"content-type": "application/json"},
-                "body": json.dumps({
-                    "model": "test",
-                    "max_tokens": 64,
-                    "messages": [{"role": "user", "content": "safe"}],
-                }),
-            })
+            payload = _safe_payload()
             admission = await http.post(
                 "/v1/context/check",
                 json={
@@ -84,12 +91,12 @@ def test_external_executor_requires_privacy_coverage_even_when_core_allows(tmp_p
                     "phase": "before_send",
                     "target_profile": "model",
                     "payload": payload.model_dump(mode="json", by_alias=True),
-                    "prepared_contexts": [],
                 },
             )
             assert admission.status_code == 200, admission.text
-            assert admission.json()["decision"] == "allow" and admission.json()["binding"]
+            assert admission.json()["decision"] == "allow"
             assert admission.json()["coverage"]["complete"] is False
+            assert "binding" not in admission.json()
             # The SDK already rejects incomplete allow results before model I/O.
             with pytest.raises(ExecutionRefused, match="execution_unavailable_or_uncertain"):
                 await execute_checked_json(
@@ -158,20 +165,21 @@ def test_external_executor_preserves_approved_bytes_and_withholds_blocked_conten
             )
             assert remembered.status_code == 200, remembered.text
             client = PowerContextClient("http://localhost", token=_ADMIN.id, http_client=http)
+            # The reference preparation returns a plain snapshot: no credential and no expiry.
+            snapshot = await prepare_context(powercontext=client, scope_id=scope, query="alpha")
+            assert snapshot.content is not None
+            assert "binding" not in snapshot.model_dump()
             prepared = await client.prepare_context(
                 PrepareContextRequest.model_validate({
                     "scope_id": scope,
                     "query": "alpha",
-                    "include_reuse": True,
                     "assembly": {"sections": [{"family": "memory", "limit": 8}]},
                 })
             )
-            assert isinstance(prepared, PreparedContextWithReuse)
-            assert prepared.context.content is not None
-            assert "{{PROJECT_abcdefgh}}" in prepared.context.content
-            send = _send(scope, prepared)
+            assert prepared.content is not None
+            assert "{{PROJECT_abcdefgh}}" in prepared.content
+            send = _send(scope, prepared.content)
             payload = ModelJsonPayload.model_validate(send["payload"])
-            locations = tuple(PreparedContextLocation.model_validate(item) for item in send["prepared_contexts"])
             target = TrustedTarget(
                 profile_id="model",
                 endpoint=endpoint,
@@ -185,7 +193,6 @@ def test_external_executor_preserves_approved_bytes_and_withholds_blocked_conten
                     target=target,
                     scope_id=scope,
                     payload=value,
-                    prepared_contexts=locations,
                 )
                 released.append(result)
                 return result
@@ -223,8 +230,8 @@ def test_external_executor_preserves_approved_bytes_and_withholds_blocked_conten
 
 
 @pytest.mark.parametrize("delay_phase", ["connect", "write", "response"])
-def test_external_executor_bounds_send_work_without_expiring_an_on_time_response(tmp_path, monkeypatch, delay_phase):
-    monkeypatch.setattr(context_check_runtime, "SEND_VALIDITY", timedelta(seconds=1))
+def test_external_executor_refuses_an_expired_upstream_call_without_retrying(tmp_path, monkeypatch, delay_phase):
+    """The target timeout is the only deadline left; an uncertain call is refused, never resent."""
     if delay_phase == "response":
         original_post = RecordingHandler.do_POST
 
@@ -247,7 +254,7 @@ def test_external_executor_bounds_send_work_without_expiring_an_on_time_response
 
         monkeypatch.setattr(owner, method, delayed_send)
 
-    safe_output = _response("The response may arrive after the send permit expires.")
+    safe_output = _response("The response may arrive after the target timeout expires.")
 
     async def scenario(server):
         endpoint = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
@@ -259,31 +266,20 @@ def test_external_executor_bounds_send_work_without_expiring_an_on_time_response
         async with _server(tmp_path, inference=inference) as (_, http, _):
             scope_id = await _scope(http)
             client = PowerContextClient("http://localhost", http_client=http)
-            payload = ModelJsonPayload.model_validate({
-                "schema": "powercontext.model-json-payload.v1",
-                "headers": {"content-type": "application/json"},
-                "body": json.dumps({
-                    "model": "test",
-                    "max_tokens": 64,
-                    "messages": [{"role": "user", "content": "safe"}],
-                }),
-            })
+            payload = _safe_payload()
 
             async def execute():
                 return await execute_checked_json(
                     powercontext=client,
-                    target=TrustedTarget(profile_id="model", endpoint=endpoint, timeout_seconds=10),
+                    target=TrustedTarget(profile_id="model", endpoint=endpoint, timeout_seconds=1),
                     scope_id=scope_id,
                     payload=payload,
                 )
 
-            if delay_phase == "response":
-                assert await execute() == safe_output
-                assert server.received == [payload.body.encode()]
-            else:
-                with pytest.raises(ExecutionRefused, match="execution_unavailable_or_uncertain"):
-                    await execute()
-                assert server.received == []
+            with pytest.raises(ExecutionRefused, match="execution_unavailable_or_uncertain"):
+                await execute()
+            # An uncertain outcome is never re-sent, because a re-send may be billed twice.
+            assert len(server.received) <= 1
 
     with upstream(safe_output) as server:
         asyncio.run(scenario(server))

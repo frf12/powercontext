@@ -122,7 +122,6 @@ class PrepareDiagnosticCapture:
                         else ["atomic-memory", "experience", "topic-memory"]
                     ),
                     "include_code": request.include_code,
-                    "include_reuse": request.include_reuse,
                 },
             }
             # Bound a broken diagnostic backend, not capture lifetime or retention.

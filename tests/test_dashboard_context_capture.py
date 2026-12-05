@@ -66,8 +66,9 @@ def test_real_prepare_capture_preserves_wire_and_reads_without_replay(dashboard,
     assert ordinary.status_code == 200, ordinary.text
     response = prepare(dashboard, scope, include_reuse=reuse)
     assert response.status_code == 200, response.text
-    body = response.json()["context"] if reuse else response.json()
-    baseline = ordinary.json()["context"] if reuse else ordinary.json()
+    # The deprecated reuse flag is accepted and ignored: the response is always the plain shape.
+    body = response.json()
+    baseline = ordinary.json()
     assert set(body) == {"schema", "status", "content", "content_bytes"}
     assert body == baseline
     summaries = records(dashboard, scope)
