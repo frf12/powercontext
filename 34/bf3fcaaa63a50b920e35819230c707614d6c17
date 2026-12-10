@@ -1,0 +1,33 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34bf3fcaaa63a50b920e35819230c707614d6c17",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_a05a808798ebb7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a218cd-71cb-7841-a96e-be827815e63a",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_d8be063f709366": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f81d-ade4-7573-b85a-6af0e82b6d1a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
