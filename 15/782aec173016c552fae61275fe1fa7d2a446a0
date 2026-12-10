@@ -1,0 +1,49 @@
+.github/workflows/build-docker.yml
+  s_2ef0feea0a110d::t_77fdee676b67bc 106,112,114-121,143-144
+docker/Dockerfile
+  s_2ef0feea0a110d::t_8ab220d59dfeb8 34,50,55,72-73
+docker/README.md
+  s_2ef0feea0a110d::t_2b78cef5400ac7 14-16,39-61,73-74
+docs/en/docs/operate/database-migrations.md
+  s_2ef0feea0a110d::t_84ba48a89198e5 129,632
+docs/en/docs/operate/deploy-server.md
+  s_2ef0feea0a110d::t_23d87edf11c3e1 324-325,347-362,449
+docs/en/docs/workflows/repository-code.md
+  s_2ef0feea0a110d::t_24a2ad37413a58 80
+docs/zh/docs/operate/database-migrations.md
+  s_2ef0feea0a110d::t_b18258b48d7040 109,491
+docs/zh/docs/operate/deploy-server.md
+  s_2ef0feea0a110d::t_303203b9c40c53 302-303,325-340,427
+docs/zh/docs/workflows/repository-code.md
+  s_2ef0feea0a110d::t_521e940087dd13 72
+e2e/bub/uv.lock
+  s_2ef0feea0a110d::t_6877e357c6beb5 1776
+evaluation/uv.lock
+  s_2ef0feea0a110d::t_47f93036f29868 1932
+pyproject.toml
+  s_2ef0feea0a110d::t_400f062942749f 81
+scripts/ci_docker_smoke.py
+  s_2ef0feea0a110d::t_a8fa10fd224f45 1-257
+tests/release_upgrades/README.md
+  s_2ef0feea0a110d::t_09c9ae5c1aa7fc 79-80
+tests/test_docker_contract.py
+  s_2ef0feea0a110d::t_e8d6ca7d94b413 26,29,38,47-97
+uv.lock
+  s_2ef0feea0a110d::t_adb86b3620dd74 3702
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "15782aec173016c552fae61275fe1fa7d2a446a0",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
