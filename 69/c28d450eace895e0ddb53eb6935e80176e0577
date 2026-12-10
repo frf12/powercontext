@@ -1,0 +1,39 @@
+release/upgrade-support.json
+  s_2ef0feea0a110d::t_b0a40e4a9aab49 6-7
+src/powercontext/builtin/persistence/experience_index.py
+  s_a05a808798ebb7::t_8dbea8a17a2482 378,396-402,414-420,446-449,482,493-494,519,545-547
+src/powercontext/builtin/persistence/recurrence.py
+  s_a05a808798ebb7::t_0017aca95df48d 228-254
+src/powercontext/builtin/runtime/recurrence.py
+  s_a05a808798ebb7::t_8f23f718a323b9 26,119-120,122-131,134,176,188-189,322-329,337,343-347,365-366,376,387-388,391,393,396
+tests/builtin/persistence/test_experience_index.py
+  s_a05a808798ebb7::t_9b2eb30ace7840 251-259
+tests/builtin/persistence/test_recurrence_repository.py
+  s_a05a808798ebb7::t_98e3957aa1d271 84-88,91,157-161,168,174-180,186,189-190,199,202,208,475-523
+tests/builtin/runtime/test_recurrence_ledger.py
+  s_a05a808798ebb7::t_52fecf19e88f26 27,646-694
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69c28d450eace895e0ddb53eb6935e80176e0577",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_a05a808798ebb7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a218cd-71cb-7841-a96e-be827815e63a",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
