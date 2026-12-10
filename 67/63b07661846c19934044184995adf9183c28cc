@@ -1,0 +1,77 @@
+.github/actions/setup-python-env/action.yml
+  s_a05a808798ebb7::t_4a23301cd659a6 66-72
+.github/ci-paths.toml
+  s_2ef0feea0a110d::t_5b64ee9f2f2add 135
+.github/workflows/gateway.yml
+  s_2ef0feea0a110d::t_45d38fa3e3bd35 33-34
+.github/workflows/installation.yml
+  s_a05a808798ebb7::t_1824d79ad78448 35
+.github/workflows/master.yml
+  s_2ef0feea0a110d::t_4d7c15e0052be1 180,205-206,211-213,229-230,233-234,237-245,255-256,404-405,867-868,1301-1302,1439-1440,1683-1684
+AGENTS.md
+  s_2ef0feea0a110d::t_ad91cb24f3a307 79,84-111
+Makefile
+  s_2ef0feea0a110d::t_de9463a11c23c9 22,283,342-351
+desktop/scripts/prepare-openapi-generator.mjs
+  s_d8be063f709366::t_539d6bc4165eda 50-52,68,75-106
+desktop/scripts/prepare-openapi-generator.test.mjs
+  s_d8be063f709366::t_a3c299fe00a622 108-141
+docs/en/docs/operate/database-migrations.md
+  s_2ef0feea0a110d::t_726e1596f5c9d8 152-155,157-159,193,196,199-201,212-295
+docs/zh/docs/operate/database-migrations.md
+  s_2ef0feea0a110d::t_b4676cf7d32c50 124-126,128-129,163,166,169-170,179-244
+release/upgrade-support.json
+  s_2ef0feea0a110d::t_74e01b3b7f9935 6-7
+scripts/run_upgrade_release_gate.py
+  s_a05a808798ebb7::t_6c00218906761c 95-98
+scripts/schema_release.py
+  s_d8be063f709366::t_ef832045b37cf7 1-409
+scripts/upgrade_release_gate.py
+  s_a05a808798ebb7::t_f0b1b877574c44 512-514
+src/powercontext/builtin/persistence/migrations/revision_names.py
+  s_d8be063f709366::t_9ceffcb814f084 39,42-43,48-50,56
+src/powercontext/server/dashboard/content.py
+  s_2ef0feea0a110d::t_a1cd372f36118d 281-284,286
+tests/e2e/test_statistics_flow.py
+  s_d8be063f709366::t_698d553870d915 31,77-79
+tests/native/test_installation.py
+  s_a05a808798ebb7::t_d8d1bf56d30769 45-52,63,260-262
+tests/test_ci_pipeline.py
+  s_2ef0feea0a110d::t_f94ef5d11c612d 243
+tests/test_schema_draft.py
+  s_d8be063f709366::t_c87da4faf19ed5 1-36
+tests/test_schema_release.py
+  s_d8be063f709366::t_12ce9e4894eea4 1-543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6763b07661846c19934044184995adf9183c28cc",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_a05a808798ebb7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a218cd-71cb-7841-a96e-be827815e63a",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_d8be063f709366": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f81d-ade4-7573-b85a-6af0e82b6d1a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
