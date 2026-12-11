@@ -1,14 +1,13 @@
 .github/workflows/upgrade-release.yml
-  s_2ef0feea0a110d::t_7bec3ab14ca8d3 260-261
+  s_2ef0feea0a110d::t_eefc9289a2cf52 260-261
 scripts/upgrade_release_gate.py
-  s_2ef0feea0a110d::t_7bec3ab14ca8d3 42-44,467
+  s_2ef0feea0a110d::t_299f79d83bfa5b 42-44,467
 tests/test_upgrade_release_gate.py
-  s_2ef0feea0a110d::t_7bec3ab14ca8d3 17,578-625
-  s_2ef0feea0a110d::t_bd894883699d3c 626-627
+  s_2ef0feea0a110d::t_15916948ee4187 17,578-627
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "b4dfa20442e37f49ed214d0c1594836fef4cab42",
   "prompts": {},
   "sessions": {
