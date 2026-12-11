@@ -1,11 +1,11 @@
-tests/test_observability_cli.py
-  s_2ef0feea0a110d::t_7567b46f87c381 25,320-322,324-334,336,338,340,342,344,348-351,353-359,362,365-373
 tests/e2e/test_rfc2086_worker_acceptance.py
-  s_2ef0feea0a110d::t_771e43b8f8120b 49,113,174-181,183-187,228-235
+  s_2ef0feea0a110d::t_423a689dd38a32 49,113,174-181,183-187,228-235
+tests/test_observability_cli.py
+  s_2ef0feea0a110d::t_8eed9006fb1dd5 25,320-322,324-334,336,338,340,342,344,348-351,353-359,362,365-373
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "9ee27d991a549806c0fe72b2425f4d7692f09953",
   "prompts": {},
   "sessions": {
