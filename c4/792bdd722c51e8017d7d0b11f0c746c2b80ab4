@@ -1,9 +1,9 @@
 tests/test_ci_action_resolution.py
-  s_2ef0feea0a110d::t_a8295929de9ac3 172
+  s_2ef0feea0a110d::t_23f7e5fc96f67e 172
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "c4792bdd722c51e8017d7d0b11f0c746c2b80ab4",
   "prompts": {},
   "sessions": {
