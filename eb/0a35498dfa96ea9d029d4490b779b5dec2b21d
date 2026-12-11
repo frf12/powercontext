@@ -1,0 +1,35 @@
+tests/test_docker_contract.py
+  s_ea6dfab25fc0b4::t_97efc696dde89c 45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "eb0a35498dfa96ea9d029d4490b779b5dec2b21d",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_471b172c78cd7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c36-ca9d-7273-8ff9-652abc201e1c",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    },
+    "s_ea6dfab25fc0b4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ff4-c63f-7de2-b9d6-0f702c37f504",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
