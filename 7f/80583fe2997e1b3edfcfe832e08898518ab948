@@ -1,9 +1,9 @@
 tests/builtin/runtime/test_artifact_processing.py
-  s_2ef0feea0a110d::t_50d8c30594198c 294,299,415,465,491,624
+  s_2ef0feea0a110d::t_fc9c374fde957f 294,299,415,465,491,624
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "7f80583fe2997e1b3edfcfe832e08898518ab948",
   "prompts": {},
   "sessions": {
