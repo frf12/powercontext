@@ -1,35 +1,35 @@
 .github/workflows/build-docker.yml
-  s_2ef0feea0a110d::t_77fdee676b67bc 106,112,114-121,143-144
+  s_2ef0feea0a110d::t_0c8938e9548b17 106,112,114-121,143-144
 docker/Dockerfile
-  s_2ef0feea0a110d::t_8ab220d59dfeb8 34,50,55,72-73
+  s_2ef0feea0a110d::t_7ccd6fd043e7f0 34,50,55,72-73
 docker/README.md
-  s_2ef0feea0a110d::t_2b78cef5400ac7 14-16,39-61,73-74
+  s_2ef0feea0a110d::t_759cf29d169fdf 14-16,39-61,73-74
 docs/en/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_84ba48a89198e5 129,632
+  s_2ef0feea0a110d::t_cd3c02d8eb0e2d 129,632
 docs/en/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_23d87edf11c3e1 324-325,347-362,449
+  s_2ef0feea0a110d::t_3a75825f134961 324-325,347-362,449
 docs/en/docs/workflows/repository-code.md
-  s_2ef0feea0a110d::t_24a2ad37413a58 80
+  s_2ef0feea0a110d::t_3e20674957dbeb 80
 docs/zh/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_b18258b48d7040 109,491
+  s_2ef0feea0a110d::t_97219f5a412fc4 109,491
 docs/zh/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_303203b9c40c53 302-303,325-340,427
+  s_2ef0feea0a110d::t_8f365594cec61b 302-303,325-340,427
 docs/zh/docs/workflows/repository-code.md
-  s_2ef0feea0a110d::t_521e940087dd13 72
+  s_2ef0feea0a110d::t_3cdacc696c3efb 72
 e2e/bub/uv.lock
-  s_2ef0feea0a110d::t_6877e357c6beb5 1776
+  s_2ef0feea0a110d::t_b3def562ca09b5 1776
 evaluation/uv.lock
-  s_2ef0feea0a110d::t_47f93036f29868 1932
+  s_2ef0feea0a110d::t_54ce8792e4f15e 1932
 pyproject.toml
-  s_2ef0feea0a110d::t_400f062942749f 81
+  s_2ef0feea0a110d::t_e889c87698a9bb 81
 scripts/ci_docker_smoke.py
-  s_2ef0feea0a110d::t_a8fa10fd224f45 1-257
+  s_2ef0feea0a110d::t_3fba339d548177 1-257
 tests/release_upgrades/README.md
-  s_2ef0feea0a110d::t_09c9ae5c1aa7fc 79-80
+  s_2ef0feea0a110d::t_d0dab95db7b66b 79-80
 tests/test_docker_contract.py
-  s_2ef0feea0a110d::t_e8d6ca7d94b413 26,29,38,47-97
+  s_2ef0feea0a110d::t_2ffd38683fec3e 26,29,38,47-97
 uv.lock
-  s_2ef0feea0a110d::t_adb86b3620dd74 3702
+  s_2ef0feea0a110d::t_901660011e1134 3702
 ---
 {
   "schema_version": "authorship/3.0.0",
