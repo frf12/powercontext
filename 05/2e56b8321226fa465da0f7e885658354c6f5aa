@@ -1,17 +1,13 @@
-.github/workflows/installation.yml
-  s_2ef0feea0a110d::t_5ed54dfbaaa9e2 77-78
-  s_2ef0feea0a110d::t_f4be99e4ce0bdd 45-55
-tests/native/test_installation.py
-  s_2ef0feea0a110d::t_b285fdc05a54b7 348-349
-  s_2ef0feea0a110d::t_d18c022b98cece 34,346-347,350
-  s_2ef0feea0a110d::t_d1e055c91b4eaa 338-339,344-345
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_95383cc25a7631 634-637
-  s_2ef0feea0a110d::t_33795482ac6c34 673-674
+  s_2ef0feea0a110d::t_81c384de7d137a 634-637,673-674
+.github/workflows/installation.yml
+  s_2ef0feea0a110d::t_13d4138600ad2a 45-55,77-78
+tests/native/test_installation.py
+  s_2ef0feea0a110d::t_459b8c94806eff 34,338-339,344-350
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "052e56b8321226fa465da0f7e885658354c6f5aa",
   "prompts": {},
   "sessions": {
