@@ -1,12 +1,11 @@
-tests/e2e/test_recall_sufficiency_gate.py
-  s_2ef0feea0a110d::t_b7c9aaa87ff88f 1531-1532,1699-1701
 tests/builtin/runtime/test_model_usage_recorder.py
-  s_2ef0feea0a110d::t_e9cfbcf760d5a2 104-107,165-167,1217-1219,1407,1409-1413
-  s_2ef0feea0a110d::t_034f4231391cfb 1257
+  s_2ef0feea0a110d::t_2e1ee592dc93d2 104-107,165-167,1217-1219,1257,1407,1409-1413
+tests/e2e/test_recall_sufficiency_gate.py
+  s_2ef0feea0a110d::t_7a51ce572de931 1531-1532,1699-1701
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "5c2e72b8dab0c55520e40ab47bfe893dee061070",
   "prompts": {},
   "sessions": {
