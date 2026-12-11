@@ -1,9 +1,9 @@
 tests/builtin/runtime/test_family_processing.py
-  s_2ef0feea0a110d::t_acbd1c2b88fedf 126-127,132-133,304-308,310
+  s_2ef0feea0a110d::t_7fa7ad83fc70e8 126-127,132-133,304-308,310
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "e759e53bb9e8847b1ade8be95385f183ee4c804a",
   "prompts": {},
   "sessions": {
