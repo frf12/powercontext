@@ -1,9 +1,9 @@
 tests/test_server.py
-  s_2ef0feea0a110d::t_d0fde74d513305 1030-1034,1066-1071
+  s_2ef0feea0a110d::t_285a165ca80e08 1030-1034,1066-1071
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "8cd8a409cd6d5dbabe4d076f75a5ce964a4337aa",
   "prompts": {},
   "sessions": {
