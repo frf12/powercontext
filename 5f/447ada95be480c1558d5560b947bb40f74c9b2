@@ -1,15 +1,15 @@
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_693f4771179ce4 579,582,607,609
-tests/fixtures/seekdb_legacy_choice.py
-  s_2ef0feea0a110d::t_693f4771179ce4 38-41,149
+  s_2ef0feea0a110d::t_3f060e235ac8b3 579,582,607,609
 tests/e2e/test_database_bootstrap.py
-  s_2ef0feea0a110d::t_693f4771179ce4 426-428
+  s_2ef0feea0a110d::t_8bfc5213d062eb 426-428
+tests/fixtures/seekdb_legacy_choice.py
+  s_2ef0feea0a110d::t_fe4fd93e228632 38-41,149
 tests/test_oceanbase_ci.py
-  s_2ef0feea0a110d::t_693f4771179ce4 374-393
+  s_2ef0feea0a110d::t_b9a8d217f54e4f 374-393
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "5f447ada95be480c1558d5560b947bb40f74c9b2",
   "prompts": {},
   "sessions": {
