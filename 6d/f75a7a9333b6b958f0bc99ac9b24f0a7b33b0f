@@ -1,11 +1,11 @@
 src/powercontext/ops/__init__.py
-  s_2ef0feea0a110d::t_816eb43832b5c1 17-20,23-37
+  s_2ef0feea0a110d::t_3b83b1f2af91f1 17-20,23-37
 tests/test_ops.py
-  s_2ef0feea0a110d::t_816eb43832b5c1 44-78
+  s_2ef0feea0a110d::t_08d5da7212ae4d 44-78
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "6df75a7a9333b6b958f0bc99ac9b24f0a7b33b0f",
   "prompts": {},
   "sessions": {
