@@ -1,9 +1,9 @@
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_e8ce258e0ddb62 262
+  s_2ef0feea0a110d::t_d049dbb3d924b5 262
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "751d4cc71e9951f09867dab66c469613c5e05c6b",
   "prompts": {},
   "sessions": {
