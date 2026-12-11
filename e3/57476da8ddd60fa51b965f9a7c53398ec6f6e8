@@ -1,9 +1,9 @@
 tests/builtin/runtime/test_processing_scheduler.py
-  s_2ef0feea0a110d::t_aea1fdb5c193e0 207,212-215,227-228,230
+  s_2ef0feea0a110d::t_d497870424d765 207,212-215,227-228,230
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "e357476da8ddd60fa51b965f9a7c53398ec6f6e8",
   "prompts": {},
   "sessions": {
