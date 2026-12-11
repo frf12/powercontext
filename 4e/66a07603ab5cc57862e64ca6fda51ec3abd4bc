@@ -1,11 +1,11 @@
-.github/workflows/upgrade-release.yml
-  s_2ef0feea0a110d::t_c43a3cb6d8048a 32,295-298
 .github/workflows/release.yml
-  s_2ef0feea0a110d::t_c43a3cb6d8048a 101-103
+  s_2ef0feea0a110d::t_3fb9bf25e01907 101-103
+.github/workflows/upgrade-release.yml
+  s_2ef0feea0a110d::t_77da7859ca4eec 32,295-298
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "4e66a07603ab5cc57862e64ca6fda51ec3abd4bc",
   "prompts": {},
   "sessions": {
