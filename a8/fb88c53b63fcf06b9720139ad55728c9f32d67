@@ -1,9 +1,9 @@
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_804c233f9109ff 6-7
+  s_2ef0feea0a110d::t_e07010781190ba 6-7
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "a8fb88c53b63fcf06b9720139ad55728c9f32d67",
   "prompts": {},
   "sessions": {
