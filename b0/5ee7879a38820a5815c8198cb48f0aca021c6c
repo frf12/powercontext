@@ -1,13 +1,11 @@
 .github/scripts/pytest_ci_diagnostics.py
-  s_2ef0feea0a110d::t_8e116847131abb 92
-  s_2ef0feea0a110d::t_56fd3b94da0b98 20,74-87,93-108,114
-  s_2ef0feea0a110d::t_9bb98e26aa9118 88-91
+  s_2ef0feea0a110d::t_6bac3e3931eee6 20,74-108,114
 tests/test_ci_pytest_diagnostics.py
-  s_2ef0feea0a110d::t_023c24d773607e 170-225
+  s_2ef0feea0a110d::t_fc2d93be542cd9 170-225
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "b05ee7879a38820a5815c8198cb48f0aca021c6c",
   "prompts": {},
   "sessions": {
