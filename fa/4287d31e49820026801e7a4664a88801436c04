@@ -1,11 +1,11 @@
-tests/native/test_installation.py
-  s_2ef0feea0a110d::t_e14f0a7692c281 42-43,48-55,66,263,386-392,394,414-420,424,426-432,434-440
 .github/workflows/installation.yml
-  s_2ef0feea0a110d::t_e14f0a7692c281 35
+  s_2ef0feea0a110d::t_bcd56bcf721fef 35
+tests/native/test_installation.py
+  s_2ef0feea0a110d::t_38fe0d0da3eba2 42-43,48-55,66,263,386-392,394,414-420,424,426-432,434-440
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "fa4287d31e49820026801e7a4664a88801436c04",
   "prompts": {},
   "sessions": {
