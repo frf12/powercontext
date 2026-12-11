@@ -1,9 +1,9 @@
 tests/e2e/test_provider_observability.py
-  s_2ef0feea0a110d::t_2935e28f8093b5 40-41,174-175,182-185
+  s_2ef0feea0a110d::t_9f91a8284f93b5 40-41,174-175,182-185
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "035602f1889f78540c19e637bfc5d49d11f34e63",
   "prompts": {},
   "sessions": {
