@@ -1,9 +1,9 @@
 tests/e2e/test_minimax_diagnostics_http.py
-  s_2ef0feea0a110d::t_e29f0bcc9f95cd 33-34,163
+  s_2ef0feea0a110d::t_f237512d4c9ae0 33-34,163
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "09ac611ff2a962808cffbebcfac3a0cec36591ef",
   "prompts": {},
   "sessions": {
