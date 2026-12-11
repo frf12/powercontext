@@ -1,11 +1,11 @@
-tests/release_upgrades/test_full_server.py
-  s_2ef0feea0a110d::t_9293b361186d44 629-636
 tests/e2e/test_background_metrics.py
-  s_2ef0feea0a110d::t_9293b361186d44 27,107
+  s_2ef0feea0a110d::t_f1c48a8762beb6 27,107
+tests/release_upgrades/test_full_server.py
+  s_2ef0feea0a110d::t_751e6f62344108 629-636
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "162e515361381f8064009157768fb79075b6a2d4",
   "prompts": {},
   "sessions": {
