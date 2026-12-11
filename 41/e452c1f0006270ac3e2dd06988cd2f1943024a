@@ -1,34 +1,33 @@
-.github/workflows/gateway.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 110
-.github/workflows/kimi-code-acceptance.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 165
-.github/workflows/desktop.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 230
-.github/workflows/candidate-schema-replay.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 83
-.github/workflows/zcode-acceptance.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 171
-.github/workflows/seekdb-lock-probe.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 56
-.github/workflows/native-service.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 84,140,222
-.github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 350,500,600,781,803,813,824
-tests/test_ci_pipeline.py
-  s_2ef0feea0a110d::t_cace4b2ddbad57 37-51
-  s_2ef0feea0a110d::t_7ef7ac8516870e 327-331
-.github/workflows/installation.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 75
-.github/workflows/capture-release-schema.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 65
-.github/workflows/managed-resource-candidates.yml
-  s_2ef0feea0a110d::t_5c09dd83f49c96 195
 .github/actions/upload-ci-diagnostics/README.md
-  s_2ef0feea0a110d::t_f176722af1f82e 7
+  s_2ef0feea0a110d::t_161586236018ef 7
+.github/workflows/candidate-schema-replay.yml
+  s_2ef0feea0a110d::t_f25651db238ac6 83
+.github/workflows/capture-release-schema.yml
+  s_2ef0feea0a110d::t_0ff61df0c48efa 65
+.github/workflows/desktop.yml
+  s_2ef0feea0a110d::t_dfc686f07ebc10 230
+.github/workflows/e2e-harness.yml
+  s_2ef0feea0a110d::t_5b7fc0984ccb98 350,500,600,781,803,813,824
+.github/workflows/gateway.yml
+  s_2ef0feea0a110d::t_920692598f3880 110
+.github/workflows/installation.yml
+  s_2ef0feea0a110d::t_1a88005fa7cf51 75
+.github/workflows/kimi-code-acceptance.yml
+  s_2ef0feea0a110d::t_3689f2c7d39ea9 165
+.github/workflows/managed-resource-candidates.yml
+  s_2ef0feea0a110d::t_6673ce73746791 195
+.github/workflows/native-service.yml
+  s_2ef0feea0a110d::t_619f1784ee5dc0 84,140,222
+.github/workflows/seekdb-lock-probe.yml
+  s_2ef0feea0a110d::t_e0d638620f8582 56
+.github/workflows/zcode-acceptance.yml
+  s_2ef0feea0a110d::t_87000a8c2abb5c 171
+tests/test_ci_pipeline.py
+  s_2ef0feea0a110d::t_3710272edbaf0c 37-51,327-331
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "41e452c1f0006270ac3e2dd06988cd2f1943024a",
   "prompts": {},
   "sessions": {
