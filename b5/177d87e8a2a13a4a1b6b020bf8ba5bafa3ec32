@@ -1,0 +1,235 @@
+LICENSES/oauth.md
+  s_2ef0feea0a110d::t_9bf8383ab0107b 1-40
+desktop/src-tauri/src/connections/compatibility.json
+  s_2ef0feea0a110d::t_8eacc76b9bd540 1732-1753,1798-1819,1842-1863,2017-2038
+desktop/src-tauri/src/transport/operations.json
+  s_2ef0feea0a110d::t_b0077f7a32f4d1 2
+desktop/ui/src/generated/api.d.ts
+  s_2ef0feea0a110d::t_2f90aad13090cc 4562-4566,4599-4600,4635
+desktop/ui/src/generated/operations.ts
+  s_2ef0feea0a110d::t_1fd96d9f253bea 18
+docs/en/development/pydantic-ai-inference.md
+  s_2ef0feea0a110d::t_672225b1070d23 86,88-99,103,109,115,119,126-166,168,170-188,192-220,222
+docs/en/docs/operate/configuration.md
+  s_2ef0feea0a110d::t_1e70335eaf9978 545
+docs/en/docs/operate/context-protection.md
+  s_2ef0feea0a110d::t_be032fe0ff526c 118-119,137-140
+docs/en/docs/operate/deploy-server.md
+  s_2ef0feea0a110d::t_1866c1c26bf22e 8,12,25,27,37,45,47,57,77,79,86,88,92,101,103,107-109,146,148,150,152,156,158-182,186,197,199,203,205,209-219,224,307,331,333,335,337,341,344-345,352-357,373,388
+docs/en/docs/operate/inference-protection.md
+  s_2ef0feea0a110d::t_0d1ccc40e33db8 103
+docs/zh/development/pydantic-ai-inference.md
+  s_2ef0feea0a110d::t_63220c1db566fb 86,88-99,103,109,115,119,126-166,168,170-188,192-220,222
+docs/zh/docs/operate/configuration.md
+  s_2ef0feea0a110d::t_cbf9acd14cca9c 495
+docs/zh/docs/operate/context-protection.md
+  s_2ef0feea0a110d::t_e8f1581096e66b 108-109,126-129
+docs/zh/docs/operate/deploy-server.md
+  s_2ef0feea0a110d::t_fdaefd6480fbc5 8,27,29,39,49,59,79,81,88,90,94,103,105,109-111,148,150,152,154,158,160-184,188,199,201,205,207,211-221,226,291,315,317,319,321,325,328,336-341,357
+docs/zh/docs/operate/inference-protection.md
+  s_2ef0feea0a110d::t_7a4bbf0f40dc8e 92
+e2e/bub/uv.lock
+  s_2ef0feea0a110d::t_67f9f47b1a0d70 1669-1673,1679-1683,1763-1767,1868
+evaluation/uv.lock
+  s_2ef0feea0a110d::t_3abaf100f53210 585-593,738-776,1778,1780,1800,1825-1829,1835-1839,1919-1923,2024,2159-2179,2245-2247,3096-3104
+gateway/Cargo.lock
+  s_2ef0feea0a110d::t_95486193dbdd2c 14-22,40-45,119-127,172-202,214-233,255-260,276-285,346-355,379,488-511,651-656,731-759,800,817-833,849,879-880,889,891,895-896,898,908,932-940,964,979,986,1021-1031,1040-1059,1074,1164-1176,1296-1306,1408-1429,1436-1447,1651-1656,1679,1697-1707,1714-1719,1832-1888,1895-1912,2024-2043
+gateway/Cargo.toml
+  s_2ef0feea0a110d::t_191b1c8a926dc4 19,36,58-62
+gateway/README.md
+  s_2ef0feea0a110d::t_26d3d37f253654 3,5,7,9,11,13,15,17,19,21,23,25-30,32-42,45-55,61-68,70-72,75,78,80,82-85,87,89,91,95-103,107-111,113,117-123
+gateway/SUBSCRIPTIONS.md
+  s_2ef0feea0a110d::t_42206584e4ab34 1-79
+gateway/crates/pc-gateway-app/Cargo.toml
+  s_2ef0feea0a110d::t_c7d9e65d632a30 28
+gateway/crates/pc-gateway-app/src/grok_tests.rs
+  s_2ef0feea0a110d::t_29adf8c09f616e 1-305
+gateway/crates/pc-gateway-app/src/ingress.rs
+  s_2ef0feea0a110d::t_87bd5e564aacc2 463-473,475,479-557,564-565,567-569,574-580,1178-1181,1328-1332,1341
+gateway/crates/pc-gateway-app/src/main.rs
+  s_2ef0feea0a110d::t_a0f64b7c5b7a0e 43,50,59,85-110,125-146,233-249,255,270-272,295-299,332-347
+gateway/crates/pc-gateway-app/tests/claude_enforcement.rs
+  s_2ef0feea0a110d::t_79caef6966ff75 1-71
+gateway/crates/pc-gateway-app/tests/fixtures/subscriptions/magpie-gateway.json
+  s_2ef0feea0a110d::t_a2609c3e96a5c7 1-429
+gateway/crates/pc-gateway-auth/Cargo.toml
+  s_2ef0feea0a110d::t_361f16e690e094 1-35
+gateway/crates/pc-gateway-auth/src/claude.rs
+  s_2ef0feea0a110d::t_104cfc8d0628d6 1-23
+gateway/crates/pc-gateway-auth/src/codex.rs
+  s_2ef0feea0a110d::t_48cd75275a49a3 1-45
+gateway/crates/pc-gateway-auth/src/copilot.rs
+  s_2ef0feea0a110d::t_6a7d9bc9d2de5e 1-104
+gateway/crates/pc-gateway-auth/src/gemini.rs
+  s_2ef0feea0a110d::t_b72a20d0d638fa 1-108
+gateway/crates/pc-gateway-auth/src/grok.rs
+  s_2ef0feea0a110d::t_663b2e254124a5 1-138
+gateway/crates/pc-gateway-auth/src/http.rs
+  s_2ef0feea0a110d::t_d44222edc567be 1-121
+gateway/crates/pc-gateway-auth/src/kimi.rs
+  s_2ef0feea0a110d::t_a4e5fad9410c3a 1-115
+gateway/crates/pc-gateway-auth/src/lib.rs
+  s_2ef0feea0a110d::t_88d9f9a2a342f6 1-199
+gateway/crates/pc-gateway-auth/src/managed.rs
+  s_2ef0feea0a110d::t_a6fe685f0a49d9 1-95
+gateway/crates/pc-gateway-auth/src/oauth.rs
+  s_2ef0feea0a110d::t_115259d322ffe2 1-74
+gateway/crates/pc-gateway-auth/src/qwen.rs
+  s_2ef0feea0a110d::t_039d45cb2b7732 1-102
+gateway/crates/pc-gateway-auth/src/store.rs
+  s_2ef0feea0a110d::t_ccae979b2e8f68 1-132
+gateway/crates/pc-gateway-auth/src/tests.rs
+  s_2ef0feea0a110d::t_759c750b4bafb2 1-713
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_2ef0feea0a110d::t_41075eb38abc6a 44-46,605-609,619-627,629-672,674-676,678-711,713-739,741-746,748-782,784-789,794-799,802-814,816-818,1074-1077,1106-1126,1144-1150
+gateway/crates/pc-gateway-core/tests/executor_semantics.rs
+  s_2ef0feea0a110d::t_27b65b57a2838f 82,108-113,235,388,1710,2910,4378-4421
+gateway/crates/pc-gateway-core/tests/live_context_check.rs
+  s_2ef0feea0a110d::t_09e3b4b6e5e3fd 91
+gateway/crates/pc-gateway-core/tests/real_core_rpc_recovery.rs
+  s_2ef0feea0a110d::t_2b288ece603bb0 43,48-53,106-108,150,226,332-521
+gateway/crates/pc-gateway-protocol/Cargo.toml
+  s_2ef0feea0a110d::t_4f440da844bf0e 28
+gateway/crates/pc-gateway-protocol/src/claude.rs
+  s_2ef0feea0a110d::t_66163da0e078e8 1-46
+gateway/crates/pc-gateway-protocol/src/codex.rs
+  s_2ef0feea0a110d::t_2ad1ebff5abbf0 1-34
+gateway/crates/pc-gateway-protocol/src/copilot.rs
+  s_2ef0feea0a110d::t_e134fa0ca53bae 1-38
+gateway/crates/pc-gateway-protocol/src/gemini.rs
+  s_2ef0feea0a110d::t_5002976172f9d2 1-347
+gateway/crates/pc-gateway-protocol/src/grok.rs
+  s_2ef0feea0a110d::t_90dae9f6f732db 1-356
+gateway/crates/pc-gateway-protocol/src/json.rs
+  s_2ef0feea0a110d::t_664ac8cfda4f01 1-75
+gateway/crates/pc-gateway-protocol/src/lib.rs
+  s_2ef0feea0a110d::t_61f1a383a49c3b 22-23,25-28,30,32,36-37,39,41
+gateway/crates/pc-gateway-protocol/src/render.rs
+  s_2ef0feea0a110d::t_a9400ad8fa61dd 46-55
+gateway/crates/pc-gateway-protocol/src/responses.rs
+  s_2ef0feea0a110d::t_37a786f1b86f7e 1-114
+gateway/crates/pc-gateway-protocol/src/subscription.rs
+  s_2ef0feea0a110d::t_74cc5843f1f68a 1-103
+gateway/crates/pc-gateway-protocol/tests/fixtures/subscriptions/magpie-grok.json
+  s_2ef0feea0a110d::t_26fc311977700d 1-492
+gateway/crates/pc-gateway-protocol/tests/subscription_protocol.rs
+  s_2ef0feea0a110d::t_faea2767f40d02 1-234
+gateway/crates/pc-gateway-transport/Cargo.toml
+  s_2ef0feea0a110d::t_84cffa0db364c8 24,31-33
+gateway/crates/pc-gateway-transport/src/claude.rs
+  s_2ef0feea0a110d::t_93d9e998693ea4 1-240
+gateway/crates/pc-gateway-transport/src/lib.rs
+  s_2ef0feea0a110d::t_3cef29cdf2e777 23,26,30
+gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
+  s_2ef0feea0a110d::t_e5fe3f5ee548aa 34-36,54-56,64-78,90-96,131,135-138,173-260,264-265
+gateway/crates/pc-gateway-transport/src/sender.rs
+  s_2ef0feea0a110d::t_7eb6c9d20f3db3 38-39
+gateway/crates/pc-gateway-transport/src/subscription.rs
+  s_2ef0feea0a110d::t_2b18f3d7627bae 1-49
+gateway/crates/pc-gateway-transport/tests/claude_cli.rs
+  s_2ef0feea0a110d::t_724bc28cb24d89 1-186
+gateway/crates/pc-gateway-transport/tests/codeassist.rs
+  s_2ef0feea0a110d::t_b7c18d3122b8b1 1-132
+gateway/crates/pc-gateway-transport/tests/subscription_response.rs
+  s_2ef0feea0a110d::t_f8a8f03592ac9f 1-138
+gateway/crates/pc-gateway-types/src/check.rs
+  s_2ef0feea0a110d::t_bcb8f0247e5675 57-63,111-112
+integrations/dsh/plugins/powercontext/lib/index.js
+  s_2ef0feea0a110d::t_47aa26e1633479 4281-4282,4284-4287,4289-4332
+integrations/dsh/plugins/powercontext/src/recall.ts
+  s_2ef0feea0a110d::t_ea8d6635682698 169-172,174-181,183-222,251
+openapi/powercontext.yaml
+  s_2ef0feea0a110d::t_393021a2adadbd 10322-10332,10376-10379,10430
+pyproject.toml
+  s_2ef0feea0a110d::t_c1c8b5e73222a3 54-55,64,160
+src/powercontext/builtin/inference/carrier_checks.py
+  s_2ef0feea0a110d::t_30ff3061a068d9 25,31,72-73,78,92-97,172-249
+src/powercontext/builtin/inference/claude_cli.py
+  s_2ef0feea0a110d::t_56988fdf63faaa 1-229
+src/powercontext/builtin/inference/codeassist_payload.py
+  s_2ef0feea0a110d::t_418951aaeb087b 1-157
+src/powercontext/builtin/inference/coding_oauth.py
+  s_2ef0feea0a110d::t_19541b670777c4 1-39
+src/powercontext/builtin/inference/gemini_cli.py
+  s_2ef0feea0a110d::t_a2a46fcf0c1755 1-145
+src/powercontext/builtin/inference/grok.py
+  s_2ef0feea0a110d::t_8275c74de7cdcb 1-183
+src/powercontext/builtin/inference/kimi.py
+  s_2ef0feea0a110d::t_71c529f0ccd5d4 1-142
+src/powercontext/builtin/inference/model_payload.py
+  s_2ef0feea0a110d::t_fe97ca9d39fb16 31-39,212-217,338-341
+src/powercontext/builtin/inference/oauth.py
+  s_2ef0feea0a110d::t_deaf2d971fca1a 1-220
+src/powercontext/builtin/inference/privacy.py
+  s_2ef0feea0a110d::t_5bac901360a9ba 69-70,83-88,140-141,223-224,361-362,389-392,401-407,411,419-421,440-449,455,469-476
+src/powercontext/builtin/inference/protected_transport.py
+  s_2ef0feea0a110d::t_9a66ef89e68ebc 35,173-180
+src/powercontext/builtin/inference/pydantic_ai.py
+  s_2ef0feea0a110d::t_58119d3210a4ba 254-255
+src/powercontext/builtin/inference/qwen.py
+  s_2ef0feea0a110d::t_6f9bd341c1ebd7 1-132
+src/powercontext/builtin/inference/responses_stream.py
+  s_2ef0feea0a110d::t_3bc031365cf811 1-410
+src/powercontext/builtin/runtime/composition.py
+  s_2ef0feea0a110d::t_a3867e8b3b8743 263,1605,1665-1667,1879-1880,1962,2002-2003,2048-2064,2120-2126,2128-2153,2211-2218,2299,2310,2312-2327
+src/powercontext/builtin/runtime/context_check.py
+  s_2ef0feea0a110d::t_00f7ce6279fb89 51,101-105,121,174-198,201-204,256-258,382-394,408-409,421-428
+src/powercontext/http/_generated/models.py
+  s_2ef0feea0a110d::t_4be85b2755c064 2004-2018,2073-2078,2124-2126
+src/powercontext/http/_generated/schema.py
+  s_2ef0feea0a110d::t_be8a40f6a37d09 11622-11635,11679-11702,11795-11797
+tests/builtin/inference/conftest.py
+  s_2ef0feea0a110d::t_53530e83e6f156 1-48
+tests/builtin/inference/test_coding_oauth.py
+  s_2ef0feea0a110d::t_5d8e1c83d7f8f4 1-320
+tests/builtin/inference/test_grok_subscription.py
+  s_2ef0feea0a110d::t_ae63b3cbc42138 1-307
+tests/builtin/inference/test_oauth_contract.py
+  s_2ef0feea0a110d::t_5c1b7d5797638a 1-175
+tests/builtin/inference/test_protected_responses_stream.py
+  s_2ef0feea0a110d::t_7f0d61629db77d 1-955
+tests/builtin/inference/test_pydantic_ai.py
+  s_2ef0feea0a110d::t_464a99b8c7f0d2 1127-1130,1134,1137
+tests/builtin/inference/test_subscription_models.py
+  s_2ef0feea0a110d::t_b1e6022c78803f 1-347
+tests/builtin/inference/test_upstream_subscription_vectors.py
+  s_2ef0feea0a110d::t_53f917b8a18fc6 1-316
+tests/builtin/runtime/test_codeassist_text_privacy.py
+  s_2ef0feea0a110d::t_c2a1d5e3f7c49c 1-153
+tests/builtin/runtime/test_context_check.py
+  s_2ef0feea0a110d::t_295b17c1047dbe 25-26,34,444-861
+tests/builtin/runtime/test_processing_scheduler.py
+  s_2ef0feea0a110d::t_0bfe60464d3041 135,137,733-735,738
+tests/e2e/oauth_subscription_acceptance.py
+  s_2ef0feea0a110d::t_8de42b614d175a 1-587
+tests/e2e/test_gateway_target_binding.py
+  s_2ef0feea0a110d::t_25afda82be01de 17-18,223-293
+tests/fixtures/oauth/README.md
+  s_2ef0feea0a110d::t_48bdf3951e3f98 1-36
+tests/fixtures/oauth/contract.json
+  s_2ef0feea0a110d::t_926251925303cc 1-1326
+tests/fixtures/oauth/upstream/README.md
+  s_2ef0feea0a110d::t_57136173216729 1-25
+tests/fixtures/oauth/upstream/provider-vectors.json
+  s_2ef0feea0a110d::t_01a4701a4fd142 1-368
+tests/fixtures/oauth/upstream/republic-grok.json
+  s_2ef0feea0a110d::t_9950e410ccc65b 1-431
+uv.lock
+  s_2ef0feea0a110d::t_66bc75643f510a 3322,3324,3335,3348,3350,3365,3400,3402,3422,3437,3439,3450,3464,3466,3486,3546,3587-3591,3597-3601,3681-3685,3786,4190-4192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5177d87e8a2a13a4a1b6b020bf8ba5bafa3ec32",
+  "prompts": {},
+  "sessions": {
+    "s_2ef0feea0a110d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a9cf-a4e7-7f63-9c51-1284f7c332e8",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
