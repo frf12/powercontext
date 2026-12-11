@@ -1,10 +1,9 @@
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_80e249743981d0 369
-  s_2ef0feea0a110d::t_7ea89dc8902d76 448-449,453,461,465
+  s_2ef0feea0a110d::t_c2c409d023b48e 369,448-449,453,461,465
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "1e65d3fa191b40ec825a77f7b4852a49768b6aa4",
   "prompts": {},
   "sessions": {
