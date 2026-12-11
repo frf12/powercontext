@@ -1,11 +1,11 @@
 tests/e2e/test_atomic_memory_flush_concurrency.py
-  s_2ef0feea0a110d::t_c0785084df0750 51-53,144-145,282
+  s_2ef0feea0a110d::t_046318ac3d68ae 51-53,144-145,282
 tests/e2e/test_memory_search_concurrency.py
-  s_2ef0feea0a110d::t_1afe7030bbd3d7 291-292
+  s_2ef0feea0a110d::t_8a7f6f5c2348ce 291-292
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "892eb14f7b803a1295ed8b4ba1f0d75fd64a7ca2",
   "prompts": {},
   "sessions": {
