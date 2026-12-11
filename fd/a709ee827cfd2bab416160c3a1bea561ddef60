@@ -1,18 +1,17 @@
 integrations/claude-code/plugins/powercontext/scripts/workspace_scope.py
-  s_2ef0feea0a110d::t_c894f6778fd584 244
-tests/builtin/runtime/test_processing_scheduler.py
-  s_2ef0feea0a110d::t_214ac7b580c676 632,634
+  s_2ef0feea0a110d::t_8afced9c22a037 244
 src/powercontext/service/launcher.py
-  s_2ef0feea0a110d::t_e7111e48a19078 25,33-35,72-73
-  s_2ef0feea0a110d::t_ed4001cefa93b8 74
-tests/test_service.py
-  s_2ef0feea0a110d::t_e7111e48a19078 1898,1925,1947,1973,1992,2031
+  s_2ef0feea0a110d::t_93024b250328c4 25,33-35,72-74
+tests/builtin/runtime/test_processing_scheduler.py
+  s_2ef0feea0a110d::t_e15b6159cef281 632,634
 tests/claude_code_plugin/test_hook.py
-  s_2ef0feea0a110d::t_c894f6778fd584 527
+  s_2ef0feea0a110d::t_c5d1e6c9b2821e 527
+tests/test_service.py
+  s_2ef0feea0a110d::t_d96f427136462b 1898,1925,1947,1973,1992,2031
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.4",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "fda709ee827cfd2bab416160c3a1bea561ddef60",
   "prompts": {},
   "sessions": {
