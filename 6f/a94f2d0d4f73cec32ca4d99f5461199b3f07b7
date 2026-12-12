@@ -1,43 +1,43 @@
 .github/actions/cache-npm/action.yml
-  s_2ef0feea0a110d::t_47842871be3376 31
+  s_2ef0feea0a110d::t_a9aee16c9520a1 31
 .github/actions/cache-pip/action.yml
-  s_2ef0feea0a110d::t_ceca35fa8adf1c 19,23-26,34-44,49-56
+  s_2ef0feea0a110d::t_89d45f70675165 19,23-26,34-44,49-56
 .github/actions/cache-pnpm/action.yml
-  s_2ef0feea0a110d::t_c745c5f89019c6 47,56
+  s_2ef0feea0a110d::t_b94a3c6b6e5b8e 47,56
 .github/actions/cache-restore/action.yml
-  s_2ef0feea0a110d::t_2abf468150b0f5 33-34
+  s_2ef0feea0a110d::t_d81a3b5c59a5b0 33-34
 .github/actions/cache-save/action.yml
-  s_2ef0feea0a110d::t_1e195cd5d8493b 25-26
+  s_2ef0feea0a110d::t_fc993ad58e8b0e 25-26
 .github/actions/cache/action.yml
-  s_2ef0feea0a110d::t_d3ceb3c0082c20 36-37
+  s_2ef0feea0a110d::t_fd5f5df7d4559c 36-37
 .github/actions/setup-bundle-builder/action.yml
-  s_2ef0feea0a110d::t_f8823f58a0aa6c 19,23-26,33-42,46-53,56,65-74,78-85
+  s_2ef0feea0a110d::t_fb98b794bda183 19,23-26,33-42,46-53,56,65-74,78-85
 .github/actions/setup-go/action.yml
-  s_2ef0feea0a110d::t_c174af0a670f82 30,50
+  s_2ef0feea0a110d::t_539b0185974d28 30,50
 .github/actions/setup-mise/action.yml
-  s_2ef0feea0a110d::t_a72c715af90059 21,35,44,68,75
+  s_2ef0feea0a110d::t_f605a9205f88bb 21,35,44,68,75
 .github/actions/setup-openapi-generator/action.yml
-  s_2ef0feea0a110d::t_1d8d0edc8f2167 15,28
+  s_2ef0feea0a110d::t_522d298e620088 15,28
 .github/actions/setup-python-env/action.yml
-  s_2ef0feea0a110d::t_e00d2a098c8610 51,69
+  s_2ef0feea0a110d::t_ded5f30f58a94e 51,69
 .github/actions/setup-rust-cache/action.yml
-  s_2ef0feea0a110d::t_d80fcc9e5ee67d 36,60
+  s_2ef0feea0a110d::t_9dd7162ce9bf87 36,60
 .github/actions/setup-uv/action.yml
-  s_2ef0feea0a110d::t_e71f899ddc0ef6 55-56,76,81-88,92,96-103
+  s_2ef0feea0a110d::t_67a60e396b725f 55-56,76,81-88,92,96-103
 .github/workflows/gateway.yml
-  s_2ef0feea0a110d::t_f17ff0e93cc688 69,76,82,92
+  s_2ef0feea0a110d::t_b1b15a00b5755c 69,76,82,92
 .github/workflows/kimi-code-acceptance.yml
-  s_2ef0feea0a110d::t_f52ca125d18337 65,85
+  s_2ef0feea0a110d::t_efb4fead5e405b 65,85
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_91afd63901a782 1157,1171,1220,1232
+  s_2ef0feea0a110d::t_80ddcb5dbb9189 1157,1171,1220,1232
 docs/en/development/ci-scope.md
-  s_2ef0feea0a110d::t_e4a5530cb47f24 148-150
+  s_2ef0feea0a110d::t_13e05bb497cd2e 148-150
 docs/zh/development/ci-scope.md
-  s_2ef0feea0a110d::t_3a1b6626ff79ee 148-150
+  s_2ef0feea0a110d::t_4febdfada976f1 148-150
 tests/test_ci_action_resolution.py
-  s_2ef0feea0a110d::t_130f8dccf361a9 1-157
+  s_2ef0feea0a110d::t_1a50436102f89b 1-157
 tests/test_ci_cache.py
-  s_2ef0feea0a110d::t_a271d8335a9f86 102-104,111-158,193-204
+  s_2ef0feea0a110d::t_961a111b60c657 102-104,111-158,193-204
 ---
 {
   "schema_version": "authorship/3.0.0",
