@@ -1,7 +1,7 @@
 .github/scripts/pytest_ci_diagnostics.py
-  s_2ef0feea0a110d::t_6bac3e3931eee6 20,74-108,114
+  s_2ef0feea0a110d::t_1558520dab0c74 20,74-108,114
 tests/test_ci_pytest_diagnostics.py
-  s_2ef0feea0a110d::t_fc2d93be542cd9 170-225
+  s_2ef0feea0a110d::t_f6eb83a715b748 170-225
 ---
 {
   "schema_version": "authorship/3.0.0",
