@@ -1,13 +1,13 @@
 e2e/bub/Dockerfile
-  s_2ef0feea0a110d::t_ed5f3a92656d0a 27-31
+  s_2ef0feea0a110d::t_657e83e7fd982f 27-31
 e2e/bub/README.md
-  s_2ef0feea0a110d::t_b05e3758d1ec56 584-590
+  s_2ef0feea0a110d::t_ed24bf5e991a79 584-590
 e2e/bub/compose.yaml
-  s_2ef0feea0a110d::t_5591e6369e4fa7 61
+  s_2ef0feea0a110d::t_3930743a242aba 61
 e2e/bub/scripts/configure_debian_mirror.py
-  s_2ef0feea0a110d::t_47f3ed78dd66e7 1-60
+  s_2ef0feea0a110d::t_2fbec6f6b1fed7 1-60
 e2e/bub/tests/test_debian_build_mirror.py
-  s_2ef0feea0a110d::t_fc6424fd682ce1 1-71
+  s_2ef0feea0a110d::t_e72314710b33a2 1-71
 ---
 {
   "schema_version": "authorship/3.0.0",
