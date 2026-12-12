@@ -1,9 +1,9 @@
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_28aa3ff9fbb7f2 6-7
+  s_2ef0feea0a110d::t_7ade33773dfd8b 6-7
 src/powercontext/builtin/persistence/sqlite/profile.py
-  s_2ef0feea0a110d::t_af4eaf91b99aa6 22,281-296
+  s_2ef0feea0a110d::t_dc179b9a07d8e5 22,281-296
 tests/builtin/persistence/test_sqlite_profile.py
-  s_2ef0feea0a110d::t_73115e7c7a0d67 703-796
+  s_2ef0feea0a110d::t_e6fbe8bf06cbc3 703-796
 ---
 {
   "schema_version": "authorship/3.0.0",
