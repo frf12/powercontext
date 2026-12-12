@@ -1,7 +1,7 @@
 tests/builtin/runtime/test_artifact_processing.py
-  s_2ef0feea0a110d::t_a3b071e032d688 549,573
+  s_2ef0feea0a110d::t_7b6fe683017554 549,573
 tests/builtin/runtime/test_worker_prompt_usage.py
-  s_2ef0feea0a110d::t_d948c1b4db9c51 59-60,160,171,186-188,239-240,242,271-280,316-319
+  s_2ef0feea0a110d::t_482f4bf098007d 59-60,160,171,186-188,239-240,242,271-280,316-319
 ---
 {
   "schema_version": "authorship/3.0.0",
