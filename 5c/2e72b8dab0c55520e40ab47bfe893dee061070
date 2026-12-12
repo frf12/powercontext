@@ -1,7 +1,7 @@
 tests/builtin/runtime/test_model_usage_recorder.py
-  s_2ef0feea0a110d::t_2e1ee592dc93d2 104-107,165-167,1217-1219,1257,1407,1409-1413
+  s_2ef0feea0a110d::t_d87a4ea126c1e6 104-107,165-167,1217-1219,1257,1407,1409-1413
 tests/e2e/test_recall_sufficiency_gate.py
-  s_2ef0feea0a110d::t_7a51ce572de931 1531-1532,1699-1701
+  s_2ef0feea0a110d::t_1819c448c32119 1531-1532,1699-1701
 ---
 {
   "schema_version": "authorship/3.0.0",
