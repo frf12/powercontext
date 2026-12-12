@@ -1,7 +1,7 @@
 tests/e2e/test_rfc2086_worker_acceptance.py
-  s_2ef0feea0a110d::t_423a689dd38a32 49,113,174-181,183-187,228-235
+  s_2ef0feea0a110d::t_b591c57b213b5c 49,113,174-181,183-187,228-235
 tests/test_observability_cli.py
-  s_2ef0feea0a110d::t_8eed9006fb1dd5 25,320-322,324-334,336,338,340,342,344,348-351,353-359,362,365-373
+  s_2ef0feea0a110d::t_0e120a0ab4a4d1 25,320-322,324-334,336,338,340,342,344,348-351,353-359,362,365-373
 ---
 {
   "schema_version": "authorship/3.0.0",
