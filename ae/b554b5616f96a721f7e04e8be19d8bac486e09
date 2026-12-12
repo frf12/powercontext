@@ -1,11 +1,11 @@
 docs/en/development/released-schema-capture.md
-  s_2ef0feea0a110d::t_093beba05be344 15-21
+  s_2ef0feea0a110d::t_4e156e76013f9f 15-21
 docs/zh/development/released-schema-capture.md
-  s_2ef0feea0a110d::t_ae1d342860755d 13-17
+  s_2ef0feea0a110d::t_9ead4cc0cb2449 13-17
 scripts/capture_release_schema.py
-  s_2ef0feea0a110d::t_cb9d3d33477f4f 154-165,168,173
+  s_2ef0feea0a110d::t_e634d8fdcecc15 154-165,168,173
 tests/test_release_schema_capture.py
-  s_2ef0feea0a110d::t_9924c087892f27 1-175
+  s_2ef0feea0a110d::t_11aafccc95ce3a 1-175
 ---
 {
   "schema_version": "authorship/3.0.0",
