@@ -1,9 +1,9 @@
 tests/e2e/test_topic_memory_head_conflict.py
-  s_2ef0feea0a110d::t_dc4bc52005ec95 42,110,154-164
+  s_2ef0feea0a110d::t_6d28513058a346 42,110,154-164
 tests/e2e/worker_timeout_diagnostics.py
-  s_2ef0feea0a110d::t_1a22254373cbaa 1-130
+  s_2ef0feea0a110d::t_910f1f3181f1c7 1-130
 tests/test_ci_pytest_diagnostics.py
-  s_2ef0feea0a110d::t_a86dec5b168a36 19-20,22,62-169
+  s_2ef0feea0a110d::t_e43e66da50223b 19-20,22,62-169
 ---
 {
   "schema_version": "authorship/3.0.0",
