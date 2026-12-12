@@ -1,17 +1,17 @@
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_4bb9b9818eb59e 783-785
+  s_2ef0feea0a110d::t_b411e49b229124 783-785
 e2e/bub/README.md
-  s_2ef0feea0a110d::t_9b6fc41b49eb2c 514-515,570-587,599-603,608-612
+  s_2ef0feea0a110d::t_e1b5533ffd9242 514-515,570-587,599-603,608-612
 e2e/bub/compose.yaml
-  s_2ef0feea0a110d::t_719499fef3eb2d 74-76
+  s_2ef0feea0a110d::t_df822dda6f1802 74-76
 e2e/bub/container-entrypoint.sh
-  s_2ef0feea0a110d::t_6da2d645276653 38-49
+  s_2ef0feea0a110d::t_07fe57b5a0e5bb 38-49
 e2e/bub/src/powercontext_e2e/harbor_agent.py
-  s_2ef0feea0a110d::t_e82cfd2092e8ea 26,57-58,110-112,116-119,121-122,127,130-133,157-175,189-208
+  s_2ef0feea0a110d::t_98908fc7cd88a0 26,57-58,110-112,116-119,121-122,127,130-133,157-175,189-208
 e2e/bub/src/powercontext_e2e/runner.py
-  s_2ef0feea0a110d::t_d17c2cb3fafa5c 23,49,452-463
+  s_2ef0feea0a110d::t_862acb21bba6ec 23,49,452-463
 e2e/bub/tests/test_harbor_job_config.py
-  s_2ef0feea0a110d::t_8b724ee4ecdc5d 26,30,210-253,474-483,524-664
+  s_2ef0feea0a110d::t_3e52f023fe1380 26,30,210-253,474-483,524-664
 ---
 {
   "schema_version": "authorship/3.0.0",
