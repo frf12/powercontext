@@ -1,29 +1,29 @@
 .github/actions/upload-ci-diagnostics/README.md
-  s_2ef0feea0a110d::t_161586236018ef 7
+  s_2ef0feea0a110d::t_b113f87a220bc0 7
 .github/workflows/candidate-schema-replay.yml
-  s_2ef0feea0a110d::t_f25651db238ac6 83
+  s_2ef0feea0a110d::t_04ab24f9cc136b 83
 .github/workflows/capture-release-schema.yml
-  s_2ef0feea0a110d::t_0ff61df0c48efa 65
+  s_2ef0feea0a110d::t_d84c7afe96719e 65
 .github/workflows/desktop.yml
-  s_2ef0feea0a110d::t_dfc686f07ebc10 230
+  s_2ef0feea0a110d::t_ad6682e8b2e237 230
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_5b7fc0984ccb98 350,500,600,781,803,813,824
+  s_2ef0feea0a110d::t_e7bfe1fe779447 350,500,600,781,803,813,824
 .github/workflows/gateway.yml
-  s_2ef0feea0a110d::t_920692598f3880 110
+  s_2ef0feea0a110d::t_9d984879aafd16 110
 .github/workflows/installation.yml
-  s_2ef0feea0a110d::t_1a88005fa7cf51 75
+  s_2ef0feea0a110d::t_da2b70bf7ecb78 75
 .github/workflows/kimi-code-acceptance.yml
-  s_2ef0feea0a110d::t_3689f2c7d39ea9 165
+  s_2ef0feea0a110d::t_03b19c8e238a2b 165
 .github/workflows/managed-resource-candidates.yml
-  s_2ef0feea0a110d::t_6673ce73746791 195
+  s_2ef0feea0a110d::t_15ae74af87b8c7 195
 .github/workflows/native-service.yml
-  s_2ef0feea0a110d::t_619f1784ee5dc0 84,140,222
+  s_2ef0feea0a110d::t_30142b041f4544 84,140,222
 .github/workflows/seekdb-lock-probe.yml
-  s_2ef0feea0a110d::t_e0d638620f8582 56
+  s_2ef0feea0a110d::t_5e349fad1cf934 56
 .github/workflows/zcode-acceptance.yml
-  s_2ef0feea0a110d::t_87000a8c2abb5c 171
+  s_2ef0feea0a110d::t_13e194d2cb9d08 171
 tests/test_ci_pipeline.py
-  s_2ef0feea0a110d::t_3710272edbaf0c 37-51,327-331
+  s_2ef0feea0a110d::t_0b987ee08a6a6c 37-51,327-331
 ---
 {
   "schema_version": "authorship/3.0.0",
