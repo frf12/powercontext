@@ -1,17 +1,17 @@
 tests/e2e/real_experience_skill/harness.py
-  s_2ef0feea0a110d::t_5da85ebce8c85b 99,2055-2059
+  s_2ef0feea0a110d::t_a5a9051da0a1ab 99,2055-2059
 tests/e2e/test_bootstrap_host_service_chain.py
-  s_2ef0feea0a110d::t_d9f8d7c2c3dcb7 40,90
+  s_2ef0feea0a110d::t_9df913c5ba182d 40,90
 tests/e2e/test_cindy_mcp_chain.py
-  s_2ef0feea0a110d::t_c90a0af6130958 42,97
+  s_2ef0feea0a110d::t_3bba00baf8e9af 42,97
 tests/e2e/test_real_experience_skill_harness.py
-  s_2ef0feea0a110d::t_98ab18e3a23d7b 200
+  s_2ef0feea0a110d::t_74d4a87c7fd597 200
 tests/e2e/test_worker_otlp.py
-  s_2ef0feea0a110d::t_55e77270bd9b8b 39,423
+  s_2ef0feea0a110d::t_b75bffc199ca9a 39,423
 tests/e2e/test_zcode_service_chain.py
-  s_2ef0feea0a110d::t_280d4a6735f706 44,416
+  s_2ef0feea0a110d::t_896a8094c6a8ab 44,416
 tests/e2e/zcode_acceptance/runner.py
-  s_2ef0feea0a110d::t_4f95c3050c5148 47,90,104
+  s_2ef0feea0a110d::t_1932fb150aab10 47,90,104
 ---
 {
   "schema_version": "authorship/3.0.0",
