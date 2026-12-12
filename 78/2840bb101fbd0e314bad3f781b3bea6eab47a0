@@ -1,541 +1,541 @@
-frontend/knowledge-base/src/actions/RemoveChunks.tsx
-  s_2ef0feea0a110d::t_b5dc129123bc6b 1-80
-tests/knowledge_base/test_identity_storage.py
-  s_2ef0feea0a110d::t_da17f87130bfb7 1-113
-tests/e2e/test_knowledge_base_context.py
-  s_2ef0feea0a110d::t_d37fe2f02458d3 1-160
-scripts/ci_changes.py
-  s_2ef0feea0a110d::t_8cad0f35852111 94-151,226-230,240-241
-e2e/bub/uv.lock
-  s_2ef0feea0a110d::t_c4926ff55467ed 909-910,1682,1718-1719,1781,1815,1822,1827,1841
-.licenserc.yaml
-  s_2ef0feea0a110d::t_5177ddcf3ec2b9 43
-tests/e2e/test_knowledge_base_changes.py
-  s_2ef0feea0a110d::t_e81d885ee951a7 1-236
-tests/e2e/test_knowledge_base_spaces.py
-  s_2ef0feea0a110d::t_60101395528cf5 1-132
-plugins/knowledge-base/ui/app.js
-  s_2ef0feea0a110d::t_1720cb918ed128 1-733
-frontend/knowledge-base/src/components/Markdown.tsx
-  s_2ef0feea0a110d::t_568e42959de67d 1-72
-plugins/knowledge-base/pc_knowledge_base/__init__.py
-  s_2ef0feea0a110d::t_d12247ca6c56d7 1-15
-frontend/knowledge-base/src/actions/Import.tsx
-  s_2ef0feea0a110d::t_dd1b9ae0ed6921 1-179
-  s_2ef0feea0a110d::t_b6669e775dcf46 180-184
-tests/e2e/test_knowledge_base_dashboard.py
-  s_2ef0feea0a110d::t_4893a01e3da097 1-373
-  s_2ef0feea0a110d::t_7e7b25c07188ab 374-479
-tests/test_ci_changes.py
-  s_2ef0feea0a110d::t_15981c9054a087 268-269,559-630
-tests/e2e/test_knowledge_base_retries.py
-  s_2ef0feea0a110d::t_278008a6c3c4bd 1-510
-.github/ci-paths.toml
-  s_2ef0feea0a110d::t_bb0c83f4b05807 25-26,137,256,293-297
-frontend/knowledge-base/package.json
-  s_2ef0feea0a110d::t_c90f7aa51a5514 1-27
-plugins/knowledge-base/README.md
-  s_2ef0feea0a110d::t_2a0e946334eb28 1-19
-plugins/knowledge-base/pc_knowledge_base/sources.py
-  s_2ef0feea0a110d::t_011697cf5dadca 1-67
-frontend/knowledge-base/src/actions/BatchDocuments.tsx
-  s_2ef0feea0a110d::t_b76c1b83f3720b 1-130
-frontend/knowledge-base/src/main.tsx
-  s_2ef0feea0a110d::t_508580eb59fd77 1-35
-  s_2ef0feea0a110d::t_f7a9763a998217 36-43
-tests/knowledge_base/test_ocr.py
-  s_2ef0feea0a110d::t_6b1ba71cd4d779 1-37
-  s_2ef0feea0a110d::t_9e156ef6d57e53 38-39
-frontend/knowledge-base/src/actions/Document.tsx
-  s_2ef0feea0a110d::t_bf888733748176 1-189
-frontend/knowledge-base/src/hooks.ts
-  s_2ef0feea0a110d::t_ba090f31807a56 1-233
-  s_2ef0feea0a110d::t_1902503caa769f 234-289
-frontend/knowledge-base/src/pages/Documents.tsx
-  s_2ef0feea0a110d::t_c0cc3c8397f79e 1-249
-frontend/knowledge-base/src/App.tsx
-  s_2ef0feea0a110d::t_3c5fbe5b5bb243 1-230
-frontend/knowledge-base/README.md
-  s_2ef0feea0a110d::t_b6c29ed7750a1f 1-25
-tests/knowledge_base/test_content_store.py
-  s_2ef0feea0a110d::t_cfd3ad720e059e 1-215
-pyproject.toml
-  s_2ef0feea0a110d::t_0d943d68d48161 123-128,193,201,205,222,242,257-258
-tests/e2e/test_knowledge_base_dashboard_lifecycle.py
-  s_2ef0feea0a110d::t_20fe850d3f4c51 1-212
-  s_2ef0feea0a110d::t_bb4eccc7494f59 213-463
-plugins/knowledge-base/ui/index.html
-  s_2ef0feea0a110d::t_850c08c8173bb5 1-30
-uv.lock
-  s_2ef0feea0a110d::t_5cd5a82fc84a3e 7-8,599-610,824-841,946-967,1049-1065,1092-1093,1106-1107,1111-1112,1128-1166,1274-1297,1379-1398,1413,1990,1997-2011,2013,2018,2021,2033-2048,2050,2070,2075,2077,2102,2112,2114,2119,2125,2127,2145,2154,2156,2161,2166,2179,2181,2202-2214,2368-2516,2700-2701,2750-2799,2829-2848,2880-2881,3387-3392,3500,3503,3517-3519,3589,3625-3626,3688,3722,3729,3734,3748,3798-3799,3808-3822,3992-4064,4078-4114,4703-4724,5117-5191,5513-5516,5519-5520,5522,5524,5526-5529,5531,5533,5535,5537,5540-5543,5545,5673,5675
-  s_2ef0feea0a110d::t_bb5348c87d8ac9 2,5517-5518,5521,5523,5525,5530,5532,5534,5536,5538-5539,5544,5546,5674,5676-5684,6321-6329
 frontend/knowledge-base/src/pages/Reader.tsx
   s_2ef0feea0a110d::t_27264caf12e891 1-305
-  s_2ef0feea0a110d::t_140bd3a9b1effc 306-314
-plugins/knowledge-base/plugin.py
-  s_2ef0feea0a110d::t_cdb260f46940c1 1-84
-frontend/knowledge-base/src/components/SearchHit.tsx
-  s_2ef0feea0a110d::t_600f1fe9918387 1-57
-frontend/knowledge-base/src/actions/Create.tsx
-  s_2ef0feea0a110d::t_b0209079972f2b 1-90
-tests/e2e/test_knowledge_base_dashboard_navigation.py
-  s_2ef0feea0a110d::t_5608a6b9564abb 1-235
-tests/e2e/test_knowledge_base_dashboard_batch.py
-  s_2ef0feea0a110d::t_39913af2766521 1-156
-.github/workflows/master.yml
-  s_2ef0feea0a110d::t_29b2a4a3bf3426 215-217,236,238-240,246-247,256,262-270,280-281,461-462,551,970-971,991,1451-1452,1589-1590,1759-1775,1778,1785
-  s_2ef0feea0a110d::t_ac75fbeb4c355c 184,209-210,1776-1777,1779-1784,1786-1789,1804,1865-1866
-plugins/knowledge-base/ui/app.css
-  s_2ef0feea0a110d::t_dddf9ecbe44684 1-16
-plugins/knowledge-base/pc_knowledge_base/embedding.py
-  s_2ef0feea0a110d::t_e902ea1fb0df8d 1-98
-plugins/knowledge-base/pc_knowledge_base/service.py
-  s_2ef0feea0a110d::t_1768022113724e 1-752
-  s_2ef0feea0a110d::t_75b665654a4803 753-759
-plugins/knowledge-base/pc_knowledge_base/store.py
-  s_2ef0feea0a110d::t_ed6b2cca517e7c 1-326
-plugins/knowledge-base/pc_knowledge_base/content.py
-  s_2ef0feea0a110d::t_f9a31b3e6f260f 1-296
-  s_2ef0feea0a110d::t_5aa7009d87981e 297-303
-frontend/knowledge-base/index.html
-  s_2ef0feea0a110d::t_f8897169809c61 1-30
-frontend/knowledge-base/tsconfig.json
-  s_2ef0feea0a110d::t_31c99470165f94 1-19
-frontend/knowledge-base/src/styles.scss
-  s_2ef0feea0a110d::t_3cc9f98a69b794 1-169
-frontend/knowledge-base/src/actions/index.ts
-  s_2ef0feea0a110d::t_06368dc121116a 1-24
-frontend/knowledge-base/src/types.ts
-  s_2ef0feea0a110d::t_671c751f8cfb2f 1-75
-tests/e2e/test_knowledge_base.py
-  s_2ef0feea0a110d::t_4199caedb03cb8 1-306
-  s_2ef0feea0a110d::t_17438c73d71477 307-322
-frontend/knowledge-base/src/actions/RetryProcessing.tsx
-  s_2ef0feea0a110d::t_07913af972e69b 1-83
-plugins/knowledge-base/pc_knowledge_base/models.py
-  s_2ef0feea0a110d::t_fbc140ae91e7ab 1-123
-frontend/knowledge-base/src/services.ts
-  s_2ef0feea0a110d::t_6a0cdd76bbe556 1-131
-  s_2ef0feea0a110d::t_99b5f9997ec6fc 132-137
-tests/knowledge_base/test_sql_backends.py
-  s_2ef0feea0a110d::t_93dee7cdd3a217 1-104
-frontend/knowledge-base/src/components/ProcessingWatcher.tsx
-  s_2ef0feea0a110d::t_6d0c797dec206b 1-55
-  s_2ef0feea0a110d::t_e8362cb26ffea4 56-64
-tests/e2e/test_knowledge_base_ocr.py
-  s_2ef0feea0a110d::t_5b183252c27c07 1-95
-docs/en/docs/workflows/knowledge-base.md
-  s_2ef0feea0a110d::t_830e9ec72ebf4f 1-244
-frontend/knowledge-base/.npmrc
-  s_2ef0feea0a110d::t_9e4050d0d6a235 1-3
-evaluation/uv.lock
-  s_2ef0feea0a110d::t_5bee4a3945f809 842-843,914,1788,1824-1825,1887,1921,1928,1933,1947,2842-2843
+  s_2ef0feea0a110d::t_470fdfab0aa62f 306-314
 frontend/knowledge-base/package-lock.json
   s_2ef0feea0a110d::t_fe7b1a8aac11f4 1-12594
 frontend/knowledge-base/src/pages/Retrieval.tsx
   s_2ef0feea0a110d::t_18a714f77c4e9d 1-129
-frontend/knowledge-base/src/pages/Settings.tsx
-  s_2ef0feea0a110d::t_aed2d1a3eafaaa 1-90
-frontend/knowledge-base/build.mjs
-  s_2ef0feea0a110d::t_fd7eaf08e7b570 1-61
+frontend/knowledge-base/tsconfig.json
+  s_2ef0feea0a110d::t_31c99470165f94 1-19
+tests/knowledge_base/test_sql_backends.py
+  s_2ef0feea0a110d::t_93dee7cdd3a217 1-104
+frontend/knowledge-base/src/components/SearchHit.tsx
+  s_2ef0feea0a110d::t_600f1fe9918387 1-57
+scripts/ci_changes.py
+  s_2ef0feea0a110d::t_8cad0f35852111 94-151,226-230,240-241
+tests/e2e/test_knowledge_base_ocr.py
+  s_2ef0feea0a110d::t_5b183252c27c07 1-95
+frontend/knowledge-base/src/actions/index.ts
+  s_2ef0feea0a110d::t_06368dc121116a 1-24
+tests/e2e/test_knowledge_base_dashboard_lifecycle.py
+  s_2ef0feea0a110d::t_20fe850d3f4c51 1-212
+  s_2ef0feea0a110d::t_46640ba0d8c610 213-463
+frontend/knowledge-base/src/actions/Document.tsx
+  s_2ef0feea0a110d::t_bf888733748176 1-189
+frontend/knowledge-base/src/types.ts
+  s_2ef0feea0a110d::t_671c751f8cfb2f 1-75
+frontend/knowledge-base/src/actions/Create.tsx
+  s_2ef0feea0a110d::t_b0209079972f2b 1-90
+frontend/knowledge-base/src/main.tsx
+  s_2ef0feea0a110d::t_508580eb59fd77 1-35
+  s_2ef0feea0a110d::t_003a10c68ba8cb 36-43
+tests/e2e/test_knowledge_base_context.py
+  s_2ef0feea0a110d::t_d37fe2f02458d3 1-160
+frontend/knowledge-base/src/actions/RetryProcessing.tsx
+  s_2ef0feea0a110d::t_07913af972e69b 1-83
+plugins/knowledge-base/plugin.py
+  s_2ef0feea0a110d::t_cdb260f46940c1 1-84
 frontend/knowledge-base/src/components/Feedback.tsx
   s_2ef0feea0a110d::t_2477b811ed6f73 1-21
+frontend/knowledge-base/src/services.ts
+  s_2ef0feea0a110d::t_6a0cdd76bbe556 1-131
+  s_2ef0feea0a110d::t_ecc8609597bb12 132-137
+frontend/knowledge-base/src/actions/Import.tsx
+  s_2ef0feea0a110d::t_dd1b9ae0ed6921 1-179
+  s_2ef0feea0a110d::t_01dea0a2b6e5eb 180-184
+uv.lock
+  s_2ef0feea0a110d::t_5cd5a82fc84a3e 7-8,599-610,824-841,946-967,1049-1065,1092-1093,1106-1107,1111-1112,1128-1166,1274-1297,1379-1398,1413,1990,1997-2011,2013,2018,2021,2033-2048,2050,2070,2075,2077,2102,2112,2114,2119,2125,2127,2145,2154,2156,2161,2166,2179,2181,2202-2214,2368-2516,2700-2701,2750-2799,2829-2848,2880-2881,3387-3392,3500,3503,3517-3519,3589,3625-3626,3688,3722,3729,3734,3748,3798-3799,3808-3822,3992-4064,4078-4114,4703-4724,5117-5191,5513-5516,5519-5520,5522,5524,5526-5529,5531,5533,5535,5537,5540-5543,5545,5673,5675
+  s_2ef0feea0a110d::t_00377e975344c3 2,5517-5518,5521,5523,5525,5530,5532,5534,5536,5538-5539,5544,5546,5674,5676-5684,6321-6329
+plugins/knowledge-base/pc_knowledge_base/store.py
+  s_2ef0feea0a110d::t_ed6b2cca517e7c 1-326
 docs/zh/docs/workflows/knowledge-base.md
   s_2ef0feea0a110d::t_cf3e639a82602b 1-214
+frontend/knowledge-base/src/pages/Settings.tsx
+  s_2ef0feea0a110d::t_aed2d1a3eafaaa 1-90
+tests/knowledge_base/test_identity_storage.py
+  s_2ef0feea0a110d::t_da17f87130bfb7 1-113
+plugins/knowledge-base/pc_knowledge_base/models.py
+  s_2ef0feea0a110d::t_fbc140ae91e7ab 1-123
+plugins/knowledge-base/README.md
+  s_2ef0feea0a110d::t_2a0e946334eb28 1-19
+tests/e2e/test_knowledge_base_dashboard_batch.py
+  s_2ef0feea0a110d::t_39913af2766521 1-156
+.licenserc.yaml
+  s_2ef0feea0a110d::t_5177ddcf3ec2b9 43
+plugins/knowledge-base/ui/app.css
+  s_2ef0feea0a110d::t_dddf9ecbe44684 1-16
+plugins/knowledge-base/pc_knowledge_base/sources.py
+  s_2ef0feea0a110d::t_011697cf5dadca 1-67
+tests/e2e/test_knowledge_base_retries.py
+  s_2ef0feea0a110d::t_278008a6c3c4bd 1-510
+tests/e2e/test_knowledge_base_spaces.py
+  s_2ef0feea0a110d::t_60101395528cf5 1-132
+frontend/knowledge-base/src/styles.scss
+  s_2ef0feea0a110d::t_3cc9f98a69b794 1-169
+pyproject.toml
+  s_2ef0feea0a110d::t_0d943d68d48161 123-128,193,201,205,222,242,257-258
+frontend/knowledge-base/src/actions/BatchDocuments.tsx
+  s_2ef0feea0a110d::t_b76c1b83f3720b 1-130
+frontend/knowledge-base/README.md
+  s_2ef0feea0a110d::t_b6c29ed7750a1f 1-25
+frontend/knowledge-base/src/components/Markdown.tsx
+  s_2ef0feea0a110d::t_568e42959de67d 1-72
+frontend/knowledge-base/build.mjs
+  s_2ef0feea0a110d::t_fd7eaf08e7b570 1-61
+frontend/knowledge-base/package.json
+  s_2ef0feea0a110d::t_c90f7aa51a5514 1-27
+tests/e2e/test_knowledge_base.py
+  s_2ef0feea0a110d::t_4199caedb03cb8 1-306
+  s_2ef0feea0a110d::t_c7c0fd1ce7e99c 307-322
+docs/en/docs/workflows/knowledge-base.md
+  s_2ef0feea0a110d::t_830e9ec72ebf4f 1-244
+tests/e2e/test_knowledge_base_changes.py
+  s_2ef0feea0a110d::t_e81d885ee951a7 1-236
+frontend/knowledge-base/src/hooks.ts
+  s_2ef0feea0a110d::t_ba090f31807a56 1-233
+  s_2ef0feea0a110d::t_0ef7ebf1be162e 234-289
+frontend/knowledge-base/src/actions/RemoveChunks.tsx
+  s_2ef0feea0a110d::t_b5dc129123bc6b 1-80
+tests/knowledge_base/test_content_store.py
+  s_2ef0feea0a110d::t_cfd3ad720e059e 1-215
+e2e/bub/uv.lock
+  s_2ef0feea0a110d::t_c4926ff55467ed 909-910,1682,1718-1719,1781,1815,1822,1827,1841
+plugins/knowledge-base/ui/index.html
+  s_2ef0feea0a110d::t_850c08c8173bb5 1-30
+frontend/knowledge-base/src/components/ProcessingWatcher.tsx
+  s_2ef0feea0a110d::t_6d0c797dec206b 1-55
+  s_2ef0feea0a110d::t_472918f5bcf176 56-64
+tests/e2e/test_knowledge_base_dashboard_navigation.py
+  s_2ef0feea0a110d::t_5608a6b9564abb 1-235
+.github/ci-paths.toml
+  s_2ef0feea0a110d::t_bb0c83f4b05807 25-26,137,256,293-297
+.github/workflows/master.yml
+  s_2ef0feea0a110d::t_29b2a4a3bf3426 215-217,236,238-240,246-247,256,262-270,280-281,461-462,551,970-971,991,1451-1452,1589-1590,1759-1775,1778,1785
+  s_2ef0feea0a110d::t_446c0af06875c4 184,209-210,1776-1777,1779-1784,1786-1789,1804,1865-1866
+plugins/knowledge-base/ui/app.js
+  s_2ef0feea0a110d::t_1720cb918ed128 1-733
+plugins/knowledge-base/pc_knowledge_base/__init__.py
+  s_2ef0feea0a110d::t_d12247ca6c56d7 1-15
+plugins/knowledge-base/pc_knowledge_base/content.py
+  s_2ef0feea0a110d::t_f9a31b3e6f260f 1-296
+  s_2ef0feea0a110d::t_c13702ed096d36 297-303
+tests/e2e/test_knowledge_base_dashboard.py
+  s_2ef0feea0a110d::t_4893a01e3da097 1-373
+  s_2ef0feea0a110d::t_327a1d708fe2be 374-479
+plugins/knowledge-base/pc_knowledge_base/service.py
+  s_2ef0feea0a110d::t_1768022113724e 1-752
+  s_2ef0feea0a110d::t_59041b7ee23807 753-759
+frontend/knowledge-base/.npmrc
+  s_2ef0feea0a110d::t_9e4050d0d6a235 1-3
+frontend/knowledge-base/src/App.tsx
+  s_2ef0feea0a110d::t_3c5fbe5b5bb243 1-230
+tests/test_ci_changes.py
+  s_2ef0feea0a110d::t_15981c9054a087 268-269,559-630
+plugins/knowledge-base/pc_knowledge_base/embedding.py
+  s_2ef0feea0a110d::t_e902ea1fb0df8d 1-98
+frontend/knowledge-base/src/pages/Documents.tsx
+  s_2ef0feea0a110d::t_c0cc3c8397f79e 1-249
+tests/knowledge_base/test_ocr.py
+  s_2ef0feea0a110d::t_6b1ba71cd4d779 1-37
+  s_2ef0feea0a110d::t_be03a60a0e24fa 38-39
+frontend/knowledge-base/index.html
+  s_2ef0feea0a110d::t_f8897169809c61 1-30
+evaluation/uv.lock
+  s_2ef0feea0a110d::t_5bee4a3945f809 842-843,914,1788,1824-1825,1887,1921,1928,1933,1947,2842-2843
 .github/actions/setup-python-env/action.yml
-  s_2ef0feea0a110d::t_e894c313fd7019 30,108-114
+  s_2ef0feea0a110d::t_cd248825415639 30,108-114
 .github/workflows/desktop.yml
-  s_2ef0feea0a110d::t_f86e54581b5d94 109,330,394
+  s_2ef0feea0a110d::t_ae7c54051ee384 109,330,394
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_2cd63d9d7c0218 107
+  s_2ef0feea0a110d::t_e83a4785053449 107
 .github/workflows/gateway.yml
-  s_2ef0feea0a110d::t_f1bb95a6e8dad8 33-34
+  s_2ef0feea0a110d::t_f8aa8d4400c281 33-34
 .github/workflows/installation.yml
-  s_2ef0feea0a110d::t_9d614a6ce51b25 52
+  s_2ef0feea0a110d::t_4323fc79f0e32a 52
 AGENTS.md
-  s_2ef0feea0a110d::t_8fd3d9861a4706 79,84-111
+  s_2ef0feea0a110d::t_b5e78ee9480e31 79,84-111
 Makefile
-  s_2ef0feea0a110d::t_47e9a8ce676111 22,292,351-360
+  s_2ef0feea0a110d::t_df36a00d32e0ff 22,292,351-360
 README.md
-  s_2ef0feea0a110d::t_634d81acb63751 271-279
+  s_2ef0feea0a110d::t_5fc2f82c288cb3 271-279
 README_CN.md
-  s_2ef0feea0a110d::t_cbf73336d74cbc 268-276
+  s_2ef0feea0a110d::t_f733c7c3c764c9 268-276
 README_JP.md
-  s_2ef0feea0a110d::t_9304ace96d772c 268-276
+  s_2ef0feea0a110d::t_0c283fe0c70666 268-276
 desktop/scripts/prepare-openapi-generator.mjs
-  s_2ef0feea0a110d::t_e689bf692f2198 50-52,68,75-106
+  s_2ef0feea0a110d::t_2f946603854e33 50-52,68,75-106
 desktop/scripts/prepare-openapi-generator.test.mjs
-  s_2ef0feea0a110d::t_90f077b5cdd554 108-141
+  s_2ef0feea0a110d::t_67a21a3cb01ca1 108-141
 docs/en/development/dashboard.md
-  s_2ef0feea0a110d::t_93595fcaae092b 82-144
+  s_2ef0feea0a110d::t_468ac8612e4e94 82-144
 docs/en/development/observability.md
-  s_2ef0feea0a110d::t_b9d257f3ebd2ee 17-20,186-191
+  s_2ef0feea0a110d::t_ea2d8678d11311 17-20,186-191
 docs/en/development/processing-failures.md
-  s_2ef0feea0a110d::t_94a0d250e3737f 68-69,82,135-154
+  s_2ef0feea0a110d::t_3835f5f36ec2d8 68-69,82,135-154
 docs/en/docs/integrations/capabilities.md
-  s_2ef0feea0a110d::t_9fd496cbd11353 45
+  s_2ef0feea0a110d::t_3af10f93933522 45
 docs/en/docs/integrations/deepagents.md
-  s_2ef0feea0a110d::t_d037fc889e67fe 1-144
+  s_2ef0feea0a110d::t_efbb2910688d96 1-144
 docs/en/docs/integrations/index.md
-  s_2ef0feea0a110d::t_6a2557ede43a4d 72-107,137
+  s_2ef0feea0a110d::t_e5767c045faad2 72-107,137
 docs/en/docs/integrations/meta.json
-  s_2ef0feea0a110d::t_714c67f70555ac 26
+  s_2ef0feea0a110d::t_bcf8f918b71b0d 26
 docs/en/docs/operate/configuration.md
-  s_2ef0feea0a110d::t_c0f18639e9bd88 43
+  s_2ef0feea0a110d::t_ad43c89f2b49a6 43
 docs/en/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_fb1d6f92d0deae 152-155,157-159,177,179,182-183,194,197,200-202,213-296,901-907
+  s_2ef0feea0a110d::t_d6f7e615a2f8e7 152-155,157-159,177,179,182-183,194,197,200-202,213-296,901-907
 docs/en/docs/operate/observability.md
-  s_2ef0feea0a110d::t_31e7f4a5459536 159-169
+  s_2ef0feea0a110d::t_1cd1c60cf8785c 159-169
 docs/en/docs/operate/troubleshoot.md
-  s_2ef0feea0a110d::t_db7079bca0c294 272
+  s_2ef0feea0a110d::t_8109f7fb649e8b 272
 docs/en/rfcs/1435_explainable_prepared_context_receipts.md
-  s_2ef0feea0a110d::t_03e4bfa103e644 340-356,446-448,451,490
+  s_2ef0feea0a110d::t_982e43e154de61 340-356,446-448,451,490
 docs/en/rfcs/2570-knowledge-base.md
-  s_2ef0feea0a110d::t_083cd715898057 1-499
+  s_2ef0feea0a110d::t_58e66179b4c42c 1-499
 docs/zh/design/atomic_memory_one_pass_design.md
-  s_2ef0feea0a110d::t_30077cead8d604 1-281
+  s_2ef0feea0a110d::t_6190945ced3ecd 1-281
 docs/zh/development/dashboard.md
-  s_2ef0feea0a110d::t_dddd485565990a 82-135
+  s_2ef0feea0a110d::t_7d2f6adb22910b 82-135
 docs/zh/development/observability.md
-  s_2ef0feea0a110d::t_efd8f6aec718e5 18-20,179-183
+  s_2ef0feea0a110d::t_01c85ed0f9dac0 18-20,179-183
 docs/zh/development/processing-failures.md
-  s_2ef0feea0a110d::t_be278d3a94015e 62-63,76,124-137
+  s_2ef0feea0a110d::t_b1d53f0bb396da 62-63,76,124-137
 docs/zh/docs/integrations/capabilities.md
-  s_2ef0feea0a110d::t_8c4e7353e68d0a 45
+  s_2ef0feea0a110d::t_e1fea7bdb298bf 45
 docs/zh/docs/integrations/deepagents.md
-  s_2ef0feea0a110d::t_bd10daf307b8c8 1-135
+  s_2ef0feea0a110d::t_b3181f1a4bef14 1-135
 docs/zh/docs/integrations/index.md
-  s_2ef0feea0a110d::t_3e62ebdb503021 66-94,116
+  s_2ef0feea0a110d::t_0532ff7994994b 66-94,116
 docs/zh/docs/integrations/meta.json
-  s_2ef0feea0a110d::t_89c515406d0a4a 26
+  s_2ef0feea0a110d::t_f704a92633fe92 26
 docs/zh/docs/operate/configuration.md
-  s_2ef0feea0a110d::t_796c0a2b8dbdd4 38
+  s_2ef0feea0a110d::t_e07a11457d8329 38
 docs/zh/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_f59d7dddd6c613 124-126,128-129,147,149,152-153,164,167,170-171,180-245,665-670
+  s_2ef0feea0a110d::t_0a46a0fce8f43d 124-126,128-129,147,149,152-153,164,167,170-171,180-245,665-670
 docs/zh/docs/operate/observability.md
-  s_2ef0feea0a110d::t_2a8833272c9d80 150-156
+  s_2ef0feea0a110d::t_199377d2a455df 150-156
 docs/zh/docs/operate/troubleshoot.md
-  s_2ef0feea0a110d::t_5081f2483a8d57 263
+  s_2ef0feea0a110d::t_cd0031cd54909f 263
 docs/zh/rfcs/1435_explainable_prepared_context_receipts.md
-  s_2ef0feea0a110d::t_24890b87f14a48 307-321,403-404,406-407,442
+  s_2ef0feea0a110d::t_486bed9a9c19ef 307-321,403-404,406-407,442
 docs/zh/rfcs/2570-knowledge-base.md
-  s_2ef0feea0a110d::t_5513fe14ef7c2a 1-423
+  s_2ef0feea0a110d::t_4069f7ad1f76cc 1-423
 gateway/README.md
-  s_2ef0feea0a110d::t_68e0d4c3253bbd 22,60
+  s_2ef0feea0a110d::t_eabd5d350cefde 22,60
 gateway/crates/pc-gateway-core/src/executor.rs
-  s_2ef0feea0a110d::t_a5e71b1b1b9075 648,682-688,706,717-718,749,1181
+  s_2ef0feea0a110d::t_52c6016154b7e0 648,682-688,706,717-718,749,1181
 gateway/crates/pc-gateway-core/tests/executor_semantics.rs
-  s_2ef0feea0a110d::t_fa97ba3d89865c 3220-3307,3310-3311,3358-3359,3400,4505,4541,4543,4609-4658
+  s_2ef0feea0a110d::t_d2f2cbc4e877c7 3220-3307,3310-3311,3358-3359,3400,4505,4541,4543,4609-4658
 integrations/capabilities.toml
-  s_2ef0feea0a110d::t_9429c374adac8f 902-914,1090-1100
+  s_2ef0feea0a110d::t_a3953dd9395e65 902-914,1090-1100
 integrations/cindy/plugins/powercontext-hooks/node/worker.cjs
-  s_2ef0feea0a110d::t_8030e38c5948dc 2194-2197
+  s_2ef0feea0a110d::t_1ce61bc091f189 2194-2197
 integrations/claude-code/plugins/powercontext/claude_code_host.py
-  s_2ef0feea0a110d::t_057d77ed4bc2a8 25
+  s_2ef0feea0a110d::t_e2e4afc48877e5 25
 integrations/claude-code/plugins/powercontext/claude_code_settings.py
-  s_2ef0feea0a110d::t_77e0ffce0af94e 28-29,181-203
+  s_2ef0feea0a110d::t_a34fbd342269df 28-29,181-203
 integrations/claude-code/plugins/powercontext/hooks/session_start.py
-  s_2ef0feea0a110d::t_c9f87c1f2fca54 31,75,78
+  s_2ef0feea0a110d::t_23b726d07c4e04 31,75,78
 integrations/claude-code/plugins/powercontext/hooks/user_prompt_submit.py
-  s_2ef0feea0a110d::t_e9b2f603cad35e 25,32-35,39,52-65
+  s_2ef0feea0a110d::t_663afb59512a67 25,32-35,39,52-65
 integrations/claude-code/plugins/powercontext/powercontext_lifecycle/host_profile.py
-  s_2ef0feea0a110d::t_8b544ba5dfc955 33-34,41
+  s_2ef0feea0a110d::t_b5f99866085fe5 33-34,41
 integrations/claude-code/plugins/powercontext/powercontext_lifecycle/prompt_privacy.py
-  s_2ef0feea0a110d::t_9c4f104d822162 24-59,70-73
+  s_2ef0feea0a110d::t_db08e374c5aa3f 24-59,70-73
 integrations/claude-code/plugins/powercontext/powercontext_lifecycle/scope_binding.py
-  s_2ef0feea0a110d::t_300cdd82139b44 1-292
+  s_2ef0feea0a110d::t_734851cc96d1bb 1-292
 integrations/claude-code/plugins/powercontext/powercontext_lifecycle/user_prompt_submit.py
-  s_2ef0feea0a110d::t_d3519a97b2a027 1-653
+  s_2ef0feea0a110d::t_1c89a418cd8b3c 1-653
 integrations/claude-code/plugins/powercontext/scripts/statusline.py
-  s_2ef0feea0a110d::t_4c712feb18e301 35,37,279,282
+  s_2ef0feea0a110d::t_5594e7cb4f9868 35,37,279,282
 integrations/claude-code/plugins/powercontext/scripts/workspace_scope.py
-  s_2ef0feea0a110d::t_fc89135fe58077 16,23,30,32,42-44,46,49-50
+  s_2ef0feea0a110d::t_0adda817ea4e8a 16,23,30,32,42-44,46,49-50
 integrations/codex/plugins/powercontext/codex_host.py
-  s_2ef0feea0a110d::t_8e88a6b4cb8b80 26
+  s_2ef0feea0a110d::t_2e95f381818571 26
 integrations/codex/plugins/powercontext/hooks/bind_tools.py
-  s_2ef0feea0a110d::t_b788e8ce8ce747 45-46,162,169,185,188
+  s_2ef0feea0a110d::t_425285f2f468bc 45-46,162,169,185,188
 integrations/codex/plugins/powercontext/hooks/recall.py
-  s_2ef0feea0a110d::t_86eb5d62e34f66 27,33-36,52,56-60,62-65,68-71,73,84,101,110-114
+  s_2ef0feea0a110d::t_e6e93cbe9c8cde 27,33-36,52,56-60,62-65,68-71,73,84,101,110-114
 integrations/codex/plugins/powercontext/hooks/session_binding.py
-  s_2ef0feea0a110d::t_420fb38320fb92 31,54,57,80,83
+  s_2ef0feea0a110d::t_e80b77b0d3fd92 31,54,57,80,83
 integrations/codex/plugins/powercontext/hooks/token_savings.py
-  s_2ef0feea0a110d::t_f6c42d5e43d5b4 35,42-48,51,290,293
+  s_2ef0feea0a110d::t_988851036dd9db 35,42-48,51,290,293
 integrations/codex/plugins/powercontext/powercontext_lifecycle/host_profile.py
-  s_2ef0feea0a110d::t_4513a9bd9bfdfc 33-34,41
+  s_2ef0feea0a110d::t_c2b7ce125110aa 33-34,41
 integrations/codex/plugins/powercontext/powercontext_lifecycle/prompt_privacy.py
-  s_2ef0feea0a110d::t_6914c23b7754e4 24-59,70-73
+  s_2ef0feea0a110d::t_fb62c60ff0a6b2 24-59,70-73
 integrations/codex/plugins/powercontext/powercontext_lifecycle/scope_binding.py
-  s_2ef0feea0a110d::t_aeea93bcbc1090 1-292
+  s_2ef0feea0a110d::t_1064d524248ed5 1-292
 integrations/codex/plugins/powercontext/powercontext_lifecycle/user_prompt_submit.py
-  s_2ef0feea0a110d::t_756606886fa8a6 1-653
+  s_2ef0feea0a110d::t_0360e94915240b 1-653
 integrations/codex/plugins/powercontext/scripts/scope_binding.py
-  s_2ef0feea0a110d::t_4f38f366914fec 16,23,30-31,42-44,46,49-50
+  s_2ef0feea0a110d::t_18627a10aebf59 16,23,30-31,42-44,46,49-50
 integrations/codex/plugins/powercontext/settings.py
-  s_2ef0feea0a110d::t_52f8e84aadf554 28-29,222-244
+  s_2ef0feea0a110d::t_1f7c16b1bda6a1 28-29,222-244
 integrations/deepagents/LICENSE
-  s_2ef0feea0a110d::t_bb5fbf8f3bb3a4 1-202
+  s_2ef0feea0a110d::t_bcf81840c06eb5 1-202
 integrations/deepagents/README.md
-  s_2ef0feea0a110d::t_250edea17283f7 1-42
+  s_2ef0feea0a110d::t_bf9b32903b34a1 1-42
 integrations/deepagents/examples/full_flow.py
-  s_2ef0feea0a110d::t_5db2015125c385 1-113
+  s_2ef0feea0a110d::t_eb464c474e9200 1-113
 integrations/deepagents/examples/quickstart.py
-  s_2ef0feea0a110d::t_97c43a78db3e83 1-81
+  s_2ef0feea0a110d::t_1a61a8390b107b 1-81
 integrations/deepagents/pyproject.toml
-  s_2ef0feea0a110d::t_ace2c81f796632 1-33
+  s_2ef0feea0a110d::t_afafd624a1deb4 1-33
 integrations/deepagents/src/powercontext_deepagents/__init__.py
-  s_2ef0feea0a110d::t_0cb83bede4d5e7 1-23
+  s_2ef0feea0a110d::t_7a5bb25d108d3a 1-23
 integrations/deepagents/src/powercontext_deepagents/adapter.py
-  s_2ef0feea0a110d::t_0ef39ad63a9606 1-212
+  s_2ef0feea0a110d::t_94be5f25e7f517 1-212
 integrations/dsh/plugins/dsh-pet/lib/index.js
-  s_2ef0feea0a110d::t_96d698cae08383 2196-2199
+  s_2ef0feea0a110d::t_a4d28216ae69a0 2196-2199
 integrations/dsh/plugins/powercontext/lib/index.js
-  s_2ef0feea0a110d::t_cc9a5661dd43ef 3008-3011
+  s_2ef0feea0a110d::t_e94efbfdfe8bc4 3008-3011
 integrations/dsh/plugins/powercontext/src/prompt-privacy.ts
-  s_2ef0feea0a110d::t_adbe4d0c56c461 24-38
+  s_2ef0feea0a110d::t_96489edef029af 24-38
 integrations/dsh/plugins/powercontext/tests/explicit-write-privacy.spec.ts
-  s_2ef0feea0a110d::t_99af786d3a9687 58
+  s_2ef0feea0a110d::t_0bff5e9fc14936 58
 integrations/dsh/plugins/powercontext/tests/prompt-privacy.spec.ts
-  s_2ef0feea0a110d::t_5fd09abbb5acd4 44
+  s_2ef0feea0a110d::t_d127d84319407b 44
 integrations/kimi-code/plugins/powercontext/shared/prompt-privacy.mjs
-  s_2ef0feea0a110d::t_35da5746e2d0f5 19-33
+  s_2ef0feea0a110d::t_5115fa224daa0d 19-33
 integrations/kimi-code/plugins/powercontext/tests/plugin.test.mjs
-  s_2ef0feea0a110d::t_0f91e0f080132c 57-58
+  s_2ef0feea0a110d::t_1fbfdb86f90931 57-58
 integrations/lifecycle/prompt-privacy.ts
-  s_2ef0feea0a110d::t_4f2b8b4b03b1f3 21-35
+  s_2ef0feea0a110d::t_0df15ece8ea6c8 21-35
 integrations/openclaw/plugins/memory-powercontext/src/prompt-privacy.test.ts
-  s_2ef0feea0a110d::t_6db8b37e34d710 36
+  s_2ef0feea0a110d::t_a4ceb9cc99e29e 36
 integrations/openclaw/plugins/memory-powercontext/src/prompt-privacy.ts
-  s_2ef0feea0a110d::t_d8232940675f65 24-38
+  s_2ef0feea0a110d::t_916a80a95479f2 24-38
 integrations/opencode/plugins/powercontext/lib/index.js
-  s_2ef0feea0a110d::t_991f9b452262fe 2264-2267
+  s_2ef0feea0a110d::t_e8bc2d558d8b19 2264-2267
 integrations/opencode/plugins/powercontext/lib/tui.js
-  s_2ef0feea0a110d::t_9bdbf5b8c5a368 2207-2210
+  s_2ef0feea0a110d::t_c1bd78f9268069 2207-2210
 integrations/opencode/plugins/powercontext/src/prompt-privacy.ts
-  s_2ef0feea0a110d::t_c315cf4762a1b3 24-38
+  s_2ef0feea0a110d::t_240d4e6c2cde50 24-38
 integrations/opencode/plugins/powercontext/tests/prompt-privacy.spec.ts
-  s_2ef0feea0a110d::t_a50ebb5f24ee61 32
+  s_2ef0feea0a110d::t_aca209db3f4bf6 32
 integrations/pi/plugins/powercontext/src/prompt-privacy.ts
-  s_2ef0feea0a110d::t_8ac5c8d859b7cf 24-38
+  s_2ef0feea0a110d::t_ed174aa7e62f2e 24-38
 integrations/pi/plugins/powercontext/tests/prompt-privacy.spec.ts
-  s_2ef0feea0a110d::t_03b10f0c5184d6 32
+  s_2ef0feea0a110d::t_634ce8e8f6b591 32
 integrations/workbuddy/plugins/powercontext/hooks/prompt_privacy.py
-  s_2ef0feea0a110d::t_841c2c29fb846c 24-59,70-73
+  s_2ef0feea0a110d::t_a860d39022b942 24-59,70-73
 integrations/workbuddy/plugins/powercontext/hooks/workbuddy_powercontext_hook.py
-  s_2ef0feea0a110d::t_110d596e570199 16-17
+  s_2ef0feea0a110d::t_da210a404c01fb 16-17
 integrations/zcode/plugins/powercontext/shared/prompt-privacy.mjs
-  s_2ef0feea0a110d::t_0e58e45fb67648 19-33
+  s_2ef0feea0a110d::t_4b81b4963c3c88 19-33
 integrations/zcode/plugins/powercontext/tests/plugin.test.mjs
-  s_2ef0feea0a110d::t_c1a2f9ef3f4675 61-62
+  s_2ef0feea0a110d::t_fdd6a3c2525430 61-62
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_0dcc388ae645fa 6-7
+  s_2ef0feea0a110d::t_52a4067a1eeb97 6-7
 scripts/integration_manifest.py
-  s_2ef0feea0a110d::t_3acc55e6147412 109,679-693,978-988
+  s_2ef0feea0a110d::t_b3803efbf911b2 109,679-693,978-988
 scripts/run_upgrade_release_gate.py
-  s_2ef0feea0a110d::t_10cb94dda6b092 95-98
+  s_2ef0feea0a110d::t_74f92efb58d34c 95-98
 scripts/schema_release.py
-  s_2ef0feea0a110d::t_6b8448d32a9192 1-409
+  s_2ef0feea0a110d::t_ad044f1d5a9569 1-409
 scripts/upgrade_release_gate.py
-  s_2ef0feea0a110d::t_474928eaee76e2 516-518
+  s_2ef0feea0a110d::t_18bef5222e1a14 516-518
 src/powercontext/builtin/artifacts/atomic_memory/extraction.py
-  s_2ef0feea0a110d::t_29e74addf3a83c 37,172-173
+  s_2ef0feea0a110d::t_b49f35e2c8c38d 37,172-173
 src/powercontext/builtin/artifacts/atomic_memory/one_pass.py
-  s_2ef0feea0a110d::t_76af519a3c7af5 1-415
+  s_2ef0feea0a110d::t_23d1076a7bee68 1-415
 src/powercontext/builtin/artifacts/atomic_memory/reconciliation.py
-  s_2ef0feea0a110d::t_b336d7186d9795 216-225
+  s_2ef0feea0a110d::t_21e2cd2e79ebdd 216-225
 src/powercontext/builtin/dream/service.py
-  s_2ef0feea0a110d::t_f93c1f39c66d2f 22,89-93,335-343,350,353,359-360
+  s_2ef0feea0a110d::t_6a5d6e9eba29d9 22,89-93,335-343,350,353,359-360
 src/powercontext/builtin/inference/models.py
-  s_2ef0feea0a110d::t_1ad8f1f0eea73d 19,107-136
+  s_2ef0feea0a110d::t_72515b259a50d5 19,107-136
 src/powercontext/builtin/inference/pydantic_ai.py
-  s_2ef0feea0a110d::t_7b86dba82485ab 21-24,26,46-47,64,118,177-238,247-249,251-254,256,318-325,336-339,398-405,407,465,508-509,516-642,831-847,974-996
+  s_2ef0feea0a110d::t_06a1ec7afa3014 21-24,26,46-47,64,118,177-238,247-249,251-254,256,318-325,336-339,398-405,407,465,508-509,516-642,831-847,974-996
 src/powercontext/builtin/persistence/context_prepare_diagnostics.py
-  s_2ef0feea0a110d::t_0b5e718f64908e 1-139
+  s_2ef0feea0a110d::t_bc77641dbbd78b 1-139
 src/powercontext/builtin/persistence/migrations/revision_names.py
-  s_2ef0feea0a110d::t_705666df338d09 39,42-43,48-50,56
+  s_2ef0feea0a110d::t_98770843aca334 39,42-43,48-50,56
 src/powercontext/builtin/persistence/migrations/server_resources/manifest.json
-  s_2ef0feea0a110d::t_dc96b31a0e49b2 59-62,107-109,175,416-420,444
+  s_2ef0feea0a110d::t_58b54978d392ba 59-62,107-109,175,416-420,444
 src/powercontext/builtin/persistence/migrations/server_sources/1.4.0/manifest.json
-  s_2ef0feea0a110d::t_7ba4f0caab2d8f 58-61,106-108,174,420-424,448
+  s_2ef0feea0a110d::t_5b2cfc1d1e9594 58-61,106-108,174,420-424,448
 src/powercontext/builtin/persistence/tables.py
-  s_2ef0feea0a110d::t_98ceff68a51227 1395-1425,1536
+  s_2ef0feea0a110d::t_f2711d41ad9086 1395-1425,1536
 src/powercontext/builtin/processing_status.py
-  s_2ef0feea0a110d::t_9d46aada0eb0db 28,88,137,172-176,266,344-356,364-370,377
+  s_2ef0feea0a110d::t_cedda39c4a4e47 28,88,137,172-176,266,344-356,364-370,377
 src/powercontext/builtin/runtime/application.py
-  s_2ef0feea0a110d::t_7da84ff9f86bae 218-224,258,274,1156,1170-1179,1181-1183,1189-1196,1198-1208,1277-1283,1345-1346,1366-1383,1387-1392,1402,1418-1420,1422,1442-1443,1535-1584,1698,1700-1729,1733-1734,1783-1785,1795-1812,1825-1834,2242-2243,2274-2281,2309-2311,2345-2346,2367-2374,2384-2391,2407-2408,2435-2442,2457-2470
+  s_2ef0feea0a110d::t_5c7e43bd00d5b7 218-224,258,274,1156,1170-1179,1181-1183,1189-1196,1198-1208,1277-1283,1345-1346,1366-1383,1387-1392,1402,1418-1420,1422,1442-1443,1535-1584,1698,1700-1729,1733-1734,1783-1785,1795-1812,1825-1834,2242-2243,2274-2281,2309-2311,2345-2346,2367-2374,2384-2391,2407-2408,2435-2442,2457-2470
 src/powercontext/builtin/runtime/artifact_processing.py
-  s_2ef0feea0a110d::t_aed24d4aecf9b0 68,1834-1841
+  s_2ef0feea0a110d::t_310954d556e11e 68,1834-1841
 src/powercontext/builtin/runtime/atomic_memory.py
-  s_2ef0feea0a110d::t_c0916b791de56f 109,1144,1160,1162-1165,1181-1184,1193-1196,1208-1209,1217,1223-1224,1229-1239,1352,1362-1364
+  s_2ef0feea0a110d::t_be280c7fbd3ab3 109,1144,1160,1162-1165,1181-1184,1193-1196,1208-1209,1217,1223-1224,1229-1239,1352,1362-1364
 src/powercontext/builtin/runtime/atomic_memory_processing.py
-  s_2ef0feea0a110d::t_6d0ccb1caedf73 24,26,38,43-52,78,131,136,158,510-515,638-641,648-802,866-873,875,880-884,888,892-914,1299-1333,1407-1434
+  s_2ef0feea0a110d::t_924ba7cc4b09b8 24,26,38,43-52,78,131,136,158,510-515,638-641,648-802,866-873,875,880-884,888,892-914,1299-1333,1407-1434
 src/powercontext/builtin/runtime/composition.py
-  s_2ef0feea0a110d::t_6adcdcc69ed61e 1635,1815-1822
+  s_2ef0feea0a110d::t_5fc8147affc299 1635,1815-1822
 src/powercontext/builtin/runtime/config.py
-  s_2ef0feea0a110d::t_f3dd4bf731b9e8 267
+  s_2ef0feea0a110d::t_3e86c75e9f5d0e 267
 src/powercontext/builtin/runtime/diagnostic_text.py
-  s_2ef0feea0a110d::t_ff89106c1e891f 1-54
+  s_2ef0feea0a110d::t_d1242a838331a9 1-54
 src/powercontext/builtin/runtime/prepare_diagnostics.py
-  s_2ef0feea0a110d::t_352a3f02e47cb9 1-160
+  s_2ef0feea0a110d::t_4c6b4d78fd95c6 1-160
 src/powercontext/builtin/runtime/prepared_code.py
-  s_2ef0feea0a110d::t_c523b82e0db536 162-163,187,194
+  s_2ef0feea0a110d::t_1cd77de254bd4e 162-163,187,194
 src/powercontext/builtin/runtime/prepared_context.py
-  s_2ef0feea0a110d::t_afe762dc4539f4 291-293,300,354,366,482,545,547,599,604
+  s_2ef0feea0a110d::t_83aaca1214ca3b 291-293,300,354,366,482,545,547,599,604
 src/powercontext/builtin/runtime/receipt_builder.py
-  s_2ef0feea0a110d::t_5df40dddab5e99 15,23,145-152,162-189,192-202,215-229,245-247,249-257
+  s_2ef0feea0a110d::t_e91d74960fb49f 15,23,145-152,162-189,192-202,215-229,245-247,249-257
 src/powercontext/builtin/runtime/scope_reads.py
-  s_2ef0feea0a110d::t_fc43b445e04c7c 73-129,390-432
+  s_2ef0feea0a110d::t_6a000b597fd12b 73-129,390-432
 src/powercontext/server/app.py
-  s_2ef0feea0a110d::t_d4e3a59aac8e9c 1119,4619-4623
+  s_2ef0feea0a110d::t_788b5a221cc387 1119,4619-4623
 src/powercontext/server/context_diagnostics.py
-  s_2ef0feea0a110d::t_9e5150facdb123 1-42
+  s_2ef0feea0a110d::t_8a6362b08b6141 1-42
 src/powercontext/server/dashboard/api.py
-  s_2ef0feea0a110d::t_104020c2624acc 175-193
+  s_2ef0feea0a110d::t_1d9506c409d6b4 175-193
 src/powercontext/server/dashboard/content.py
-  s_2ef0feea0a110d::t_c44d7bf5592a3f 281-284
+  s_2ef0feea0a110d::t_5f1345c7c5c772 281-284
 src/powercontext/server/dashboard/context_diagnostics.py
-  s_2ef0feea0a110d::t_d05bc0e471f541 1-350
+  s_2ef0feea0a110d::t_3e3d15c34e9728 1-350
 src/powercontext/server/dashboard/labels.en.json
-  s_2ef0feea0a110d::t_dcbb7dbbedb4b2 692-883
+  s_2ef0feea0a110d::t_974cc7aed6bcaf 692-883
 src/powercontext/server/dashboard/labels.json
-  s_2ef0feea0a110d::t_338c65b6ec1fc4 692-883
+  s_2ef0feea0a110d::t_8e1d9047852666 692-883
 src/powercontext/server/dashboard/processing.py
-  s_2ef0feea0a110d::t_1c04f79092d82f 123-132,145,155-156
+  s_2ef0feea0a110d::t_9ae663d32ec04b 123-132,145,155-156
 src/powercontext/server/dashboard/routes.py
-  s_2ef0feea0a110d::t_39d377b461c8df 51-57,72-73,207-211,361-362,850-856
+  s_2ef0feea0a110d::t_ca80cfbd7d5863 51-57,72-73,207-211,361-362,850-856
 src/powercontext/server/dashboard/templates/components/automatic-status.html
-  s_2ef0feea0a110d::t_f3ca87b6131259 1-129
+  s_2ef0feea0a110d::t_f32f8b2cace5de 1-129
 src/powercontext/server/dashboard/templates/components/context-diagnostic-history.html
-  s_2ef0feea0a110d::t_7885a02b27f0f8 1-36
+  s_2ef0feea0a110d::t_843c1c2c4e576b 1-36
 src/powercontext/server/dashboard/templates/components/context-stage-texts.html
-  s_2ef0feea0a110d::t_4cead8dba80ce5 1-36
+  s_2ef0feea0a110d::t_359b230fdf5e4d 1-36
 src/powercontext/server/dashboard/templates/components/navigation.html
-  s_2ef0feea0a110d::t_78a2b7ee7ca934 39
+  s_2ef0feea0a110d::t_d179739869c503 39
 src/powercontext/server/dashboard/templates/components/processing-sources-table.html
-  s_2ef0feea0a110d::t_9249646f2f3215 17,19
+  s_2ef0feea0a110d::t_3ecfe41b4b0869 17,19
 src/powercontext/server/dashboard/templates/context-diagnostic-detail.html
-  s_2ef0feea0a110d::t_c265ed41a1df92 1-121
+  s_2ef0feea0a110d::t_f8d7b726421437 1-121
 src/powercontext/server/dashboard/templates/context-diagnostics.html
-  s_2ef0feea0a110d::t_ed0bd0f3d4dcdc 1-18
+  s_2ef0feea0a110d::t_30c2da08d26138 1-18
 src/powercontext/server/dashboard/templates/macros.html
-  s_2ef0feea0a110d::t_ff05a629c026e5 19
+  s_2ef0feea0a110d::t_97188b7dcd47b5 19
 src/powercontext/server/dashboard/templates/processing.html
-  s_2ef0feea0a110d::t_7a27f69376cc76 92
+  s_2ef0feea0a110d::t_a3625dcc16e97a 92
 src/powercontext_integration_lifecycle/host_profile.py
-  s_2ef0feea0a110d::t_7da4aec0434337 30-31,38
+  s_2ef0feea0a110d::t_a232c94bbcefe1 30-31,38
 src/powercontext_integration_lifecycle/prompt_privacy.py
-  s_2ef0feea0a110d::t_1189e6ec3f6f6f 21-56,67-70
+  s_2ef0feea0a110d::t_0593d49556aa13 21-56,67-70
 src/powercontext_integration_lifecycle/scope_binding.py
-  s_2ef0feea0a110d::t_a31e2d4a101404 1-289
+  s_2ef0feea0a110d::t_ef583454e7fabe 1-289
 src/powercontext_integration_lifecycle/user_prompt_submit.py
-  s_2ef0feea0a110d::t_eac2a70d01b2f1 1-650
+  s_2ef0feea0a110d::t_57451fc3f3d3db 1-650
 tests/builtin/artifacts/prompt/test_prompt_service.py
-  s_2ef0feea0a110d::t_6eda88aa8f6649 32,134-135,183
+  s_2ef0feea0a110d::t_a9aab9510a7088 32,134-135,183
 tests/builtin/inference/test_pydantic_ai.py
-  s_2ef0feea0a110d::t_ef9f8a029bd3a2 839-840,866,878-884,1060-1127,1134,1143,1159-1302,1409-1412,1414,1494-1542
+  s_2ef0feea0a110d::t_57e3c26cbbb253 839-840,866,878-884,1060-1127,1134,1143,1159-1302,1409-1412,1414,1494-1542
 tests/builtin/persistence/test_atomic_description_vector_layout.py
-  s_2ef0feea0a110d::t_abbf54b718f1c6 46,159,169,179
+  s_2ef0feea0a110d::t_6ed5d9b16bd660 46,159,169,179
 tests/builtin/persistence/test_atomic_evidence_upgrade_history.py
-  s_2ef0feea0a110d::t_ad30a846d11c42 172,204,258
+  s_2ef0feea0a110d::t_e019f49f99dbb0 172,204,258
 tests/builtin/persistence/test_diagnostic_query_migration.py
-  s_2ef0feea0a110d::t_acbcecfd54cc36 1-60
+  s_2ef0feea0a110d::t_06a1b773c990da 1-60
 tests/builtin/persistence/test_full_server_migrations.py
-  s_2ef0feea0a110d::t_9a4002c7e0c6bb 76,90
+  s_2ef0feea0a110d::t_f7bdeaffebc152 76,90
 tests/builtin/persistence/test_mysql_initialization_preflight.py
-  s_2ef0feea0a110d::t_228065d274fbc1 256-265
+  s_2ef0feea0a110d::t_14693c7395722e 256-265
 tests/builtin/persistence/test_mysql_migration_runner.py
-  s_2ef0feea0a110d::t_0083db53ae769b 479,772,903,913,980,1048,1212,1234,1314
+  s_2ef0feea0a110d::t_21323c8a54c14b 479,772,903,913,980,1048,1212,1234,1314
 tests/builtin/persistence/test_plugin_storage_migration.py
-  s_2ef0feea0a110d::t_94d34e094e3dd4 162,164,190
+  s_2ef0feea0a110d::t_69360d463e0d0b 162,164,190
 tests/builtin/persistence/test_portable_storage_migration.py
-  s_2ef0feea0a110d::t_a1d267dd7a182c 73,136,138,206,219,222
+  s_2ef0feea0a110d::t_81c5dbb02ac26f 73,136,138,206,219,222
 tests/builtin/persistence/test_release140_server_migrations.py
-  s_2ef0feea0a110d::t_aeca4120f17eef 162,376
+  s_2ef0feea0a110d::t_5b369e15d1e481 162,376
 tests/builtin/runtime/test_context_diagnostic_text.py
-  s_2ef0feea0a110d::t_226346ccc8b218 1-162
+  s_2ef0feea0a110d::t_e3c26cded1a363 1-162
 tests/builtin/runtime/test_prepared_context.py
-  s_2ef0feea0a110d::t_897608ec3a7ccc 1554-1577
+  s_2ef0feea0a110d::t_39fb5baa95a7b8 1554-1577
 tests/builtin/test_processing_status.py
-  s_2ef0feea0a110d::t_f627a8dedc4de5 165-180
+  s_2ef0feea0a110d::t_02b5a42ac3d58d 165-180
 tests/claude_code_plugin/conftest.py
-  s_2ef0feea0a110d::t_e0985d80e54ce1 39,43,87-91,121-125
+  s_2ef0feea0a110d::t_296424f51bd2c4 39,43,87-91,121-125
 tests/claude_code_plugin/test_bootstrap.py
-  s_2ef0feea0a110d::t_268f44381736c3 89,153,157-158,569
+  s_2ef0feea0a110d::t_4d2f7d92a8c498 89,153,157-158,569
 tests/claude_code_plugin/test_contract.py
-  s_2ef0feea0a110d::t_7785faecd22b4d 156,162,166-167,169-170,176-177
+  s_2ef0feea0a110d::t_bbad25a0ef654b 156,162,166-167,169-170,176-177
 tests/claude_code_plugin/test_hook.py
-  s_2ef0feea0a110d::t_49d4c5314e819a 190,198,200,202,204,206,225,235,237,240,242,246,248,271,278,283,290,299,305,314,321-322,324,326,344,350,352,355,357,360,362,385,389,394,396,400,402,420,424,429,431,435,437,456,460,465,467,470,497,501,503,505-506,821,826,831,836,838,857,861,866,871,873,898,907,914-920,925,929-930,956,962,964,969-970,973,992,998,1001,1008-1009,1012,1032,1037-1038,1040,1043,1071,1074-1076,1078,1081,1112,1117,1122-1123,1126,1137,1168,1171-1172,1179,1194-1195,1198-1199,1211,1237-1238,1241-1242,1250,1271-1275,1278-1279
+  s_2ef0feea0a110d::t_4fbe0bb8e9f326 190,198,200,202,204,206,225,235,237,240,242,246,248,271,278,283,290,299,305,314,321-322,324,326,344,350,352,355,357,360,362,385,389,394,396,400,402,420,424,429,431,435,437,456,460,465,467,470,497,501,503,505-506,821,826,831,836,838,857,861,866,871,873,898,907,914-920,925,929-930,956,962,964,969-970,973,992,998,1001,1008-1009,1012,1032,1037-1038,1040,1043,1071,1074-1076,1078,1081,1112,1117,1122-1123,1126,1137,1168,1171-1172,1179,1194-1195,1198-1199,1211,1237-1238,1241-1242,1250,1271-1275,1278-1279
 tests/claude_code_plugin/test_statusline.py
-  s_2ef0feea0a110d::t_bfa7848d2e9877 474-479,483-484,524-525
+  s_2ef0feea0a110d::t_073145eecc6cbe 474-479,483-484,524-525
 tests/codex_plugin/conftest.py
-  s_2ef0feea0a110d::t_a2ccc6efaec06a 42-46,52-56
+  s_2ef0feea0a110d::t_561f33df9199c0 42-46,52-56
 tests/codex_plugin/test_bootstrap.py
-  s_2ef0feea0a110d::t_8771510347fc03 93,121,183,187-188,589
+  s_2ef0feea0a110d::t_a50bac31a525a9 93,121,183,187-188,589
 tests/codex_plugin/test_contract.py
-  s_2ef0feea0a110d::t_c9f0a3982beada 35,41,45-46,48-49,52,74,94,98
+  s_2ef0feea0a110d::t_dde4fb6ba9e41e 35,41,45-46,48-49,52,74,94,98
 tests/codex_plugin/test_recall.py
-  s_2ef0feea0a110d::t_b1d25e5636fdce 177,185,187,189,191,193,215,225,227,230,232,236,238,265,272,277,284,293,299,308,315-316,318,320,341,347,349,352,354,357,359,382,386,388,391,393,395,424-461,464,467-468,470,472,507,511,513,515-516,850,854,856,862-863,866,882,890,895,897,899,938,944,949,951,953,973,980,984-985,1007,1012,1018,1020,1023,1025,1047,1051,1058-1059,1062,1080,1085,1089-1090,1093,1103,1107,1112-1114,1119,1123,1125,1131-1132,1135,1149,1155,1158,1165-1166,1169,1189,1194-1195,1197,1200,1235,1238-1240,1242,1245,1281,1290,1297-1303,1305-1307,1311,1314-1316,1320,1343,1353,1360,1362-1363,1366,1378,1388,1391-1392,1395,1404,1434,1437-1438,1445,1461-1462,1465-1466,1478,1505-1506,1509-1510,1521,1545,1548-1549,1558,1561,1563-1564,1567-1568,1601,1626-1627,1630,1641-1673
+  s_2ef0feea0a110d::t_9d0d9676911235 177,185,187,189,191,193,215,225,227,230,232,236,238,265,272,277,284,293,299,308,315-316,318,320,341,347,349,352,354,357,359,382,386,388,391,393,395,424-461,464,467-468,470,472,507,511,513,515-516,850,854,856,862-863,866,882,890,895,897,899,938,944,949,951,953,973,980,984-985,1007,1012,1018,1020,1023,1025,1047,1051,1058-1059,1062,1080,1085,1089-1090,1093,1103,1107,1112-1114,1119,1123,1125,1131-1132,1135,1149,1155,1158,1165-1166,1169,1189,1194-1195,1197,1200,1235,1238-1240,1242,1245,1281,1290,1297-1303,1305-1307,1311,1314-1316,1320,1343,1353,1360,1362-1363,1366,1378,1388,1391-1392,1395,1404,1434,1437-1438,1445,1461-1462,1465-1466,1478,1505-1506,1509-1510,1521,1545,1548-1549,1558,1561,1563-1564,1567-1568,1601,1626-1627,1630,1641-1673
 tests/codex_plugin/test_scope_binding.py
-  s_2ef0feea0a110d::t_7ad0d4eab1f9f4 59,217,293,360,400,406,452,464,575,613-615,619-621,625,631,635-636,638-641,652,656,659-660,662-665,670,676,680-686,688-689,700,713,725,729
+  s_2ef0feea0a110d::t_78d2a19c3ddc75 59,217,293,360,400,406,452,464,575,613-615,619-621,625,631,635-636,638-641,652,656,659-660,662-665,670,676,680-686,688-689,700,713,725,729
 tests/codex_plugin/test_token_savings.py
-  s_2ef0feea0a110d::t_d45874c3146e8a 676,698,700-702,778
+  s_2ef0feea0a110d::t_6af873afd88335 676,698,700-702,778
 tests/deepagents_adapter/test_adapter.py
-  s_2ef0feea0a110d::t_55e529f2aae322 1-705
+  s_2ef0feea0a110d::t_69cd284d4c0a12 1-705
 tests/e2e/test_atomic_memory_description_upgrade.py
-  s_2ef0feea0a110d::t_9834bfaa818c4a 88,90
+  s_2ef0feea0a110d::t_8f71d852e0a8b8 88,90
 tests/e2e/test_atomic_memory_one_pass.py
-  s_2ef0feea0a110d::t_bb71540f8a65b6 1-502
+  s_2ef0feea0a110d::t_9df37f26b06550 1-502
 tests/e2e/test_dashboard_business_diagnostics.py
-  s_2ef0feea0a110d::t_27b3265bbd1520 1-148
+  s_2ef0feea0a110d::t_4dff367be38874 1-148
 tests/e2e/test_source_citation_locators.py
-  s_2ef0feea0a110d::t_896c9936de7894 80,89
+  s_2ef0feea0a110d::t_4a23515c50b103 80,89
 tests/e2e/test_statistics_flow.py
-  s_2ef0feea0a110d::t_556a35e9ac7ae5 77-78
+  s_2ef0feea0a110d::t_dbe508e005341e 77-78
 tests/e2e/test_worker_logging.py
-  s_2ef0feea0a110d::t_06a30203062c1c 34,44,692-723
+  s_2ef0feea0a110d::t_bdf9106ea98dcc 34,44,692-723
 tests/e2e/test_worker_model_usage.py
-  s_2ef0feea0a110d::t_7a897ac8be346a 37,77,95,98-100,230-290
+  s_2ef0feea0a110d::t_6e9ba1b6f1cfb4 37,77,95,98-100,230-290
 tests/fixtures/automatic_prompt_privacy.json
-  s_2ef0feea0a110d::t_27177444032f17 24-63,159-333
+  s_2ef0feea0a110d::t_72a4ab5ff52be3 24-63,159-333
 tests/fixtures/recorded_host_payloads/claude-code.json
-  s_2ef0feea0a110d::t_2b9ea1b1327a4a 2-3,42-50
+  s_2ef0feea0a110d::t_24d35b17e72f93 2-3,42-50
 tests/fixtures/recorded_host_payloads/codex.json
-  s_2ef0feea0a110d::t_af5d05f87208bb 2-3,31-40
+  s_2ef0feea0a110d::t_648176d3dbfb80 2-3,31-40
 tests/knowledge_base/test_request_status.py
-  s_2ef0feea0a110d::t_3c064655dc8d4e 1-50
+  s_2ef0feea0a110d::t_aa9304ff4206e6 1-50
 tests/native/test_oceanbase_engine_recovery.py
-  s_2ef0feea0a110d::t_9b05484e7e34d6 178
+  s_2ef0feea0a110d::t_45bdd8e3a0a3ad 178
 tests/native/test_personal_service_lifecycle.py
-  s_2ef0feea0a110d::t_53c94f8c6ba7a5 405
+  s_2ef0feea0a110d::t_a6b39ba0593eb2 405
 tests/test_automatic_prompt_privacy.py
-  s_2ef0feea0a110d::t_bae943b348803e 139-141
+  s_2ef0feea0a110d::t_4f1d72fb2da209 139-141
 tests/test_ci_pipeline.py
-  s_2ef0feea0a110d::t_e3f3a31ef41086 316
+  s_2ef0feea0a110d::t_a6c1848bfadbb1 316
 tests/test_dashboard_context_capture.py
-  s_2ef0feea0a110d::t_017402d7de4ab4 1-588
+  s_2ef0feea0a110d::t_7ad74e6cc1ac98 1-588
 tests/test_dashboard_context_diagnostics.py
-  s_2ef0feea0a110d::t_22d37900902597 1-330
+  s_2ef0feea0a110d::t_e76562c63dcfc1 1-330
 tests/test_dashboard_processing_status.py
-  s_2ef0feea0a110d::t_16f755e6c1b91c 1-212
+  s_2ef0feea0a110d::t_06d5293a3ca0ec 1-212
 tests/test_integration_lifecycle.py
-  s_2ef0feea0a110d::t_7146121808a9de 36-37,86-97
+  s_2ef0feea0a110d::t_4d16aac28c3203 36-37,86-97
 tests/test_integration_manifest.py
-  s_2ef0feea0a110d::t_c2bdd7dd1d9e40 303-308,319-324
+  s_2ef0feea0a110d::t_8e4f78aae28a6d 303-308,319-324
 tests/test_managed_atomic_maintenance.py
-  s_2ef0feea0a110d::t_2c3e42df7d1a5d 79,106
+  s_2ef0feea0a110d::t_8a708f4ae75080 79,106
 tests/test_managed_processing_maintenance.py
-  s_2ef0feea0a110d::t_01af1be027963a 78
+  s_2ef0feea0a110d::t_dfc1be21547f80 78
 tests/test_migration_revision_names.py
-  s_2ef0feea0a110d::t_52888ea6f150a8 73,76,91,109
+  s_2ef0feea0a110d::t_e6a785a31d214c 73,76,91,109
 tests/test_registered_source_maintenance_cli.py
-  s_2ef0feea0a110d::t_57fae625e6e840 69
+  s_2ef0feea0a110d::t_2029d9b8e5a936 69
 tests/test_schema_draft.py
-  s_2ef0feea0a110d::t_a15cfeb39e1123 1-36
+  s_2ef0feea0a110d::t_0c5dc5c011a2b3 1-36
 tests/test_schema_release.py
-  s_2ef0feea0a110d::t_142d11ed93ab33 1-543
+  s_2ef0feea0a110d::t_91f1035611c0cb 1-543
 tests/test_session_start_shells.py
-  s_2ef0feea0a110d::t_a9ee909eb30ea4 17-18,43,71
+  s_2ef0feea0a110d::t_0f2fa89a28318b 17-18,43,71
 tests/test_user_prompt_submit_shells.py
-  s_2ef0feea0a110d::t_51c3ca53caea60 1-66
+  s_2ef0feea0a110d::t_b329a4a5e3aeae 1-66
 ---
 {
   "schema_version": "authorship/3.0.0",
