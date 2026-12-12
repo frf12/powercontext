@@ -1,5 +1,5 @@
 tests/e2e/test_provider_observability.py
-  s_2ef0feea0a110d::t_9f91a8284f93b5 40-41,174-175,182-185
+  s_2ef0feea0a110d::t_d19efba78ebc00 40-41,174-175,182-185
 ---
 {
   "schema_version": "authorship/3.0.0",
