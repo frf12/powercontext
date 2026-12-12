@@ -1,7 +1,7 @@
 tests/builtin/runtime/test_experience_input_encoding.py
-  s_2ef0feea0a110d::t_3b04464fee0210 220-221
+  s_2ef0feea0a110d::t_7260ca84408462 220-221
 tests/builtin/runtime/test_model_usage_recorder.py
-  s_2ef0feea0a110d::t_5fd55deeaa9439 314-315,317-320
+  s_2ef0feea0a110d::t_58d4ee382a891d 314-315,317-320
 ---
 {
   "schema_version": "authorship/3.0.0",
