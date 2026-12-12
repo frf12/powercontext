@@ -1,23 +1,23 @@
 tests/e2e/provider_worker_fixture.py
-  s_2ef0feea0a110d::t_21af2c0e789068 1-34
+  s_2ef0feea0a110d::t_e6c98fa7fabcbd 1-34
 tests/e2e/server_startup.py
-  s_2ef0feea0a110d::t_a3e9b8a3266cf6 22-23,26,32
+  s_2ef0feea0a110d::t_7be23bdc0dc165 22-23,26,32
 tests/e2e/test_context_protection_transports.py
-  s_2ef0feea0a110d::t_c637ad00c7d69c 58,236
+  s_2ef0feea0a110d::t_1fefc4e63ad5eb 58,236
 tests/e2e/test_provider_observability.py
-  s_2ef0feea0a110d::t_f2f1d1cc78f31e 38,205,207,213-233,245-246,249-253
+  s_2ef0feea0a110d::t_8d3ee240fc439b 38,205,207,213-233,245-246,249-253
 tests/e2e/test_rfc2086_worker_acceptance.py
-  s_2ef0feea0a110d::t_4565b671a59b2a 49,116,157,205,226
+  s_2ef0feea0a110d::t_63ccf0dc534694 49,116,157,205,226
 tests/e2e/test_server_metrics_process.py
-  s_2ef0feea0a110d::t_58b85a57b2841c 30-31,76
+  s_2ef0feea0a110d::t_f37ddc96e12745 30-31,76
 tests/e2e/test_topic_memory_generic_api.py
-  s_2ef0feea0a110d::t_5d260e4de18aa8 501-502,507-520,542,544-552,555-558,561-563,577-579
+  s_2ef0feea0a110d::t_84a004bc87d252 501-502,507-520,542,544-552,555-558,561-563,577-579
 tests/e2e/test_topic_memory_head_conflict.py
-  s_2ef0feea0a110d::t_37f25fe0ed0217 25,43-48,119-125
+  s_2ef0feea0a110d::t_b195e471435573 25,43-48,119-125
 tests/e2e/test_workbuddy_service_chain.py
-  s_2ef0feea0a110d::t_d070359af7e320 41,80
+  s_2ef0feea0a110d::t_1265478c265dd9 41,80
 tests/e2e/worker_timeout_diagnostics.py
-  s_2ef0feea0a110d::t_ba29190030b4a4 18-19,23,30-52
+  s_2ef0feea0a110d::t_335bead6a7bf75 18-19,23,30-52
 ---
 {
   "schema_version": "authorship/3.0.0",
