@@ -1,7 +1,7 @@
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_058c330b76c393 363,374,419,428,432,436,444,448,452,459,463,648
+  s_2ef0feea0a110d::t_b700d007d2a0f0 363,374,419,428,432,436,444,448,452,459,463,648
 tests/test_oceanbase_ci.py
-  s_2ef0feea0a110d::t_4c0b17701391a1 188,199-200,204-205,209,228,230
+  s_2ef0feea0a110d::t_0e6c39e0d6f782 188,199-200,204-205,209,228,230
 ---
 {
   "schema_version": "authorship/3.0.0",
