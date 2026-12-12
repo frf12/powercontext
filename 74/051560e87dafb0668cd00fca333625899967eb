@@ -1,5 +1,5 @@
 tests/e2e/test_worker_logging.py
-  s_2ef0feea0a110d::t_759f9a02b51b73 235,241-242,296,300,316-317,319
+  s_2ef0feea0a110d::t_6cc056714fb843 235,241-242,296,300,316-317,319
 ---
 {
   "schema_version": "authorship/3.0.0",
