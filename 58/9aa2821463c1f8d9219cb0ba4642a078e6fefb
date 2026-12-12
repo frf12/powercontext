@@ -1,77 +1,77 @@
 .github/actions/setup-bundle-builder/action.yml
-  s_2ef0feea0a110d::t_9ec686fdf1c801 27-30,66
+  s_2ef0feea0a110d::t_56384cd168c235 27-30,66
 .github/actions/setup-python-env/README.md
-  s_2ef0feea0a110d::t_49b601332d4e7c 1-31
+  s_2ef0feea0a110d::t_a8e7be5b83f23a 1-31
 .github/actions/setup-python-env/action.yml
-  s_2ef0feea0a110d::t_f4c5f8b8d2d8fe 13-16,72-75,112-113,115-116
+  s_2ef0feea0a110d::t_242a9d0ffc6390 13-16,72-75,112-113,115-116
 .github/actions/setup-uv/action.yml
-  s_2ef0feea0a110d::t_fe45280f6a1ce8 70-73
+  s_2ef0feea0a110d::t_9112fae103465b 70-73
 .github/workflows/build-artifacts.yml
-  s_2ef0feea0a110d::t_35d7b37a7b3e31 80,103-104
+  s_2ef0feea0a110d::t_dfb7298daea9e7 80,103-104
 .github/workflows/candidate-schema-replay.yml
-  s_2ef0feea0a110d::t_4e88161583cf30 47-48
+  s_2ef0feea0a110d::t_4eccd68727b1eb 47-48
 .github/workflows/desktop-candidate.yml
-  s_2ef0feea0a110d::t_d2b7fa81925e35 39,183
+  s_2ef0feea0a110d::t_0cf50d7cf86eab 39,183
 .github/workflows/e2e-harness.yml
-  s_2ef0feea0a110d::t_c9bec11f456732 126,131,400,730
+  s_2ef0feea0a110d::t_1453809a77276d 126,131,400,730
 .github/workflows/installation.yml
-  s_2ef0feea0a110d::t_2b3e1c0073acbe 63
+  s_2ef0feea0a110d::t_5f4b56b7a203dd 63
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_072cdf35cadd8c 55,251,341,416,430,499,619,784,1000
+  s_2ef0feea0a110d::t_9ae61681ebe863 55,251,341,416,430,499,619,784,1000
 .github/workflows/seekdb-lock-observation.yml
-  s_2ef0feea0a110d::t_59ef568e668cce 26
+  s_2ef0feea0a110d::t_763a4f0d2343db 26
 .github/workflows/seekdb-lock-probe.yml
-  s_2ef0feea0a110d::t_193b82a8a026da 43
+  s_2ef0feea0a110d::t_12df035ac141ed 43
 .github/workflows/skill-guidance.yml
-  s_2ef0feea0a110d::t_1654db0734cf89 45
+  s_2ef0feea0a110d::t_8aab16ea66700e 45
 .github/workflows/upgrade-release.yml
-  s_2ef0feea0a110d::t_c44183d1b961be 102,136-137,209
+  s_2ef0feea0a110d::t_0c44a046a2e19c 102,136-137,209
 Makefile
-  s_2ef0feea0a110d::t_edbe42e22812ff 90,102,122,124,127,262,274
+  s_2ef0feea0a110d::t_6ce719dbcdd828 90,102,122,124,127,262,274
 deploy/observability/Dockerfile
-  s_2ef0feea0a110d::t_cfa16f91435951 25,27-29
+  s_2ef0feea0a110d::t_a43e5be4ab5771 25,27-29
 deploy/observability/compose.container.yaml
-  s_2ef0feea0a110d::t_3e12decd14f29b 20-21
+  s_2ef0feea0a110d::t_21bdfc8d311bb1 20-21
 deploy/observability/compose.split.yaml
-  s_2ef0feea0a110d::t_40b38fd02738f7 20-21,65-66,142-143
+  s_2ef0feea0a110d::t_905b9b727f407b 20-21,65-66,142-143
 docker/Dockerfile
-  s_2ef0feea0a110d::t_ad654ad37e98fc 22,25,27-28
+  s_2ef0feea0a110d::t_153a5d675fca55 22,25,27-28
 e2e/bub/Dockerfile
-  s_2ef0feea0a110d::t_930dd4f2fcdcd0 48,53-54
+  s_2ef0feea0a110d::t_04cbe05dd9720d 48,53-54
 e2e/bub/compose.yaml
-  s_2ef0feea0a110d::t_b2cb45ae157db5 24,62,75
+  s_2ef0feea0a110d::t_a1a3a1759e6fbc 24,62,75
 e2e/bub/src/powercontext_e2e/harbor_agent.py
-  s_2ef0feea0a110d::t_559fedf85825d2 160-175
+  s_2ef0feea0a110d::t_44543848422b73 160-175
 e2e/bub/src/powercontext_e2e/harbor_codex.py
-  s_2ef0feea0a110d::t_761d5a2cc0add9 20,29,36-37,79-89,107,111-122,128,130
+  s_2ef0feea0a110d::t_1c325c5db0a6f8 20,29,36-37,79-89,107,111-122,128,130
 e2e/bub/src/powercontext_e2e/runner.py
-  s_2ef0feea0a110d::t_dd9b1f1f69ef5c 457-458
+  s_2ef0feea0a110d::t_f1bfd41518cc29 457-458
 e2e/bub/tests/test_harbor_job_config.py
-  s_2ef0feea0a110d::t_3fd82ad88d0796 49,382-415,581-716
+  s_2ef0feea0a110d::t_26245c59a7d811 49,382-415,581-716
 scripts/ci_installation_roles.py
-  s_2ef0feea0a110d::t_8763a121dc7697 72-73,76,83
+  s_2ef0feea0a110d::t_42ad89de3c6ee9 72-73,76,83
 scripts/ci_legacy_upgrade_rejection.py
-  s_2ef0feea0a110d::t_f124d5524ba3bc 27,177-179,181
+  s_2ef0feea0a110d::t_e6bbc81fc94601 27,177-179,181
 scripts/ci_python_mirror.py
-  s_2ef0feea0a110d::t_2aa05d07efd575 1-314
+  s_2ef0feea0a110d::t_137cd067227a70 1-314
 scripts/prepare_bundle_dependencies.py
-  s_2ef0feea0a110d::t_7e860c90d85ae7 141-142
+  s_2ef0feea0a110d::t_eecf3ad039d338 141-142
 scripts/run_upgrade_release_gate.py
-  s_2ef0feea0a110d::t_caffdee8280ca6 20,23,61-63,66
+  s_2ef0feea0a110d::t_57869c92acbbff 20,23,61-63,66
 scripts/upgrade_release_gate.py
-  s_2ef0feea0a110d::t_ed9e81dd280228 423-425,427
+  s_2ef0feea0a110d::t_9da9ecb89b5ca0 423-425,427
 tests/test_ci_cache.py
-  s_2ef0feea0a110d::t_ab0c5c4819f342 149-153
+  s_2ef0feea0a110d::t_14b6fd566e0281 149-153
 tests/test_ci_pipeline.py
-  s_2ef0feea0a110d::t_e3de5e4b09ac29 322
+  s_2ef0feea0a110d::t_bf93e89cd2940a 322
 tests/test_ci_python_mirror.py
-  s_2ef0feea0a110d::t_87eba1dd82b2fd 1-359
+  s_2ef0feea0a110d::t_54be5a0c3d9598 1-359
 tests/test_ci_release_verification.py
-  s_2ef0feea0a110d::t_b0f4646ebb7b3a 55-60,83
+  s_2ef0feea0a110d::t_0c9078ba6236da 55-60,83
 tests/test_hook_characterization.py
-  s_2ef0feea0a110d::t_abdced8b664dd5 196-198,200
+  s_2ef0feea0a110d::t_91c8b7388a73ab 196-198,200
 website/scripts/generate-python-api.ts
-  s_2ef0feea0a110d::t_1a34ec47a06b85 23-32
+  s_2ef0feea0a110d::t_184bea6312efcc 23-32
 ---
 {
   "schema_version": "authorship/3.0.0",
