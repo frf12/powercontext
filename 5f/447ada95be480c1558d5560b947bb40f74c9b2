@@ -1,11 +1,11 @@
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_3f060e235ac8b3 579,582,607,609
+  s_2ef0feea0a110d::t_d7474ca061a761 579,582,607,609
 tests/e2e/test_database_bootstrap.py
-  s_2ef0feea0a110d::t_8bfc5213d062eb 426-428
+  s_2ef0feea0a110d::t_c8022241fe8ee8 426-428
 tests/fixtures/seekdb_legacy_choice.py
-  s_2ef0feea0a110d::t_fe4fd93e228632 38-41,149
+  s_2ef0feea0a110d::t_78597a6252460a 38-41,149
 tests/test_oceanbase_ci.py
-  s_2ef0feea0a110d::t_b9a8d217f54e4f 374-393
+  s_2ef0feea0a110d::t_213e025531627f 374-393
 ---
 {
   "schema_version": "authorship/3.0.0",
