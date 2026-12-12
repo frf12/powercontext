@@ -1,7 +1,7 @@
 src/powercontext/ops/__init__.py
-  s_2ef0feea0a110d::t_3b83b1f2af91f1 17-20,23-37
+  s_2ef0feea0a110d::t_599f25e398a209 17-20,23-37
 tests/test_ops.py
-  s_2ef0feea0a110d::t_08d5da7212ae4d 44-78
+  s_2ef0feea0a110d::t_e189f8e7ee183e 44-78
 ---
 {
   "schema_version": "authorship/3.0.0",
