@@ -428,9 +428,10 @@ default. Set:
   to print that Scope.
 
 The gateway reads these settings at startup. For its authentication and injection settings, see
-[Deploy the Server](../operate/deploy-server.md#gateway-authentication-boundaries). A model request body through the
-gateway is limited to at most 1 MiB, so a long thread can be refused before it is sent; see
-[Gateway byte capacity](../operate/deploy-server.md#gateway-byte-capacity).
+[Deploy the Server](../operate/deploy-server.md#gateway-authentication-boundaries). The example uses
+`advisory`, which caps model input at 1 MiB, as do `shadow` and `enforcing`. With Core inference protection
+`disabled`, input defaults to 16 MiB when both Core and the gateway are up to date. Long threads and inline
+images count toward the [model input limit](../operate/deploy-server.md#gateway-byte-capacity).
 
 With recall off, prompt-time context comes only from the gateway, with two differences:
 

@@ -102,7 +102,7 @@ responses. Saturation returns `503` with error code `server_overloaded` and `Ret
 queueing or reading the rejected request body. Exceptions and cancellation release the slot. Trusted in-process
 MCP-to-HTTP projections reuse the external request's admission.
 
-Before downstream parsing, the Server checks the actual body against a 16 MiB limit, including chunked uploads.
+Before parsing, the Server checks the actual body against a default limit of 16 MiB, including chunked uploads.
 An oversized declared `Content-Length` is rejected early; an absent or smaller declared length cannot bypass the
 actual-byte check. Oversized requests return `413` with error code `request_too_large`, and reading stops at the
 first excess chunk. This deployment-level cap is configurable and does not change domain field limits. The default
@@ -110,6 +110,11 @@ fits the current 5 MiB Skill archive limit, whose base64 representation takes at
 JSON envelope. Lower caps can reject otherwise valid operations. Both HTTP limits must be positive integers.
 Size them for available memory: 64 requests retaining 16 MiB each already represent 1 GiB of body data, before
 parsing and application overhead; replay briefly copies each accepted body once before releasing its input buffer.
+
+When inference protection is `disabled` and `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` is unset,
+`POST /v1/context/check` allows the larger of 16 MiB and twice Core's model input limit plus 2 MiB (34 MiB by default).
+This accommodates JSON escaping and context bindings. An explicit HTTP limit takes precedence, even at 16 MiB.
+The [model input limit](deploy-server.md#gateway-byte-capacity) still applies to the enclosed payload.
 
 Public routes that do not use a request body, such as health probes and enabled Dashboard assets, still check a
 declared `Content-Length` and skip buffering. Dashboard login uses the smaller of the configured limit and 32 KiB.
@@ -133,7 +138,7 @@ still occupies an HTTP slot until it finishes; reserve other slots for concurren
 | `POWERCONTEXT_SERVER_HTTP_PORT` | `8000` | TCP listener port; ignored when `HTTP_UDS` is set; the configuration wizard suggests `17429` for new setups |
 | `POWERCONTEXT_SERVER_HTTP_UDS` | unset | HTTP Unix socket path for `server run` on Linux/macOS; selects UDS only, with no TCP listener; absolute path, at most 103 filesystem-encoded bytes, without `..` or NUL |
 | `POWERCONTEXT_SERVER_HTTP_UDS_EXTERNAL_SCHEME` | unset | Operator-declared external `http` or `https` scheme for a trusted proxy on the private UDS; requires `HTTP_UDS`. Set `https` only with trusted TLS termination. Forwarded scheme and client-IP headers remain ignored |
-| `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` | `16777216` | Maximum external HTTP body bytes before parsing, including chunked uploads |
+| `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` | `16777216` | Maximum external HTTP body bytes before parsing, including chunked uploads. See the default exception for `POST /v1/context/check` above. |
 | `POWERCONTEXT_SERVER_PLUGINS_DIR` | unset | Plugin directory; each subdirectory is a plugin. See [Write a plugin](../develop/plugins.md) |
 | `POWERCONTEXT_SERVER_PLUGINS_RESCAN_SECONDS` | `60` | Seconds between each Server process's scans of the plugin directory; added, changed, and removed plugins take effect within two intervals. `0` turns scanning off, so plugins load only at startup |
 | `POWERCONTEXT_SERVER_PLUGIN_API_MAX_BODY_BYTES` | `33554432` | Request and response body limit of plugin routes (`/v1/plugins/{name}/api/...` and their Dashboard page forwarding), in place of the previous setting; a plugin route may declare a lower limit, never a higher one |

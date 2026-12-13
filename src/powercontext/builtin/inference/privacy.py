@@ -45,6 +45,8 @@ from powercontext.builtin.inference.model_payload import (
 PrivacyPhase = Literal["before_send", "before_release"]
 PrivacyMode = Literal["disabled", "shadow", "advisory", "enforcing"]
 
+MAX_MODEL_INPUT_BYTES = 16 * 1024 * 1024
+
 
 class UpstreamProfile(BaseModel):
     """Trusted exact destination and the carrier actually verified for it."""
@@ -103,11 +105,21 @@ class InferenceProtectionConfig(BaseModel):
     forbidden_values: tuple[SecretStr, ...] = Field(default=(), repr=False, max_length=256)
     forbidden_patterns: tuple[Literal["email", "private_key", "api_token"], ...] = ()
     targets: dict[str, UpstreamProfile] = Field(default_factory=dict, max_length=64)
-    max_payload_bytes: int = Field(default=1_048_576, ge=256, le=8_388_608)
+    max_payload_bytes: int = Field(
+        default_factory=lambda data: MAX_MODEL_INPUT_BYTES if data["mode"] == "disabled" else 1_048_576,
+        ge=256,
+        le=MAX_MODEL_INPUT_BYTES,
+    )
     max_response_bytes: int = Field(default=1_048_576, ge=256, le=8_388_608)
     max_json_depth: int = Field(default=64, ge=1, le=128)
     response_timeout_seconds: float = Field(default=60, gt=0, le=600, allow_inf_nan=False)
     max_concurrent_responses: int = Field(default=16, ge=1, le=256)
+
+    @model_validator(mode="after")
+    def bounded_inspection(self) -> InferenceProtectionConfig:
+        if self.mode != "disabled" and self.max_payload_bytes > 8_388_608:
+            raise ValueError("max_payload_bytes cannot exceed 8 MiB when inspection is enabled")  # noqa: TRY003
+        return self
 
     @model_validator(mode="after")
     def bounded_secrets(self) -> InferenceProtectionConfig:

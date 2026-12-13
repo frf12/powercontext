@@ -27,9 +27,11 @@ use std::collections::BTreeMap;
 pub const MODEL_JSON_PAYLOAD_SCHEMA: &str = "powercontext.model-json-payload.v1";
 pub const CONTEXT_CHECK_SCHEMA: &str = "powercontext.context-check.v1";
 pub const CONTEXT_CHECK_COMPLETION: &str = "complete";
-/// Current Core v1 complete-body parser ceiling, in UTF-8 bytes, in either direction.
-/// Input capabilities can lower this; they do not declare an output allowance.
+/// Complete response ceiling and conservative input default before capability discovery.
 pub const CONTEXT_CHECK_BODY_LIMIT: usize = 1_048_576;
+/// Maximum v1 request size in UTF-8 bytes. Core advertises the effective input
+/// allowance for its current mode independently of response buffering.
+pub const CONTEXT_CHECK_INPUT_LIMIT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -179,7 +181,7 @@ pub struct ContextProtectionLimits {
 
 impl ContextProtectionCapabilities {
     /// Confirm the v1 contracts and intersect the advertised input capacity with
-    /// the current parser ceiling. An absent/invalid advertisement is not usable.
+    /// the protocol input ceiling. An absent/invalid advertisement is not usable.
     pub fn input_payload_limit(&self) -> Option<usize> {
         if !self
             .check_versions
@@ -196,7 +198,7 @@ impl ContextProtectionCapabilities {
         Some(
             self.limits
                 .payload_bytes
-                .min(CONTEXT_CHECK_BODY_LIMIT as u64) as usize,
+                .min(CONTEXT_CHECK_INPUT_LIMIT as u64) as usize,
         )
     }
 }

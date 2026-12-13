@@ -94,6 +94,32 @@ def test_non_enforcing_check_rejects_invalid_json_without_server_error(tmp_path,
     asyncio.run(scenario())
 
 
+def test_disabled_check_admits_the_advertised_utf8_limit_including_an_escaped_envelope(tmp_path):
+    async def scenario():
+        async with _server(tmp_path, inference=_inference("disabled")) as (_, client, _):
+            scope_id = await _scope(client)
+            caps = await client.get("/v1/capabilities")
+            assert caps.status_code == 200, caps.text
+            limit = caps.json()["context_protection"]["limits"]["payload_bytes"]
+            assert limit == 16 * 1024 * 1024
+            request = _send(scope_id, "")
+            # The inner model JSON is exactly at the limit. The outer check request
+            # is larger because the HTTP client must escape the nested JSON.
+            room = limit - len(request["payload"]["body"].encode())
+            request = _send(scope_id, '"' * (room // 2) + "x" * (room % 2))
+            body = request["payload"]["body"]
+            assert len(body.encode()) == limit
+            response = await client.post("/v1/context/check", json=request)
+            assert response.status_code == 200, response.text
+            assert response.json()["decision"] == "allow"
+            # More UTF-8 bytes than allowed, even though the character count fits.
+            request["payload"]["body"] = body.replace('\\"\\"', "中中", 1)
+            response = await client.post("/v1/context/check", json=request)
+            assert response.status_code == 413, response.text
+
+    asyncio.run(scenario())
+
+
 def test_public_responses_check_requires_explicit_non_storing_input(tmp_path):
     async def scenario():
         inference = _inference()

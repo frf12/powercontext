@@ -250,7 +250,9 @@ Core 的保护模式为 `disabled` 时，准许的 `before_send` 带有 `early_r
 - **启动校验**：要求 `check_versions`、`payload_versions`、`reuse_versions`、`reuse_families`、`enforcing` 与 `limits` 字段完整、包含 `v1` 且 `limits.payload_bytes` 为正整数。
 - **降级与生效时机**：能力发现失败或字段无效时，两个模型入口返回 HTTP `503`（`/healthz` 与 Core/MCP 转发不受影响；恢复或调大上限后需重启 Gateway 生效）。每次发送与释放仍受 Core 实时校验约束，Core 启动后收紧限制会立即拒绝超限调用。
 
-- **请求输入上限**：`PC_GATEWAY_MAX_BODY_BYTES` 默认 `16 MiB`（`1 MiB = 1,048,576` 字节）。实际输入上限取该配置、Core 声明的 `payload_bytes` 与当前完整正文解析器 `1 MiB` 硬上限三者的最小值（设为 `0` 时禁用模型输入，返回 HTTP 503 `input_capacity_disabled`）。入口 `Content-Length` 与 chunked 读取超限返回 HTTP `413`；注入上下文与固定指令后最终 UTF-8 JSON 超限返回 HTTP `403 request_payload_too_large` 而不发往上游。
+- **模型输入**受 `PC_GATEWAY_MAX_BODY_BYTES`（默认 16 MiB）、Core 声明的 `limits.payload_bytes` 和 16 MiB 输入上限共同约束，取三者最小值。1 MiB 等于 1,048,576 字节。将 `PC_GATEWAY_MAX_BODY_BYTES` 设为零会禁用模型输入，返回 HTTP 503 和 `input_capacity_disabled`。
+- **Core 输入额度**在推理保护为 `disabled`（默认模式）时默认为 16 MiB，在 `shadow`、`advisory`、`enforcing` 模式下最多为 1 MiB。可在 `POWERCONTEXT_SERVER_INFERENCE_PROTECTION` 传入的[推理保护](inference-protection.md) JSON 对象中设置 `max_payload_bytes` 收紧上限。要使用超过 1 MiB 的额度，需同时更新 Core 和 Gateway 并重启 Gateway。旧版 Core 最多声明 1 MiB，旧版 Gateway 自身也限制为 1 MiB。
+- **请求大小检查**覆盖入口的 `Content-Length` 和分块读取的实际字节，超限返回 HTTP 413。Chat 和 Responses 在注入或重放上下文、加入固定指令并完成协议渲染后，再次检查最终 UTF-8 JSON 正文。超限时返回 HTTP 403 和 `request_payload_too_large`，不调用模型。Core 的 `POST /v1/context/check` 整个请求还受 [Server HTTP 上限](configuration.md)约束，显式设置时需为 JSON 转义和上下文绑定预留空间。
 - **响应缓冲上限**：固定长度与 chunked/SSE 上游响应默认缓冲上限均为 `1 MiB`（传输层显式配置可进一步收紧；输入 `payload_bytes` 不控制输出额度，且 Core 自身检查上限可能更低；UDS 客户端的 `8 MiB` RPC 上限仅用于内部通信）。响应超限时丢弃响应体，返回 HTTP `400 response_buffer_limit_exceeded`，不释放前缀也不重发。已经按[流式回复](#流式回复)提前转发的回复除外：那种回复会转发到结束，缺少的是沉淀和放行记录。执行记录记为 `Withheld` 与 `PossiblySent`，上游仍可能已计费。较小的完整响应仍须通过 `before_release` 后方可释放。
 - **并发、超时与停机排空**：
   - 透明 Core/MCP 转发继续使用部署正文上限，不占用模型输入额度。

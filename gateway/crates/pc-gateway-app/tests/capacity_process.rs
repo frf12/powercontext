@@ -574,32 +574,53 @@ async fn combined_default_injects_headerless_history_and_diagnoses_missing_ident
 }
 
 #[tokio::test]
-async fn increased_configuration_cannot_bypass_compatibility_ceiling() {
-    let gateway = Gateway::start(
-        capabilities(json!(8 * 1024 * 1024)),
-        16 * 1024 * 1024,
-        false,
-        false,
-        false,
-        false,
-    )
-    .await;
-    // The middleware rejects Content-Length before reading a body. Read that
-    // response before uploading: a racing 1 MiB reqwest write can hit BrokenPipe
-    // after the server has already returned the expected 413 and closed.
-    let body = chat(&"x".repeat(CONTEXT_CHECK_BODY_LIMIT));
-    let mut socket = TcpStream::connect(gateway.base.trim_start_matches("http://"))
-        .await
-        .unwrap();
-    socket.write_all(format!("POST {CHAT} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes()).await.unwrap();
-    let mut response = Vec::new();
-    tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut response))
-        .await
-        .unwrap()
-        .unwrap();
-    let response = String::from_utf8(response).unwrap();
-    assert!(response.starts_with("HTTP/1.1 413 "), "{response}");
-    assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 0);
+async fn responses_image_above_one_mib_reaches_the_provider_with_core_admission() {
+    let limit = 16 * 1024 * 1024;
+    let mut caps = capabilities(json!(limit));
+    caps["context_protection"]["enforcing"] = json!(false);
+    let gateway = Gateway::start(caps, limit, false, true, false, false).await;
+    gateway.state.check_limit.store(limit, Ordering::SeqCst);
+    let image = format!("data:image/png;base64,{}", "AAAA".repeat(256 * 1024));
+    let body = json!({"model": "test", "input": [{"role": "user", "content": [
+        {"type": "input_text", "text": "describe"},
+        {"type": "input_image", "image_url": image}
+    ]}]})
+    .to_string();
+    let (status, result) = gateway.request("/gateway/v1/responses", body, false).await;
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 1);
+    let checked = gateway.state.checked.lock().unwrap();
+    assert_eq!(checked.len(), 1);
+    assert!(checked[0].contains(&image));
+    assert!(checked[0].contains("指令"));
+}
+
+#[tokio::test]
+async fn increased_configuration_cannot_bypass_core_or_protocol_input_ceiling() {
+    const MIB: usize = 1024 * 1024;
+    for (core_limit, effective) in [(MIB, MIB), (32 * MIB, 16 * MIB)] {
+        let mut caps = capabilities(json!(core_limit));
+        caps["context_protection"]["enforcing"] = json!(false);
+        let gateway = Gateway::start(caps, 32 * MIB, false, false, false, false).await;
+        // Check Content-Length before uploading. A racing body write can hit BrokenPipe
+        // after the server has already returned the expected 413 and closed.
+        let mut socket = TcpStream::connect(gateway.base.trim_start_matches("http://"))
+            .await
+            .unwrap();
+        socket.write_all(format!("POST {CHAT} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", effective + 1).as_bytes()).await.unwrap();
+        let mut response = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut response))
+            .await
+            .unwrap()
+            .unwrap();
+        let response = String::from_utf8(response).unwrap();
+        assert!(response.starts_with("HTTP/1.1 413 "), "{response}");
+        assert!(
+            response.contains(&format!("exceeds limit {effective}")),
+            "{response}"
+        );
+        assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 0);
+    }
 }
 
 #[tokio::test]

@@ -84,7 +84,7 @@ The Rust process owns the public listener and forwards other routes to Core over
 
 `PC_GATEWAY_API_KEY` authenticates the two model routes and is required on a non-loopback listener. Forwarded Core API, MCP and Dashboard requests retain the client's credentials. `PC_GATEWAY_CORE_TOKEN` authenticates Gateway-initiated Core calls. See [deployment authentication](../docs/en/docs/operate/deploy-server.md#gateway-authentication-boundaries) before exposing the service.
 
-Request size, response buffering and concurrency have separate limits. The effective input limit includes Core's advertised capacity and the parser ceiling; increasing a deployment setting cannot bypass either. See [byte capacity](../docs/en/docs/operate/deploy-server.md#gateway-byte-capacity) for limits and failure statuses. Operational JSONL omits request and response bodies; its configuration is in [Gateway evidence](../docs/en/docs/operate/gateway-evidence.md).
+Request size, response buffering and concurrency have separate limits. The gateway limits model input to the smallest of `PC_GATEWAY_MAX_BODY_BYTES`, Core's advertised capacity and 16 MiB. With both components updated, input defaults to 16 MiB when Core inference protection is `disabled` and is capped at 1 MiB in all other modes. The response buffer remains capped at 1 MiB. See [byte capacity](../docs/en/docs/operate/deploy-server.md#gateway-byte-capacity) for limits and failure statuses. Operational JSONL omits request and response bodies; its configuration is in [Gateway evidence](../docs/en/docs/operate/gateway-evidence.md).
 
 ## Target binding and compatibility
 

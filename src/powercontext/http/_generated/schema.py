@@ -12070,12 +12070,28 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     },
                     "body": {
                         "type": "string",
-                        "maxLength": 1048576,
+                        "maxLength": 16777216,
                         "minLength": 2,
                         "description": "Complete "
                         "raw UTF-8 "
                         "JSON "
-                        "text. "
+                        "text. The "
+                        "before_send "
+                        "byte "
+                        "limit is "
+                        "advertised "
+                        "in "
+                        "context_protection.limits.payload_bytes. "
+                        "Before_release "
+                        "retains a "
+                        "separate "
+                        "limit of "
+                        "at most 1 "
+                        "MiB "
+                        "including "
+                        "any "
+                        "upstream "
+                        "payload. "
                         "Duplicate "
                         "keys and "
                         "non-finite "

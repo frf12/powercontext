@@ -424,10 +424,9 @@ where
         Ok(result)
     }
 
-    /// Apply the deployment/Core input intersection. Increasing configuration
-    /// cannot bypass the currently supported complete-body parser ceiling.
+    /// Apply the deployment/Core input intersection, capped by the v1 input contract.
     pub fn with_input_limit(mut self, limit: usize) -> Self {
-        self.max_input_bytes = limit.min(pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT);
+        self.max_input_bytes = limit.min(pc_gateway_types::CONTEXT_CHECK_INPUT_LIMIT);
         self
     }
 

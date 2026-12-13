@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from powercontext.builtin.inference.model_payload import parse_model_json
 from powercontext.builtin.inference.privacy import (
+    MAX_MODEL_INPUT_BYTES,
     InferenceProtectionConfig,
     PrivacyCoverage,
     PrivacyPolicy,
@@ -52,6 +53,12 @@ _GOOGLE_LOCATION = re.compile(r"^/request/contents/(0|[1-9][0-9]*)/parts/(0|[1-9
 _MESSAGE_LOCATION = re.compile(r"^/(messages|input)/(0|[1-9][0-9]*)/content(?:/(0|[1-9][0-9]*)/text)?$")
 
 
+def check_input_limit(config: InferenceProtectionConfig) -> int:
+    """Capacity shared by capability discovery and the final before-send check."""
+    ceiling = MAX_MODEL_INPUT_BYTES if config.mode == "disabled" else MAX_CHECK_BODY_BYTES
+    return min(config.max_payload_bytes, ceiling)
+
+
 class ContextCheckTooLargeError(PowerContextError):
     """The complete payload cannot be inspected within the declared limit."""
 
@@ -68,7 +75,7 @@ class ModelJsonPayload(_CheckModel):
         default="powercontext.model-json-payload.v1", alias="schema"
     )
     headers: dict[str, str] = Field(min_length=1, max_length=16)
-    body: str = Field(min_length=2, max_length=MAX_CHECK_BODY_BYTES, strict=True)
+    body: str = Field(min_length=2, max_length=MAX_MODEL_INPUT_BYTES, strict=True)
 
     @field_validator("headers")
     @classmethod
@@ -408,8 +415,12 @@ def _bounded_payload_bodies(request: CheckContextRequest, config: InferenceProte
         upstream_body = upstream.body.encode("utf-8") if upstream is not None else b""
     except UnicodeEncodeError:
         raise InvalidRuntimeRequestError("context-payload-encoding") from None
-    limit = config.max_payload_bytes if request.phase == "before_send" else config.max_response_bytes
-    if len(body) + len(upstream_body) > min(limit, MAX_CHECK_BODY_BYTES):
+    limit = (
+        check_input_limit(config)
+        if request.phase == "before_send"
+        else min(config.max_response_bytes, MAX_CHECK_BODY_BYTES)
+    )
+    if len(body) + len(upstream_body) > limit:
         raise ContextCheckTooLargeError
     return body, upstream_body
 

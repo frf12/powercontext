@@ -4726,7 +4726,7 @@ export interface components {
             headers: {
                 [key: string]: string;
             };
-            /** @description Complete raw UTF-8 JSON text. Duplicate keys and non-finite numbers are unsupported. */
+            /** @description Complete raw UTF-8 JSON text. The before_send byte limit is advertised in context_protection.limits.payload_bytes. Before_release retains a separate limit of at most 1 MiB including any upstream payload. Duplicate keys and non-finite numbers are unsupported. */
             body: string;
         };
         UpstreamResponsePayload: {

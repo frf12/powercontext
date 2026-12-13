@@ -248,7 +248,9 @@ codex
 - `PC_GATEWAY_SEDIMENT=on`：由 gateway 将完成轮次采集为 Source。
 - `PC_GATEWAY_DEFAULT_SCOPE`：设为默认 Scope（如需使用插件为当前工作区解析的 Scope，按[一句话交接当前工作](#一句话交接当前工作)不带 `--bind-scope` 运行 `scope_binding.py` 即可查看）。
 
-gateway 在启动时读取上述配置，详细鉴权与单请求 1 MiB 上限见[部署 Server](../operate/deploy-server.md#网关认证边界)与[Gateway 字节容量](../operate/deploy-server.md#gateway-字节容量)。注意关闭插件召回后：
+gateway 在启动时读取上述配置，鉴权方式见[部署 Server](../operate/deploy-server.md#网关认证边界)。示例使用 `advisory`，与 `shadow`、`enforcing` 一样，模型输入最多为 1 MiB。Core 和 gateway 均已更新且推理保护为 `disabled` 时，输入上限默认为 16 MiB。会话历史和内嵌图片都会占用[模型输入额度](../operate/deploy-server.md#gateway-字节容量)。
+
+注意关闭插件召回后：
 
 - gateway 使用 `X-PowerContext-Scope-ID` 指定的 Scope（未携带时使用该默认 Scope），独立于插件自身的 Session/workspace binding，见 [Gateway 请求 Scope](../operate/deploy-server.md#gateway-请求-scope)。
 - gateway 不读取启动上下文的 delivery receipt，因此[启动上下文](#选择启用-session-启动上下文)已注入的 Memory 仍可能在 gateway 上下文中出现。

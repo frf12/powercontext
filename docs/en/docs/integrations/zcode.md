@@ -538,18 +538,18 @@ Keep other rules already in the file. ZCode stores the API key in this file, so 
 API. ZCode always streams. On the Responses route, the gateway calls the model without streaming and replays the
 checked response to ZCode as a stream, so the turn completes and is captured.
 
-The gateway accepts a model request of at most 1 MiB, measured after it injects context and adds its cost guidance,
-and configuration cannot raise this ceiling; see
-[Gateway byte capacity](../operate/deploy-server.md#gateway-byte-capacity). A request that arrives larger fails
-with HTTP 413, and one that grows past it through injection or cost guidance fails with HTTP 403
-`request_payload_too_large`, before the model is called. How ZCode reacts to either was not observed. ZCode sends the
-whole history on every request, so a long session reaches the ceiling unless ZCode compacts it first.
+The gateway's [model input limit](../operate/deploy-server.md#gateway-byte-capacity) defaults to 16 MiB when Core
+inference protection is `disabled`. All other modes and older deployments cap input at 1 MiB. A lower configured
+limit takes precedence. Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large`
+if context injection or cost guidance puts the final body over the limit. In both cases the model receives no request.
+ZCode's handling of these errors was not observed. ZCode sends the whole history on every request, so a long
+session reaches the ceiling unless ZCode compacts it first.
 ZCode 0.16.9 compacts when a session's tokens reach `contextWindow` minus 34000 (an output reserve of 21000 and a
 buffer of 13000), counted from the model's reported input tokens plus an estimate for newer messages. With the
-example's `128000`, ZCode compacts at about 94000 tokens, which stays well below 1 MiB at about four UTF-8 bytes per
-token plus JSON overhead. In the recorded runs, the first request with ZCode's 79 tools was about 195 KB, each tool
-step added about 1.3 KB, and the gateway added about 1.2 KB. The value is derived from ZCode's source and these
-sizes; a session near the ceiling was not run.
+example's `128000`, ZCode compacts at about 94000 tokens. At four UTF-8 bytes per token, that leaves room for JSON
+overhead even with a 1 MiB limit. In the recorded runs, the first request with ZCode's 79 tools was about 195 KB,
+each tool step added about 1.3 KB, and the gateway added about 1.2 KB. The estimate uses ZCode's source and these
+sizes. The recorded sessions did not approach the limit.
 
 `X-PowerContext-Scope-ID` selects the Scope in which the gateway prepares, checks, and captures. ZCode sends a
 provider's `headers` with every request of every session, so the header's Scope applies in every workspace, not the

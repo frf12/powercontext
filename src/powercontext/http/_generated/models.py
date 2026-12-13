@@ -2072,8 +2072,8 @@ class ModelJsonPayload(BaseModel):
     body: Annotated[
         StrictStr,
         Field(
-            description="Complete raw UTF-8 JSON text. Duplicate keys and non-finite numbers are unsupported.",
-            max_length=1048576,
+            description="Complete raw UTF-8 JSON text. The before_send byte limit is advertised in context_protection.limits.payload_bytes. Before_release retains a separate limit of at most 1 MiB including any upstream payload. Duplicate keys and non-finite numbers are unsupported.",
+            max_length=16777216,
             min_length=2,
         ),
     ]

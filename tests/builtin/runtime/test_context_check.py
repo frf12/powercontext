@@ -416,6 +416,26 @@ async def test_total_utf8_budget_is_enforced_before_policy():
         await _check(_send("数据" * 90), BindingCodec(), config=_config(max_payload_bytes=256))
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("mode", ["shadow", "advisory", "enforcing"])
+async def test_checked_modes_keep_one_mib_even_with_a_larger_policy(mode):
+    config = _config(mode=mode, max_payload_bytes=8 * 1024 * 1024)
+    with pytest.raises(ContextCheckTooLargeError):
+        await _check(_send("x" * 1_048_576), BindingCodec(), config=config)
+
+
+@pytest.mark.anyio
+async def test_disabled_input_capacity_does_not_expand_release_or_override_an_explicit_limit():
+    config = _config(mode="disabled", max_payload_bytes=2 * 1024 * 1024, max_response_bytes=8 * 1024 * 1024)
+    codec = BindingCodec()
+    send = await _check(_send("x" * 1_048_576), codec, config=config)
+    assert send.decision == "allow" and send.binding
+    with pytest.raises(ContextCheckTooLargeError):
+        await _check(_release(send.binding, text="x" * 1_048_576), codec, config=config)
+    with pytest.raises(ContextCheckTooLargeError):
+        await _check(_send("x" * (2 * 1_048_576)), codec, config=config)
+
+
 def test_phase_dto_and_headers_do_not_accept_cross_phase_or_authority_override():
     value = _send().model_dump(mode="json")
     value["request_binding"] = "a request permit"

@@ -67,10 +67,10 @@ from powercontext.builtin.runtime.composition import open_builtin_runtime
 from powercontext.builtin.runtime.config import BuiltinConfig
 from powercontext.builtin.runtime.context_bindings import BindingCodec
 from powercontext.builtin.runtime.context_check import (
-    MAX_CHECK_BODY_BYTES,
     MAX_PREPARED_CONTEXTS,
     RESPONSE_CORRELATION,
     SEND_VALIDITY,
+    check_input_limit,
 )
 from powercontext.builtin.runtime.context_reuse import MAX_REUSE_DEPENDENCIES
 from powercontext.builtin.runtime.processing_registry import processing_capabilities
@@ -476,6 +476,11 @@ def create_server_app(  # noqa: C901
         Middleware(
             HttpRequestBodyLimitMiddleware,
             max_request_body_bytes=resolved.http.max_request_body_bytes,
+            check_input_bytes=(
+                None
+                if "max_request_body_bytes" in resolved.http.model_fields_set
+                else check_input_limit(resolved.inference.protection)
+            ),
             plugin_api_max_body_bytes=resolved.plugin_api_max_body_bytes,
             dashboard_enabled=resolved.dashboard.enabled,
         ),
@@ -846,7 +851,7 @@ async def _server_capabilities(
             "reuse_families": list(capabilities.context_reuse_families),
             "enforcing": runtime.inference_protection.mode == "enforcing",
             "limits": {
-                "payload_bytes": min(runtime.inference_protection.max_payload_bytes, MAX_CHECK_BODY_BYTES),
+                "payload_bytes": check_input_limit(runtime.inference_protection),
                 "binding_bytes": runtime.context_binding_codec.max_token_bytes,
                 "prepared_contexts": MAX_PREPARED_CONTEXTS,
                 "dependencies": MAX_REUSE_DEPENDENCIES,
