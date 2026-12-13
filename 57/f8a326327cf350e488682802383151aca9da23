@@ -1,0 +1,195 @@
+docs/en/docs/operate/reference-observability-stack.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 275-276
+docs/en/docs/integrations/langchain.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 182
+docs/zh/docs/integrations/hermes.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 147
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_a5cc5d31255792::t_bb0332da4f28ba 420
+docs/en/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 260
+docs/en/docs/integrations/pydantic-ai.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 200
+docs/zh/docs/operate/context-protection.md
+  s_a5cc5d31255792::t_8e2d608151fd6b 93
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 51,94-95
+gateway/crates/pc-gateway-app/src/ingress.rs
+  s_a5cc5d31255792::t_bf08fa61fe2da4 303,477,2503-2507
+  s_a5cc5d31255792::t_9be5ddc2f12f78 835-839,846-849
+  s_a5cc5d31255792::t_00ea5d54360346 840-845
+docs/en/docs/operate/observability.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 501-502
+gateway/crates/pc-gateway-app/src/main.rs
+  s_a5cc5d31255792::t_ec12f27b4f95d3 411
+docs/zh/docs/integrations/langchain.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 139
+gateway/crates/pc-gateway-transport/src/stream_usage.rs
+  s_a5cc5d31255792::t_f1ebef3d716167 119,122,179-183,212-216,220-221,252,262,307-309
+  s_a5cc5d31255792::t_d8365a6c39558a 299-303,305-306
+  s_a5cc5d31255792::t_1701bfb6393ab3 15-16,18,25,56-66,78-80,93,97,104-109,118,128,132-143,189-193,206-210,228-229,231,258-261,263-265,269-273,277-282,284-298,304,310-317,320,322,325-327,332-338
+  s_a5cc5d31255792::t_6a36ce959661c8 230,283,321,323
+src/powercontext/server/factory.py
+  s_a5cc5d31255792::t_567dd9ff49452e 74,860
+gateway/crates/pc-gateway-protocol/src/lib.rs
+  s_a5cc5d31255792::t_587ec19edd3049 22,37
+  s_a5cc5d31255792::t_6ef56c72d1a881 41,43
+docs/en/docs/integrations/dsh.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 735
+docs/en/docs/integrations/opencode.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 164
+gateway/crates/pc-gateway-core/src/lifecycle.rs
+  s_a5cc5d31255792::t_bb0332da4f28ba 18,49-66,68,89,91-98,100-103,107,125,157,164-189,232,246-265,276,350-351,353,435-436
+  s_a5cc5d31255792::t_9f1ce95ad5dff6 99,409-434
+gateway/crates/pc-gateway-transport/tests/usage_timing.rs
+  s_a5cc5d31255792::t_416acc4617b3d4 282,284,306-310,345
+  s_a5cc5d31255792::t_0d785d023761f7 153-197,266-281,283,285-305,311-344,346-350
+docs/zh/docs/operate/gateway-evidence.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 102,128,141
+docs/zh/docs/integrations/pydantic-ai.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 156
+docs/zh/docs/integrations/pi.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 129
+gateway/crates/pc-gateway-transport/src/claude.rs
+  s_a5cc5d31255792::t_ec12f27b4f95d3 74,102,206-207,209,211-227,257-260,263-267,273-278
+  s_a5cc5d31255792::t_b096769724992b 208,279
+docs/zh/docs/integrations/opencode.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 112
+gateway/crates/pc-gateway-protocol/src/sse.rs
+  s_a5cc5d31255792::t_6ef56c72d1a881 17-18
+gateway/crates/pc-gateway-core/tests/executor_network_lifecycle.rs
+  s_a5cc5d31255792::t_bb0332da4f28ba 151,211
+gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
+  s_a5cc5d31255792::t_1701bfb6393ab3 220-231,251-254,265,328-347
+  s_a5cc5d31255792::t_f1ebef3d716167 272-277
+  s_a5cc5d31255792::t_d8365a6c39558a 247
+  s_a5cc5d31255792::t_a3bef1acd44183 30,349-350
+  s_a5cc5d31255792::t_9be5ddc2f12f78 198-204
+  s_a5cc5d31255792::t_ec12f27b4f95d3 34-35,44,56,71-72,103-106,158-160,162-166,184,237,289-291,293-302,307,348,465-467,469,474-478,480,482-488
+  s_a5cc5d31255792::t_e1e040b7c7c327 161,292,468,479
+docs/zh/docs/integrations/langgraph.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 179
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_a5cc5d31255792::t_bb0332da4f28ba 46,161,266,295,538-585,730-731
+gateway/crates/pc-gateway-transport/src/sender.rs
+  s_a5cc5d31255792::t_a3bef1acd44183 141,146,148,152,161,213
+  s_a5cc5d31255792::t_ec12f27b4f95d3 206-207,219-240
+  s_a5cc5d31255792::t_74a452b202391a 241
+docs/zh/docs/integrations/dsh.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 399
+gateway/README.md
+  s_a5cc5d31255792::t_9be5ddc2f12f78 9
+  s_a5cc5d31255792::t_262b38e316c67a 41
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 39,91,145,147-149,151-153,161,173
+gateway/crates/pc-gateway-transport/tests/subscription_response.rs
+  s_a5cc5d31255792::t_a6b020fe81a1ca 185-198,203
+  s_a5cc5d31255792::t_00ea5d54360346 285-288
+  s_a5cc5d31255792::t_9e02c6a155d934 149,184,246-284,289-302
+  s_a5cc5d31255792::t_50dcf524e4d6f0 85,174-176
+gateway/crates/pc-gateway-app/tests/live_streaming.rs
+  s_a5cc5d31255792::t_1e80b0a955f1c8 24,848-851,853-858,860-861,863-873,875,877,884-887,889,893,900,906-926,928-943,945-955,980
+  s_a5cc5d31255792::t_792fcfb094ddda 981-987
+docs/en/docs/integrations/langgraph.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 223
+gateway/crates/pc-gateway-protocol/src/responses.rs
+  s_a5cc5d31255792::t_9be5ddc2f12f78 97,102-110
+  s_a5cc5d31255792::t_6ef56c72d1a881 26,28-29,31-48,51-56,59,67,81-83,98-99,111-115,117,132,137,139-142,147-151
+src/powercontext/builtin/runtime/application.py
+  s_a5cc5d31255792::t_567dd9ff49452e 1226-1243,1255-1257,1277-1278,1280
+tests/builtin/runtime/test_context_check.py
+  s_a5cc5d31255792::t_c0996c5637c99b 177-178,180,182-185
+  s_a5cc5d31255792::t_567dd9ff49452e 102,270,316,362,391,701
+  s_a5cc5d31255792::t_e7ad5ac1987000 156-158,163
+docs/zh/docs/operate/reference-observability-stack.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 183
+gateway/crates/pc-gateway-core/src/transcript.rs
+  s_a5cc5d31255792::t_1058d458df1199 382-387
+docs/zh/docs/operate/observability.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 231
+src/powercontext/builtin/runtime/context_check.py
+  s_a5cc5d31255792::t_567dd9ff49452e 55-62,337-339,358,364,368,378,380,394-403,407,452,488,491,499,505,518-519
+docs/en/docs/integrations/hermes.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 199
+docs/en/docs/integrations/codex.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 439-441
+docs/en/docs/integrations/deepagents.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 192
+gateway/SUBSCRIPTIONS.md
+  s_a5cc5d31255792::t_9be5ddc2f12f78 63,65
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 66-67
+docs/en/docs/operate/gateway-evidence.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 201-207,256-257,274
+  s_a5cc5d31255792::t_1ef016e45c1bd3 200
+docs/zh/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_9be5ddc2f12f78 233
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 236,238,240-254,268,273,290
+  s_a5cc5d31255792::t_262b38e316c67a 284
+gateway/crates/pc-gateway-protocol/src/chat.rs
+  s_a5cc5d31255792::t_587ec19edd3049 1-45,47-65,67-111,113-266
+  s_a5cc5d31255792::t_0fadb3f3dbb65b 46,66,112
+docs/en/docs/integrations/pi.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 199
+docs/zh/docs/integrations/deepagents.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 135
+tests/builtin/runtime/test_codeassist_text_privacy.py
+  s_a5cc5d31255792::t_567dd9ff49452e 42
+gateway/crates/pc-gateway-protocol/src/json.rs
+  s_a5cc5d31255792::t_6ef56c72d1a881 16-17,19-20,22-26,28,30,34-35,37,43-44,46,49,51,54-59,62-66,68-69,71-72,74-75,77-78,80-81
+docs/en/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 239,241,243-257,273,277,338
+  s_a5cc5d31255792::t_262b38e316c67a 289-292
+  s_a5cc5d31255792::t_9be5ddc2f12f78 236
+docs/zh/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 183
+gateway/crates/pc-gateway-core/tests/executor_semantics.rs
+  s_a5cc5d31255792::t_0a1810c8574354 4921-4925,4927-4930
+  s_a5cc5d31255792::t_ca5dc8cf3db516 4880-4920,4926,4931-4933
+  s_a5cc5d31255792::t_de504ed46f2f6f 4879
+docs/zh/docs/integrations/codex.md
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 253
+docs/en/docs/operate/context-protection.md
+  s_a5cc5d31255792::t_8e2d608151fd6b 131
+  s_a5cc5d31255792::t_9aa4da47f6c6a3 69,118,132-133,143-148
+tests/e2e/test_context_check_authorization.py
+  s_a5cc5d31255792::t_eb80068469edad 21,105-106,126-127,558-637,669
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57f8a326327cf350e488682802383151aca9da23",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00ea5d54360346": 24,
+    "t_0a1810c8574354": 2,
+    "t_1058d458df1199": 2,
+    "t_1701bfb6393ab3": 24,
+    "t_1e80b0a955f1c8": 2,
+    "t_262b38e316c67a": 2,
+    "t_416acc4617b3d4": 2,
+    "t_567dd9ff49452e": 24,
+    "t_587ec19edd3049": 2,
+    "t_6ef56c72d1a881": 24,
+    "t_8e2d608151fd6b": 24,
+    "t_9aa4da47f6c6a3": 2,
+    "t_9be5ddc2f12f78": 24,
+    "t_9e02c6a155d934": 24,
+    "t_a3bef1acd44183": 24,
+    "t_a6b020fe81a1ca": 24,
+    "t_bb0332da4f28ba": 2,
+    "t_bf08fa61fe2da4": 24,
+    "t_c0996c5637c99b": 2,
+    "t_ca5dc8cf3db516": 2,
+    "t_d8365a6c39558a": 24,
+    "t_ec12f27b4f95d3": 24,
+    "t_f1ebef3d716167": 2
+  }
+}
