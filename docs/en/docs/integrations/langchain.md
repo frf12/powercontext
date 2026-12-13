@@ -173,10 +173,14 @@ recalls the Memory captured before, and send the same Scope on every request of 
 the gateway uses `PC_GATEWAY_DEFAULT_SCOPE`. Any client that can call the gateway can select any Scope that the
 gateway's Core credential can access; see [Gateway request Scope](../operate/deploy-server.md#gateway-request-scope).
 
-Use the Responses route (`use_responses_api=True`). There the gateway calls the model without streaming, captures the
-checked response, and replays it as a stream to a client that streams. On the Chat Completions route, an enforcing Core
-withholds a streamed response and the gateway returns HTTP 400. With a non-enforcing Core, the gateway releases the
-stream unchanged and, with `PC_GATEWAY_SEDIMENT=on`, captures the completed turn from it.
+Use the Responses route (`use_responses_api=True`). With both components updated and protection `disabled`,
+the gateway can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies)
+when Core grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for
+streaming clients.
+
+An enforcing Core withholds streamed Chat Completions responses and the gateway returns HTTP 400. In other modes
+the gateway forwards the stream unchanged. With `PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if
+it retains the full stream.
 
 Configure Core and the gateway as well:
 

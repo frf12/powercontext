@@ -13,12 +13,17 @@
 // limitations under the License.
 
 use crate::sender::{
-    AdmittedSend, NotSentReason, RawResponse, SendIndeterminateReason, SendOutcome, Transport,
-    TransportObservation,
+    AdmittedSend, NotSentReason, RawResponse, ResponseHandling, SendIndeterminateReason,
+    SendOutcome, Transport, TransportObservation,
 };
+use crate::stream_usage::StreamUsage;
 use bytes::Bytes;
 use std::future::Future;
 use std::time::{Duration, Instant};
+
+// Only the optional copy for a subsequent release record and memory capture is bounded.
+// Wire delivery and processing a provider's usage event do not consume this budget.
+const LIVE_CAPTURE_BYTES: usize = 8 * 1024 * 1024;
 
 /// 基于 reqwest 的传输实现：裸 HTTP 直连上游，不经任何厂商 SDK。
 ///
@@ -113,6 +118,15 @@ impl Transport for ReqwestTransport {
         send: AdmittedSend,
         observation: &'a mut TransportObservation,
     ) -> impl Future<Output = SendOutcome> + Send + 'a {
+        self.send_admitted(send, observation, ResponseHandling::default())
+    }
+
+    fn send_admitted<'a>(
+        &'a self,
+        send: AdmittedSend,
+        observation: &'a mut TransportObservation,
+        handling: ResponseHandling,
+    ) -> impl Future<Output = SendOutcome> + Send + 'a {
         Box::pin(async move {
             let model = if self.codeassist_chat {
                 serde_json::from_slice::<serde_json::Value>(&send.payload)
@@ -133,8 +147,8 @@ impl Transport for ReqwestTransport {
                 req = req.header("content-type", "application/json");
             }
             let live = send.live;
-            let converts_response = self.codeassist_chat
-                || (self.subscription_responses_sse && send.target_url.ends_with("/responses"));
+            let subscription_sse = self.subscription_responses_sse
+                && (handling.responses || send.target_url.ends_with("/responses"));
             let body_bytes = send.payload.len() as u64;
             let Ok(req) = req.body(send.payload).build() else {
                 return SendOutcome::NotSent(NotSentReason::RejectedLocally);
@@ -173,22 +187,43 @@ impl Transport for ReqwestTransport {
                 .clone()
                 .unwrap_or_else(|| "application/json".into());
 
-            // 两种接收模式共用逐块累积 + 字节上限（review P2：非流式路径
-            // 此前用 resp.bytes() 一次性收集，max_buffer_bytes 完全不生效）。
-            // 首字节是 HTTP 正文的首个非空 chunk，不是模型首 token。
-            let mut body: Vec<u8> = Vec::with_capacity(16 * 1024);
-            let mut first_byte: Option<u64> = None;
-            let mut stream = resp.bytes_stream();
-            // 调用方拿到的必须就是上游的字节：非 200、非 SSE 或要转换的响应不提前交付。
+            let success = (200..300).contains(&status);
+            if subscription_sse && success && declared_content_type.is_none() {
+                content_type = "text/event-stream".into();
+            }
+            let sse = content_type
+                .split(';')
+                .next()
+                .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/event-stream"));
+            let responses_sse = success && (subscription_sse || (handling.responses && sse));
+            // Copilot may omit the stream MIME type. Its Chat adapter already
+            // knows the wire format from the request before normalization.
+            let copilot_sse = self.copilot_chat
+                && send.stream
+                && success
+                && send.target_url.ends_with("/chat/completions");
+            let parse_sse = sse || responses_sse || copilot_sse;
+            // A transformed response must never reach the caller via this byte-exact path.
             let live = live.filter(|_| {
                 status == 200
-                    && !converts_response
-                    && content_type
-                        .split(';')
-                        .next()
-                        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/event-stream"))
+                    && sse
+                    && !self.codeassist_chat
+                    && (!responses_sse || (handling.gateway_managed && send.stream))
             });
+            let retention = if !handling.gateway_managed {
+                self.max_buffer_bytes
+            } else if live.is_some() {
+                LIVE_CAPTURE_BYTES
+            } else {
+                // Full JSON and protocol conversions require the complete response.
+                usize::MAX
+            };
+            let mut events = parse_sse.then(StreamUsage::default);
+            let mut body = Vec::with_capacity(16 * 1024);
+            let mut first_byte = None;
+            let mut stream = resp.bytes_stream();
             let mut overflowed = false;
+            let mut received = 0_usize;
             loop {
                 match next_chunk(&mut stream).await {
                     None => break,
@@ -204,45 +239,69 @@ impl Transport for ReqwestTransport {
                             first_byte = Some(start.elapsed().as_millis() as u64);
                             observation.response_first_byte_ms = first_byte;
                         }
-                        if !overflowed
-                            && chunk.len() > self.max_buffer_bytes.saturating_sub(body.len())
-                        {
+                        if !overflowed && chunk.len() > retention.saturating_sub(body.len()) {
                             if live.is_none() {
-                                // 已送达且部分计费：不重发，向上标记不确定。
                                 return SendOutcome::IncompleteResponse {
                                     reason: SendIndeterminateReason::BufferLimitExceeded,
                                     status,
                                     response_first_byte_ms: first_byte,
                                 };
                             }
-                            // 调用方已经收到前面的内容：继续交付到上游结束，只是不再缓冲，这次发送仍按超限返回。
                             overflowed = true;
                             body = Vec::new();
                         }
                         if !overflowed {
                             body.extend_from_slice(&chunk);
                         }
+                        if let Some(parser) = &mut events {
+                            parser.push(&chunk).await;
+                            // A client may close immediately after the terminal event, before
+                            // the HTTP trailer. Preserve confirmed counters across cancellation.
+                            if parser.terminal_seen() && observation.forwarded_usage.is_none() {
+                                observation.forwarded_usage = parser.reported_usage().cloned();
+                            }
+                        }
                         if let Some(live) = &live {
+                            received = received.saturating_add(chunk.len());
+                            if responses_sse
+                                && events.as_ref().is_some_and(StreamUsage::terminal_seen)
+                            {
+                                live.mark_responses_terminal(received);
+                            }
                             live.forward(&content_type, chunk).await;
                         }
                     }
                 }
             }
-            // 上游正文到此完整结束，接收端据此结束对调用方的响应。
+            let complete_ms = start.elapsed().as_millis() as u64;
+            observation.response_complete_ms = Some(complete_ms);
+            let summary = match events {
+                Some(parser) => Some(parser.finish().await),
+                None => None,
+            };
             if let Some(live) = live {
+                if responses_sse && !summary.as_ref().is_some_and(|s| s.terminal_seen) {
+                    return SendOutcome::IncompleteResponse {
+                        reason: SendIndeterminateReason::LostAfterHandoff,
+                        status,
+                        response_first_byte_ms: first_byte,
+                    };
+                }
                 live.complete();
             }
+            let stream_usage = summary.and_then(|s| s.usage);
+            // Preserve reported counters even when the optional capture copy was discarded,
+            // or a terminal event cannot be reconstructed as a complete JSON document.
             if overflowed {
+                observation.forwarded_usage = stream_usage;
                 return SendOutcome::IncompleteResponse {
                     reason: SendIndeterminateReason::BufferLimitExceeded,
                     status,
                     response_first_byte_ms: first_byte,
                 };
             }
-            let complete_ms = start.elapsed().as_millis() as u64;
-            observation.response_complete_ms = Some(complete_ms);
             let upstream_body = Bytes::from(body);
-            let mut upstream_type = content_type.clone();
+            let upstream_type = content_type.clone();
             let mut body = upstream_body.clone();
             if self.copilot_chat
                 && send.target_url.ends_with("/chat/completions")
@@ -286,32 +345,26 @@ impl Transport for ReqwestTransport {
                     }
                 }
             }
-            if self.subscription_responses_sse
-                && send.target_url.ends_with("/responses")
-                && (200..300).contains(&status)
-            {
-                // These subscription routes explicitly request SSE. Like the upstream SDK,
-                // decode that protocol even when a peer omits Content-Type; a complete
-                // terminal response is still mandatory before Core can check release.
+            if responses_sse {
+                // Normalize the terminal response for capture and buffered clients only.
+                // Live Responses clients have already received the original event bytes.
                 let terminal = pc_gateway_protocol::buffered_subscription_response(&body);
                 match terminal {
                     Some(terminal) => {
-                        if declared_content_type.is_none() {
-                            upstream_type = "text/event-stream".into();
-                        }
                         body = terminal.into();
                         content_type = "application/json".into();
                     }
                     None => {
+                        observation.forwarded_usage = stream_usage;
                         return SendOutcome::IncompleteResponse {
                             reason: SendIndeterminateReason::LostAfterHandoff,
                             status,
                             response_first_byte_ms: first_byte,
-                        }
+                        };
                     }
                 }
             }
-            if body.len() > self.max_buffer_bytes {
+            if !handling.gateway_managed && body.len() > self.max_buffer_bytes {
                 return SendOutcome::IncompleteResponse {
                     reason: SendIndeterminateReason::BufferLimitExceeded,
                     status,
@@ -329,7 +382,11 @@ impl Transport for ReqwestTransport {
             } else {
                 None
             };
-            let usage = extract_usage(&body, &content_type);
+            let usage = if parse_sse && !self.codeassist_chat {
+                stream_usage
+            } else {
+                crate::stream_usage::json_usage(&body)
+            };
             SendOutcome::Delivered(RawResponse {
                 status,
                 body,
@@ -347,41 +404,6 @@ impl Transport for ReqwestTransport {
         // 放弃响应体即断开连接（连接池按目标隔离）。
         std::future::ready(())
     }
-}
-
-fn extract_usage(body: &[u8], content_type: &str) -> Option<serde_json::Value> {
-    let media_type = content_type.split(';').next().unwrap_or("").trim();
-    if !media_type.eq_ignore_ascii_case("text/event-stream") {
-        return serde_json::from_slice::<serde_json::Value>(body)
-            .ok()
-            .and_then(|v| v.get("usage").filter(|v| v.is_object()).cloned());
-    }
-    // Usage-only Chat chunks and Responses terminal events. Do not infer missing usage.
-    // Join multi-line SSE data, reset at blank lines, and retain only the latest usage.
-    let text = std::str::from_utf8(body).ok()?;
-    // SSE ignores one BOM at stream start; keep the original response bytes intact.
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut data = String::new();
-    let mut usage = None;
-    for line in text.lines().chain(std::iter::once("")) {
-        if line.is_empty() {
-            if let Ok(value) = serde_json::from_str::<serde_json::Value>(&data) {
-                let found = value
-                    .get("usage")
-                    .or_else(|| value.get("response")?.get("usage"));
-                if let Some(found) = found.filter(|v| v.is_object()) {
-                    usage = Some(found.clone());
-                }
-            }
-            data.clear();
-        } else if let Some(line) = line.strip_prefix("data:") {
-            if !data.is_empty() {
-                data.push('\n');
-            }
-            data.push_str(line.strip_prefix(' ').unwrap_or(line));
-        }
-    }
-    usage
 }
 
 /// 不引入 futures-util 依赖的 next()：用标准库 poll_fn 轮询 Stream。

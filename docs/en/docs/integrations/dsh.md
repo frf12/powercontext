@@ -725,12 +725,14 @@ adding a second entry. Export the gateway's `PC_GATEWAY_API_KEY` value as `PC_GA
 `strict: false`. The gateway forwards tool definitions as DSH sends them, so without the switch the upstream fails as
 described in [Use a custom Responses API provider](#use-a-custom-responses-api-provider).
 
-Use the Responses API. DSH always streams. On the Responses route, the gateway calls the model without streaming and
-replays the checked response to DSH as a stream, so the turn completes and is captured. On the Chat Completions route
-(`api: openai-completions`), the gateway forwards DSH's streamed request. An enforcing Core withholds the streamed
-response, and the gateway returns HTTP 400. With a non-enforcing Core, including the default `disabled` mode, the
-gateway releases the stream unchanged. With `PC_GATEWAY_SEDIMENT=on`, it also assembles the assistant's text from a
-terminal stream and captures the completed turn.
+DSH always streams. Use the Responses API. With both components updated and protection `disabled`, the gateway
+can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core
+grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming
+clients.
+
+`api: openai-completions` selects Chat Completions. An enforcing Core withholds streamed Chat Completions
+responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
+`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 ### Turn the plugin's prompt recall and capture off
 

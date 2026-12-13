@@ -66,7 +66,7 @@ An embedded Runtime's default key is ephemeral. There is no stored prompt or res
 Call `POST /v1/context/check`, operation `check_context`, at two distinct points:
 
 1. `before_send`: after native provider rendering and cache settings, before writing any model request.
-2. `before_release`: after collecting the complete raw response, before exposing content, tool arguments, or errors.
+2. `before_release` checks the complete raw response before delivery unless Core permits early delivery for that request.
 
 Both use root `scope_id`, current authentication/delegation, and current Scope/resource authorization.
 `scope.read` does not grant model spending or tool execution. Request fields cannot turn off deployment policy.
@@ -115,7 +115,7 @@ the prepared value. A gateway must not mask an approved request or restore value
 reuse that approval for the changed bytes. A changed payload needs its own admission; this API supplies no
 placeholder mapping or authorization to reverse a privacy transformation.
 
-When response conversion changes the provider bytes, include the original response in `upstream_payload` on `before_release`. Core inspects the original JSON or Responses SSE as well as the exact final payload; the two bodies share the response byte limit. Upgrade Core before a Gateway that sends this field. Older Core versions reject it and do not authorize release.
+When response conversion changes the provider bytes, include the original response in `upstream_payload` on `before_release`. In `enforcing` mode, Core inspects both the original JSON or Responses SSE and the exact final payload. In every mode except `disabled` the two bodies share a 1 MiB limit or a lower configured `max_response_bytes`. Upgrade Core before a Gateway that sends this field. Older Core versions reject it and do not authorize release.
 
 Callers requiring complete privacy checks accept only `allow` with `coverage.complete=true`. `block` and `withhold` return HTTP
 200 because a decision was made, but neither permits execution. Invalid carriers/locators return 422; authorization
@@ -134,12 +134,16 @@ is separate from its five-minute response-correlation deadline. Pass it as `requ
 Current policy, identity, and retained context dependencies are checked again. A release permit cannot authorize a
 new request, and correlation never extends the send deadline. These permits do not provide exactly-once execution.
 
-While protection is `disabled`, an allowed `before_send` also returns `early_release: true`. It permits the executor
-to forward the response of that request to its caller while it arrives, because this mode inspects no response. The
-permission belongs to that one request and is settled before any byte is forwarded; Core does not interrupt a response
-that is already being forwarded. The executor still calls `before_release` with the complete response, which
-correlates it with the request binding. In `shadow`, `advisory`, and `enforcing` modes the field is absent and the
-executor releases nothing before `before_release` allows it.
+With protection `disabled`, Core advertises `context_protection.limits.gateway_managed_response=true` and
+sets no response byte limit. The capability alone does not authorize delivery. Each allowed `before_send`
+also grants `early_release: true` for that send. See [streamed replies](deploy-server.md#streamed-replies)
+for eligible routes. Core does not interrupt a stream already being forwarded.
+
+After early delivery, the gateway calls `before_release` with the complete retained response and the request
+binding. If a live stream exceeds the 8 MiB retention budget, the gateway continues forwarding, skips the
+final release record and capture, and accounts for usage independently. It never submits a partial response
+as complete. In `shadow`, `advisory` and `enforcing`, the early-release permission is absent and the executor
+waits for `before_release` approval before delivery.
 
 The public carrier currently supports complete JSON. With explicit `allow_streaming=true`, the local protected
 transport also supports OpenAI Chat SSE with a single choice and Responses SSE ending in a successful

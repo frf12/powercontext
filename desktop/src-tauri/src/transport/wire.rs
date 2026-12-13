@@ -1048,6 +1048,13 @@ pub struct ContextProtectionCapabilitiesLimits {
         skip_serializing_if = "Option::is_none"
     )]
     pub gateway_managed_input: Option<bool>,
+    /// True only when privacy inspection is disabled and Core sets no response size limit. If absent or false, the combined before-release limit still applies. Forwarding a response early always requires the before_send verdict for that request to grant early_release.
+    #[ts(optional)]
+    #[serde(
+        rename = "gateway_managed_response",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub gateway_managed_response: Option<bool>,
     #[serde(rename = "binding_bytes")]
     pub binding_bytes: i64,
     #[serde(rename = "prepared_contexts")]
@@ -1087,6 +1094,7 @@ impl ContextProtectionCapabilitiesLimits {
         ContextProtectionCapabilitiesLimits {
             payload_bytes,
             gateway_managed_input: None,
+            gateway_managed_response: None,
             binding_bytes,
             prepared_contexts,
             dependencies,

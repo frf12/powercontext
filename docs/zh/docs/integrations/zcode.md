@@ -285,7 +285,7 @@ ZCode 0.16.9 仅首次将 `~/.zcode/cli/config.json` 复制到 `~/.zcode/v2/prov
 }
 ```
 
-- **流式与 Responses API**：ZCode 始终发起流式请求，请使用 Responses 路由（gateway 以非流式调用上游模型后再重放流式响应）。
+- ZCode 始终发起流式请求，建议**使用 Responses API**。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。
 - **容量与压缩阈值**：Core 推理保护为 `disabled` 时，Gateway 默认按启动时的系统内存设置[模型输入上限](../operate/deploy-server.md#gateway-字节容量)（512 MiB 至 2 GiB），其他模式最多为 1 MiB。搭配旧版 Core 时，取 Gateway 上限与 Core 声明值的较小者。请求到达时超限返回 HTTP 413，注入上下文或加入成本指引后超限返回 HTTP 403 和 `request_payload_too_large`，两种情况均不调用模型。ZCode 0.16.9 会在 `contextWindow - 34000`（示例 `128000` 约为 `94000` token）时触发压缩，为注入内容留出充足余量。
 - **Scope 请求头**：`X-PowerContext-Scope-ID` 应设为 `node ~/.zcode/cli/plugins/powercontext/scripts/scope.mjs resolve --cwd /absolute/project` 输出的 `scope_id`（并在启动环境同步设置 `POWERCONTEXT_ZCODE_SCOPE_ID`）；未发送该头时 gateway 使用 `PC_GATEWAY_DEFAULT_SCOPE`（默认 `gateway:default`）。注意任何可调用 gateway 的客户端均能使用凭据有权访问的任意 Scope，见[Gateway 请求 Scope](../operate/deploy-server.md#gateway-请求-scope)。在组合部署（`PC_GATEWAY_CORE_UDS`）中，插件的 Server URL 可直接指向 gateway 地址。
 

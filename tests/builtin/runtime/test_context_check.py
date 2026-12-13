@@ -419,19 +419,26 @@ async def test_total_utf8_budget_is_enforced_before_policy():
 @pytest.mark.anyio
 @pytest.mark.parametrize("mode", ["shadow", "advisory", "enforcing"])
 async def test_checked_modes_keep_one_mib_even_with_a_larger_policy(mode):
-    config = _config(mode=mode, max_payload_bytes=8 * 1024 * 1024)
+    config = _config(mode=mode, max_payload_bytes=8 * 1024 * 1024, max_response_bytes=8 * 1024 * 1024)
+    codec = BindingCodec()
     with pytest.raises(ContextCheckTooLargeError):
-        await _check(_send("x" * 1_048_576), BindingCodec(), config=config)
+        await _check(_send("x" * 1_048_576), codec, config=config)
+    send = await _check(_send(), codec, config=config)
+    with pytest.raises(ContextCheckTooLargeError):
+        await _check(_release(send.binding, text="x" * 1_048_576), codec, config=config)
 
 
 @pytest.mark.anyio
-async def test_disabled_ignores_inspection_limit_without_expanding_release():
-    config = _config(mode="disabled", max_payload_bytes=256, max_response_bytes=8 * 1024 * 1024)
+async def test_disabled_ignores_inspection_limits_but_correlates_large_replies():
+    config = _config(mode="disabled", max_payload_bytes=256, max_response_bytes=256)
     codec = BindingCodec()
     send = await _check(_send("x" * 1_048_576), codec, config=config)
     assert send.decision == "allow" and send.binding
-    with pytest.raises(ContextCheckTooLargeError):
-        await _check(_release(send.binding, text="x" * 1_048_576), codec, config=config)
+    reply = _release(send.binding, text="x" * 1_048_576)
+    release = await _check(reply, codec, config=config)
+    assert release.decision == "allow" and release.binding
+    wrong_identity = await _check(reply, codec, config=config, binding_identity="user:bob")
+    assert wrong_identity.decision == "withhold" and wrong_identity.binding is None
 
 
 def test_phase_dto_and_headers_do_not_accept_cross_phase_or_authority_override():
@@ -803,8 +810,9 @@ async def test_codeassist_error_release_still_requires_content_inspection(protoc
 
 
 @pytest.mark.anyio
-async def test_upstream_and_final_response_bodies_share_the_response_limit():
-    config = _config(max_response_bytes=1024)
+@pytest.mark.parametrize("mode", ["shadow", "advisory", "enforcing"])
+async def test_upstream_and_final_response_bodies_share_the_response_limit(mode):
+    config = _config(mode=mode, max_response_bytes=1024)
     codec = BindingCodec()
     send = await _check(_send(), codec, config=config)
     release = _release(send.binding, text="safe" * 130)

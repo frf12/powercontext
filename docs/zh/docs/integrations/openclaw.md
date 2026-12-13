@@ -180,7 +180,7 @@ openclaw gateway restart
 
 ### 路由、容量与环境配置
 
-- **使用 Responses 路由**：在 `openai-responses` 路由上，gateway 以非流式调用上游模型，完成检查与采集后重放流式事件；若使用 `api: "openai-completions"`（Chat Completions 路由），gateway 在非 enforcing 模式下原样放行流式响应并在 `PC_GATEWAY_SEDIMENT=on` 时拼接采集完成回合，enforcing 模式下则会拦截流式响应并返回 HTTP 400。
+- **使用 Responses 路由**时选择 `openai-responses`。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `api: "openai-completions"` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。若已开启 `PC_GATEWAY_SEDIMENT=on` 且保留了完整的流，Gateway 可采集完成的回合。
 - **控制 `contextWindow` 触发提前压缩**：Core 推理保护为 `disabled` 时，Gateway 默认按启动时的系统内存设置[模型输入上限](../operate/deploy-server.md#gateway-字节容量)（512 MiB 至 2 GiB），其他模式最多为 1 MiB。搭配旧版 Core 时，取 Gateway 上限与 Core 声明值的较小者。请求到达时超限返回 HTTP 413，注入上下文或加入成本指引后超限返回 HTTP 403 和 `request_payload_too_large`，两种情况均不调用模型。由于 OpenClaw 每次发送完整会话历史，建议将 `contextWindow` 设得足够低（OpenClaw 在每轮结束后、下一轮前于上下文超过 `contextWindow` 减去至少 20000 token 预留时触发压缩；示例中的 `128000` 会在约 108,000 token / 约 432 KB 时触发压缩，为注入上下文、工具结果和 JSON 开销留出充足余量）。
 - **Core 模式与目标**：由于 OpenClaw 不向自定义 provider 发送 `store` 字段，请让 Core 运行在非 enforcing 模式（`disabled`、`shadow` 或 `advisory`），变更模式后须重启 gateway。无论何种模式，Core 均须为 `PC_GATEWAY_UPSTREAM_PROFILE`（默认 `default`）配置受支持目标（否则以 `target_unsupported` 返回 HTTP 400），见[配置受支持的目标](../operate/inference-protection.md#配置受支持的目标)。
 - **环境变量与鉴权**：设置 `PC_GATEWAY_UPSTREAM_URL_RESPONSES`、`PC_GATEWAY_UPSTREAM_API_KEY_RESPONSES` 和 `PC_GATEWAY_SEDIMENT=on`。Core 启用鉴权时，将 `PC_GATEWAY_CORE_TOKEN` 设为服务身份，在 `POWERCONTEXT_SERVER_ACCESS_DEPLOYMENT_ID`（默认 `powercontext`）对应 Server 资源上授予 `server.observer`，并在目标 Scope 上授予 `scope.contributor`（包含 `scope.read`；仅 `scope.viewer` 无法写入采集内容）。

@@ -85,6 +85,8 @@ pub struct AppState {
     pub default_scope: String,
     /// Negotiated model input limit in bytes; zero pauses model routes.
     pub max_body_bytes: usize,
+    /// Core can accept complete uninspected responses from a native stream.
+    pub gateway_managed_response: bool,
     /// 部署选择的目标绑定模式；`bound` 时 Core 是唯一目标来源。
     pub target_posture: TargetPosture,
     pub degrade: pc_gateway_core::DegradePolicy,
@@ -349,6 +351,9 @@ async fn main() {
             None
         }
     };
+    let gateway_managed_response = capabilities
+        .as_ref()
+        .is_some_and(|caps| !caps.enforcing && caps.limits.gateway_managed_response);
     let (model_body_bytes, input_budget_bytes) =
         input_capacity::model_limits(capabilities.as_ref(), configured_body_bytes);
     // Upgrading Core alone must not migrate existing model routes. Required mode
@@ -444,6 +449,7 @@ async fn main() {
     let core_link = core_link.with_target_resolution(target_posture == TargetPosture::Bound);
 
     let state = Arc::new(AppState {
+        gateway_managed_response,
         executor: Arc::new(
             Executor::new(
                 core_link.clone(),
@@ -451,6 +457,7 @@ async fn main() {
                 NonZeroU32::new(max_attempts).expect("max_attempts > 0"),
             )
             .with_input_limit(model_body_bytes)
+            .with_gateway_managed_response(gateway_managed_response)
             .with_source_token_limit(pc_gateway_core::source_token_limit(
                 capabilities
                     .as_ref()

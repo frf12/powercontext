@@ -189,12 +189,14 @@ values are derived from Pi's source and the limits; they were not measured. A mu
 often, because after compaction a request still carries the tool definitions, system prompt, summary, and about 20000
 recent tokens (`compaction.keepRecentTokens`).
 
-Use the Responses API. Pi always streams. On the Responses route, the gateway calls the model without streaming and
-replays the checked response to Pi as a stream, so the turn completes and is captured. On the Chat Completions route
-(`openai-completions`), the gateway forwards Pi's streamed request. An enforcing Core withholds the streamed response,
-and the gateway returns HTTP 400. With a non-enforcing Core, including the default `disabled` mode, the gateway
-releases the stream unchanged. With `PC_GATEWAY_SEDIMENT=on`, it also assembles the assistant's text from a terminal
-stream and captures the completed turn.
+Pi always streams. Use the Responses API. With both components updated and protection `disabled`, the gateway
+can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core
+grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming
+clients.
+
+`openai-completions` selects Chat Completions. An enforcing Core withholds streamed Chat Completions responses
+and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
+`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 In a combined deployment (`PC_GATEWAY_CORE_UDS`), the gateway forwards Core API requests to Core with the client's own
 credentials, so `POWERCONTEXT_PI_BASE_URL` can be the gateway's address.

@@ -33,6 +33,7 @@ from powercontext.builtin.inference.model_payload import parse_model_json
 from powercontext.builtin.inference.privacy import (
     InferenceProtectionConfig,
     PrivacyCoverage,
+    PrivacyPhase,
     PrivacyPolicy,
 )
 from powercontext.builtin.runtime.context_bindings import BindingCodec, ContextBindingError
@@ -52,11 +53,12 @@ _GOOGLE_LOCATION = re.compile(r"^/request/contents/(0|[1-9][0-9]*)/parts/(0|[1-9
 _MESSAGE_LOCATION = re.compile(r"^/(messages|input)/(0|[1-9][0-9]*)/content(?:/(0|[1-9][0-9]*)/text)?$")
 
 
-def check_input_limit(config: InferenceProtectionConfig) -> int | None:
-    """Return the Core inspection bound or delegate input sizing to the gateway."""
+def check_body_limit(config: InferenceProtectionConfig, phase: PrivacyPhase) -> int | None:
+    """Return the combined Core inspection bound for one phase, or None when disabled."""
     if config.mode == "disabled":
         return None
-    return min(config.max_payload_bytes, MAX_CHECK_BODY_BYTES)
+    configured = config.max_payload_bytes if phase == "before_send" else config.max_response_bytes
+    return min(configured, MAX_CHECK_BODY_BYTES)
 
 
 class ContextCheckTooLargeError(PowerContextError):
@@ -107,7 +109,7 @@ class PreparedContextLocation(_CheckModel):
 
 class UpstreamResponsePayload(_CheckModel):
     content_type: str = Field(min_length=1, max_length=1024, pattern=r"^[^\r\n]+$", strict=True)
-    body: str = Field(min_length=2, max_length=MAX_CHECK_BODY_BYTES, strict=True)
+    body: str = Field(min_length=2, strict=True)
 
 
 class CheckContextBeforeSend(_CheckModel):
@@ -415,11 +417,7 @@ def _bounded_payload_bodies(request: CheckContextRequest, config: InferenceProte
         upstream_body = upstream.body.encode("utf-8") if upstream is not None else b""
     except UnicodeEncodeError:
         raise InvalidRuntimeRequestError("context-payload-encoding") from None
-    limit = (
-        check_input_limit(config)
-        if request.phase == "before_send"
-        else min(config.max_response_bytes, MAX_CHECK_BODY_BYTES)
-    )
+    limit = check_body_limit(config, request.phase)
     if limit is not None and len(body) + len(upstream_body) > limit:
         raise ContextCheckTooLargeError
     return body, upstream_body

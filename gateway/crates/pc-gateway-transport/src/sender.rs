@@ -41,6 +41,7 @@ pub struct LiveResponse {
 #[derive(Debug, Default)]
 struct LiveShared {
     content_type: OnceLock<String>,
+    responses_terminal_offset: OnceLock<usize>,
     complete: AtomicBool,
 }
 
@@ -63,6 +64,11 @@ impl LiveOutput {
     /// 不占用出口的观察句柄：出口都销毁后仍能回答是否交出过内容。
     pub fn progress(&self) -> LiveProgress {
         LiveProgress(self.shared.clone())
+    }
+
+    /// Mark the chunk that completes a Responses terminal event, before enqueuing it.
+    pub fn mark_responses_terminal(&self, offset: usize) {
+        let _ = self.shared.responses_terminal_offset.set(offset);
     }
 
     /// 上游正文已经完整读完，交出的块就是全部响应。
@@ -97,6 +103,11 @@ impl LiveResponse {
 
     pub fn poll_next(&mut self, cx: &mut Context<'_>) -> Poll<Option<Bytes>> {
         self.chunks.poll_recv(cx)
+    }
+
+    /// Only delivery through this offset counts as reaching the Responses protocol end.
+    pub fn responses_terminal_offset(&self) -> Option<usize> {
+        self.shared.responses_terminal_offset.get().copied()
     }
 
     /// 上游响应的 Content-Type；第一块到达之前为 `None`。
@@ -181,6 +192,14 @@ pub enum SendIndeterminateReason {
     BufferLimitExceeded,
 }
 
+/// Per-attempt handling determined by Core capability discovery and the current verdict.
+/// Transports without native streaming support keep their existing checked path.
+#[derive(Clone, Copy, Default)]
+pub struct ResponseHandling {
+    pub responses: bool,
+    pub gateway_managed: bool,
+}
+
 /// Facts from the actual transport, retained even when its future is cancelled.
 #[derive(Default)]
 pub struct TransportObservation {
@@ -189,6 +208,8 @@ pub struct TransportObservation {
     pub response_first_byte_ms: Option<u64>,
     pub response_complete_ms: Option<u64>,
     pub anthropic_usage: Option<serde_json::Value>,
+    /// Provider-reported counters survive discarding the optional capture copy of a live stream.
+    pub forwarded_usage: Option<serde_json::Value>,
 }
 
 /// 传输器抽象；实现保证只发送 `AdmittedSend`（类型上无法构造未准入的发送）。
@@ -201,6 +222,15 @@ pub trait Transport: Send + Sync {
         _observation: &'a mut TransportObservation,
     ) -> impl Future<Output = SendOutcome> + Send + 'a {
         self.send(send)
+    }
+
+    fn send_admitted<'a>(
+        &'a self,
+        send: AdmittedSend,
+        observation: &'a mut TransportObservation,
+        _handling: ResponseHandling,
+    ) -> impl Future<Output = SendOutcome> + Send + 'a {
+        self.send_observed(send, observation)
     }
 
     /// 尽力取消上游（strict 检查失败/缓冲超限时必需）。

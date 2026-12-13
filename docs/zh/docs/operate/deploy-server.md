@@ -227,36 +227,33 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 
 ### 流式回复
 
-默认情况下，Gateway 在回复完整且 `before_release` 准许之后才交付。流式客户端要等模型全部生成完，才一次收到整段流。
+保护模式为 `disabled` 时，Core 会在每次准许的 `before_send` 中返回 `early_release: true`。若 Gateway 启动时确认 Core 未启用强制检查，且客户端请求 `stream: true`，Gateway 即可将上游返回的 HTTP 200 原生 SSE 边接收边转发。提前交付许可只对当次发送有效。
 
-Core 的保护模式为 `disabled` 时，准许的 `before_send` 带有 `early_release: true`。Gateway 会把流式的 Chat Completions 回复在到达时转发给客户端。
+- **Responses** 还要求 Core 在启动时声明 `context_protection.limits.gateway_managed_response=true`。使用 API key 或 Codex、Kimi、Copilot 订阅时，Gateway 会为 `/gateway/v1/responses` 请求上游流式响应，并将原始事件转发给客户端。
+- **Chat Completions** 在 `/gateway/v1/chat/completions` 上支持 API key 上游实时转发，兼容已支持提前交付许可的旧版 Core。
+- **完整缓冲**适用于非流式请求、上游回退至 JSON、错误响应及需要转换的回复（例如 Grok 工具名还原）。未获提前交付许可或保护模式为 `shadow`、`advisory`、`enforcing` 时，Gateway 也会等收齐响应并通过 Core 检查后再交付。Responses 流式客户端会收到已获准 JSON 的 SSE 重放结果。升级 Core 或修改保护模式后需重启 Gateway。
 
-- **适用条件**：请求发到 `/gateway/v1/chat/completions` 且 `stream: true`，上游使用 API key，并以 HTTP 200 和 `text/event-stream` 应答。客户端收到的是上游的原始字节。
-- **事后记录**：Gateway 仍缓冲整段回复，用完整正文调用 `before_release`，并沉淀这个回合。这些步骤在客户端拿到回复之后进行，不再推迟回复。
-- **仍等完整回复**：`shadow`、`advisory`、`enforcing`，启动时发现 Core 为 enforcing 的 Gateway，Responses 路由，OAuth 订阅，以及上游返回错误或非流式回复。针对 enforcing Core 启动的 Gateway 在重启之前不采用这项许可。
+Core 委托响应处理时，Gateway 为每条实时转发的流最多保留 8 MiB 副本，交付后用完整正文和请求绑定执行 `before_release`，并按配置沉淀回合。副本超过 8 MiB 时，Gateway 会丢弃副本，继续转发至结束，跳过最终放行记录和本次沉淀。调用记录显示 `early_release: true`、`withheld` 和一次 `buffer_limit_exceeded` 尝试。事后检查失败或 Core 不可用时，已交付的内容也不会撤回，该回合不沉淀。
 
-响应正文在上游正文结束时结束。
+[用量统计](gateway-evidence.md)独立解析 SSE，单个事件超过 32 MiB 时切换为增量 JSON 解析。即使沉淀副本超限，仍保留上游报告的输入、输出和缓存命中 token 数。无法获取的计数保持未知。
 
-- **提前断开**：客户端在上游结束之前断开时，调用以 `request_cancelled` 取消。对上游的请求被丢弃，回合不沉淀。
-- **已经收完**：客户端已经拿到流的结束标记（`data: [DONE]`）或上游的全部正文之后，再断开不再取消调用。放行记录与沉淀在连接结束后最多还有 20 秒，同时受原来的 180 秒期限和停机排空期限约束。模型并发许可保持到它们完成或被停止。
-- **上游中途停止**：Gateway 异常结束客户端连接，而不是正常结束这段流。残缺的回复不会被当成完整回复。
-
-转发中的回复超过响应缓冲上限时，仍然转发到结束，但不沉淀，也没有放行记录。调用记录为 `withheld`，并有一次 `buffer_limit_exceeded` 尝试。回复转发之后放行检查失败或 Core 不可用时，已交付的内容无法收回：调用记录保留这一结果和 `early_release`，回合不沉淀。
+客户端在流结束前断开时，Gateway 以 `request_cancelled` 取消调用，该回合不沉淀。Gateway 已交出 Responses 终止事件、Chat 的 `data: [DONE]` 或上游全部正文后，客户端断开不再取消收尾处理。连接结束后，模型并发许可最多再保留 20 秒，仍受原来的 180 秒期限和停机排空期限约束。上游中途失败时，Gateway 异常结束客户端连接。
 
 ### Gateway 字节容量
 
 启动时 Gateway 从 `/v1/capabilities` 读取 `ContextProtectionCapabilities`：
 
 - **启动校验**：要求 `check_versions`、`payload_versions`、`reuse_versions`、`reuse_families`、`enforcing` 与 `limits` 字段完整、包含 `v1` 且 `limits.payload_bytes` 为正整数。
-- **降级与生效时机**：能力发现失败或字段无效时，两个模型入口返回 HTTP `503`（`/healthz` 与 Core/MCP 转发不受影响；恢复或调大上限后需重启 Gateway 生效）。每次发送与释放仍受 Core 实时校验约束，Core 启动后收紧限制会立即拒绝超限调用。
+- **降级与生效时机**：能力发现失败或字段无效时，两个模型入口返回 HTTP `503`（`/healthz` 与 Core/MCP 转发不受影响；恢复或调大上限后需重启 Gateway 生效）。每次发送均需 Core 重新准入，放行时机见[流式回复](#流式回复)。
 
 - **输入额度**由[推理保护](inference-protection.md)模式决定。默认的 `disabled` 模式下，Core 声明 `context_protection.limits.gateway_managed_input=true`，由 Gateway 限制模型输入大小。Core 在 `before_send` 不限制正文大小，`max_payload_bytes` 不生效，`payload_bytes` 仅供旧客户端兼容使用。`shadow`、`advisory`、`enforcing` 模式下，Core 上限为 1 MiB，配置更小的 `max_payload_bytes` 可收紧。未声明委托时（包括旧版 Core），Gateway 取自身上限与 Core 声明值的较小者。要启用委托，需同时更新两端并重启 Gateway。
 - **单请求上限**默认为启动时检测到的系统总内存 `M` 的 1/16，最低 512 MiB、最高 2 GiB。Linux 存在更小的 cgroup 内存限额时以该限额为准。无法检测内存时使用 512 MiB。可将 `PC_GATEWAY_MAX_BODY_BYTES` 设为十进制字节数来调高或调低上限。设为零时禁用模型输入，返回 HTTP 503 和 `input_capacity_disabled`。非法值会阻止 Gateway 启动。
 - **并发正文预算**在 Core 委托时适用于至少 1 MiB 的模型请求。总预算为 `max(M / 32, 64 MiB)`，内存未知时为 64 MiB。单个请求超过总预算但未超过单请求上限时，可以独占预算。预算冲突立即返回 HTTP 503。小于 1 MiB 的请求不计入该预算。解析和缓冲还会消耗额外内存，预算不代表进程 RSS 上限。
 - **请求大小检查**覆盖入口的 `Content-Length` 和分块读取的实际字节，超限返回 HTTP 413。Chat 和 Responses 在注入或重放上下文、加入固定指令并完成协议渲染后，再次检查最终 UTF-8 JSON 正文。超限时返回 HTTP 403 和 `request_payload_too_large`，不调用模型。
-- **Core 访问范围**应限制为可信调用方，或将 Core 部署在 Gateway 后方。`disabled` 模式下，即使显式配置了 [Server HTTP 请求体上限](configuration.md)，Core 也不会限制 `POST /v1/context/check` 的外层 HTTP 请求体大小。JSON 解析、正文校验和上下文绑定检查仍会执行。在 `before_release` 阶段一同提交的最终响应与上游原始响应合计最多 1 MiB。
-- **响应缓冲上限**：固定长度与 chunked/SSE 上游响应默认缓冲上限均为 `1 MiB`（传输层显式配置可进一步收紧；输入 `payload_bytes` 不控制输出额度，且 Core 自身检查上限可能更低；UDS 客户端的 `8 MiB` RPC 上限仅用于内部通信）。响应超限时丢弃响应体，返回 HTTP `400 response_buffer_limit_exceeded`，不释放前缀也不重发。已经按[流式回复](#流式回复)提前转发的回复除外：那种回复会转发到结束，缺少的是沉淀和放行记录。执行记录记为 `Withheld` 与 `PossiblySent`，上游仍可能已计费。较小的完整响应仍须通过 `before_release` 后方可释放。
-- **并发、超时与停机排空**：
+- **Core 访问范围**应限制为可信调用方，或将 Core 部署在 Gateway 后方。`disabled` 模式下，即使显式配置了 [Server HTTP 请求体上限](configuration.md)，Core 也不会限制 `POST /v1/context/check` 的外层 HTTP 请求体大小。JSON 校验和绑定检查仍会执行。
+- **响应大小**独立于 `payload_bytes` 和 `PC_GATEWAY_MAX_BODY_BYTES`。`disabled` 模式下，Core 声明 `context_protection.limits.gateway_managed_response=true`，忽略 `max_response_bytes`。若同时获得当次发送的提前交付许可，Gateway 不限制整次响应的字节数。[实时转发](#流式回复)只保留有限的沉淀副本。需要完整缓冲时，内存用量可能随响应大小增长。超时和并发限制仍然生效。
+- **未获得上述能力或许可时**，Gateway 保留 1 MiB 响应缓冲上限。`shadow`、`advisory`、`enforcing` 模式下，原始响应和最终响应合计还需满足 Core 的 1 MiB 上限或更小的 `max_response_bytes`。交付前传输缓冲超限返回 HTTP 400 和 `response_buffer_limit_exceeded`。Gateway 不交付任何正文，也不重发，上游可能已经计费。已经开始转发的 Chat 流会继续到结束。UDS 客户端接收 Core RPC 回复的 8 MiB 限制单独计算。
+- **其他传输限制**
   - 透明 Core/MCP 转发的请求体上限默认为 16 MiB，显式设置 `PC_GATEWAY_MAX_BODY_BYTES` 时使用该值。
   - `PC_GATEWAY_MAX_CONCURRENT`（默认 `64`）分别独立限制模型调用与 fallback 调用并发（活跃 fallback SSE 不占用模型名额，两类合计上限为配置值两倍；`/healthz` 豁免）。模型并发许可覆盖 HTTP/1 连接与本地交付直至响应缓冲写入完毕（响应声明 `Connection: close`）；fallback 许可随响应 body 持有直至 drop，保留认证、keep-alive 与流式转发。
   - 模型调用受 `180 秒`单调总期限约束（覆盖入口、执行与本地交付）；到期直接终止连接并尽力返回错误 JSON（可能截断部分响应）。检测到客户端断连时以 `request_cancelled` 停止本地处理，转发中的回复已经完整之后除外（见[流式回复](#流式回复)）。静默断网由 180 秒期限兜底。已确认的终态与发送事实予以保留（如 `ReleaseAuthorized`、`ResponseReceived`），取消不触发重发。

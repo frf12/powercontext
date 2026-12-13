@@ -250,10 +250,14 @@ gateway's `PC_GATEWAY_API_KEY` value as its `apiKey`, and select its model, for 
 }
 ```
 
-`PC_GATEWAY_KEY` must reach OpenClaw's Gateway service, for example through `~/.openclaw/.env`. On the Responses route
-the gateway calls the model without streaming and replays the checked response as a stream, so a streamed turn completes
-and is captured. With `api: "openai-completions"`, the gateway forwards a streamed request on the Chat Completions route
-and releases the stream unchanged; with `PC_GATEWAY_SEDIMENT=on`, it captures the completed turn from it.
+Make `PC_GATEWAY_KEY` available to OpenClaw's Gateway service, for example through `~/.openclaw/.env`. Use the
+Responses route. With both components updated and protection `disabled`, the gateway can
+[forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core grants
+early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming clients.
+
+`api: "openai-completions"` selects Chat Completions. An enforcing Core withholds streamed Chat Completions
+responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
+`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
 from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,

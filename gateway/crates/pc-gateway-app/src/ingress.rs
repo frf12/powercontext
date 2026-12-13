@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 模型入口：OpenAI 兼容 `/gateway/v1/chat/completions`。
+//! 模型入口：OpenAI 兼容的 Chat Completions 与 Responses。
 //! 客户端只改 Base URL 与 API Key 即接入（PR #2199 产品形态）。
 
 use crate::codex_task_outcome_guidance::CODEX_TASK_OUTCOME_GUIDANCE;
@@ -330,8 +330,8 @@ pub async fn extract(
 }
 
 /// 前缀请求：原始请求的 input 依次接上终止响应的输出（去掉 `id`/`status`，与客户端重放的形式一致）、Core 的
-/// 指令和指令之后的对话。其余字段（工具、`prompt_cache_key`、推理设置等）不变，只把 `tool_choice` 设为 `none`、改为非流式，
-/// 并在 Core 给出时设置输出上限：这些字段不影响前缀缓存。
+/// 指令和指令之后的对话。保留工具、`prompt_cache_key`、推理设置等前缀字段，
+/// 将 `tool_choice` 设为 `none`、改为非流式并移除流式选项，按 Core 要求设置输出上限。
 fn prefixed_request(
     prefix: &pc_gateway_core::PrefixEntry,
     request: &ExtractRequest,
@@ -370,6 +370,7 @@ fn prefixed_request(
     }
     body["tool_choice"] = "none".into();
     body["stream"] = false.into();
+    body.as_object_mut()?.remove("stream_options");
     if let Some(limit) = request.max_output_tokens {
         body["max_output_tokens"] = limit.into();
     }
@@ -613,6 +614,7 @@ async fn ingress_model(
     }
     use pc_gateway_evidence::{CallStage, StageTimer};
     let classify = StageTimer::new(telemetry, CallStage::Classify);
+    let subscription_kind = state.subscription.as_ref().map(|auth| auth.kind());
     let mut client_stream = false;
     let canonical = match format {
         Format::Chat => {
@@ -675,7 +677,7 @@ async fn ingress_model(
                     crate::steering::insert(&mut r.input, text);
                 }
             }
-            match to_canonical_responses(r) {
+            match responses_for_upstream(r, state.gateway_managed_response, subscription_kind) {
                 Ok(c) => c,
                 Err(msg) => {
                     return (
@@ -718,7 +720,6 @@ async fn ingress_model(
         )
             .into_response();
     }
-    let subscription_kind = state.subscription.as_ref().map(|auth| auth.kind());
     if subscription_kind == Some(pc_gateway_auth::Subscription::Codex)
         && matches!(format, Format::Chat)
     {
@@ -835,11 +836,10 @@ async fn ingress_model(
             },
         );
     }
-    // A streamed Chat reply that reaches the client unchanged can be forwarded while it arrives, when
-    // Core permits it for this request. The connection driver owns that execution: it ends the response
-    // with the upstream body and completes the release record and capture afterwards.
-    if let Some(owner) = owner.filter(|_| {
-        call.request.stream && matches!(format, Format::Chat) && subscription_kind.is_none()
+    // The connection owns an early stream so the release record and capture can finish
+    // after the client receives the last event. The executor checks each send's permission.
+    let outcome = if let Some(owner) = owner.filter(|_| {
+        call.request.stream && (matches!(format, Format::Responses) || subscription_kind.is_none())
     }) {
         let (output, mut reply) = pc_gateway_transport::LiveOutput::channel();
         call.live = Some(output);
@@ -860,34 +860,30 @@ async fn ingress_model(
                 .await;
             let _ = finished.send(outcome);
         });
-        return match reply.next().await {
-            Some(first) => live_response(owner, reply, first),
-            // Nothing was forwarded: the complete outcome decides the response, as on every other call.
-            None => match outcome.await {
-                Ok(outcome) => respond(outcome, OutputProtocol::OpenAiChat),
-                Err(_) => respond(
-                    ManagedOutcome::Stopped {
-                        reason: lifecycle
-                            .checkpoint()
-                            .err()
-                            .unwrap_or(pc_gateway_core::LifecycleStopReason::RequestCancelled),
-                        model_send: lifecycle.observation().snapshot().model_send,
-                    },
-                    OutputProtocol::OpenAiChat,
-                ),
-            },
-        };
-    }
-    let outcome = state
-        .executor
-        .run_with_replay_identity(
-            control,
-            call,
-            &channel.renderer,
-            telemetry,
-            history_id.as_deref(),
-        )
-        .await;
+        if let Some(first) = reply.next().await {
+            return live_response(owner, reply, first, format);
+        }
+        // No early bytes (e.g. JSON or no per-send permission). Fall through
+        // to the ordinary replay and upstream-error handling below.
+        outcome.await.unwrap_or_else(|_| ManagedOutcome::Stopped {
+            reason: lifecycle
+                .checkpoint()
+                .err()
+                .unwrap_or(LifecycleStopReason::RequestCancelled),
+            model_send: lifecycle.observation().snapshot().model_send,
+        })
+    } else {
+        state
+            .executor
+            .run_with_replay_identity(
+                control,
+                call,
+                &channel.renderer,
+                telemetry,
+                history_id.as_deref(),
+            )
+            .await
+    };
     if client_stream {
         return respond_responses_sse(outcome);
     }
@@ -900,12 +896,13 @@ async fn ingress_model(
     )
 }
 
-/// 边到达边交付的 Chat SSE 响应。正文在上游正文结束时结束；上游中途停止时以错误结束，连接随之中断，
+/// 边到达边交付的 SSE 响应。正文在上游正文结束时结束；上游中途停止时以错误结束，连接随之中断，
 /// 客户端不会把残缺的流当成完整回复。
 fn live_response(
     owner: crate::connection::ModelConnection,
     reply: pc_gateway_transport::LiveResponse,
     first: bytes::Bytes,
+    format: Format,
 ) -> Response {
     let content_type = header::HeaderValue::from_str(reply.content_type().unwrap_or_default())
         .unwrap_or(header::HeaderValue::from_static("text/event-stream"));
@@ -915,7 +912,10 @@ fn live_response(
         axum::body::Body::new(LiveBody {
             first: Some(first),
             reply,
-            end: Default::default(),
+            end: match format {
+                Format::Chat => StreamEnd::Chat(ChatStreamEnd::default()),
+                Format::Responses => StreamEnd::Responses { handed_off: 0 },
+            },
             owner,
             ended: false,
         }),
@@ -934,9 +934,28 @@ pub(crate) struct LiveContent;
 struct LiveBody {
     first: Option<bytes::Bytes>,
     reply: pc_gateway_transport::LiveResponse,
-    end: ChatStreamEnd,
+    end: StreamEnd,
     owner: crate::connection::ModelConnection,
     ended: bool,
+}
+
+enum StreamEnd {
+    Chat(ChatStreamEnd),
+    Responses { handed_off: usize },
+}
+
+impl StreamEnd {
+    fn passed(&mut self, chunk: &[u8], terminal_offset: Option<usize>) -> bool {
+        match self {
+            Self::Chat(end) => end.passed(chunk),
+            Self::Responses { handed_off } => {
+                // The transport can be ahead by several queued frames. Only protect
+                // finalization once the client has been handed the terminal event.
+                *handed_off = handed_off.saturating_add(chunk.len());
+                terminal_offset.is_some_and(|end| *handed_off >= end)
+            }
+        }
+    }
 }
 
 /// Finds the `[DONE]` event of a Chat Completions stream in the bytes as they pass. It keeps the
@@ -1019,7 +1038,8 @@ impl http_body::Body for LiveBody {
             return Poll::Ready(None);
         };
         // A client may close as soon as it reads the protocol end; from here on that is not a cancellation.
-        if self.end.passed(&chunk) {
+        let terminal_offset = self.reply.responses_terminal_offset();
+        if self.end.passed(&chunk, terminal_offset) {
             self.owner.reply_complete();
         }
         Poll::Ready(Some(Ok(http_body::Frame::data(chunk))))
@@ -1030,15 +1050,28 @@ impl http_body::Body for LiveBody {
 /// 非 200 或无法解析的结果按普通 JSON 返回，错误状态码不被包装成流；
 /// 降级直通的流保留 `x-pc-degraded` 头。
 fn respond_responses_sse(outcome: ManagedOutcome) -> Response {
-    let (body, degraded) = match &outcome {
+    let (body, content_type, degraded) = match &outcome {
         ManagedOutcome::Released {
-            status: 200, body, ..
-        } => (body, false),
+            status: 200,
+            body,
+            content_type,
+            ..
+        } => (body, content_type, false),
         ManagedOutcome::Degraded {
-            status: 200, body, ..
-        } => (body, true),
+            status: 200,
+            body,
+            content_type,
+        } => (body, content_type, true),
         _ => return respond(outcome, OutputProtocol::OpenAiResponses),
     };
+    // Already framed, for example when a compatible upstream was used without memory.
+    if content_type
+        .split(';')
+        .next()
+        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/event-stream"))
+    {
+        return respond(outcome, OutputProtocol::OpenAiResponses);
+    }
     let Ok(resp) = serde_json::from_slice::<serde_json::Value>(body) else {
         return respond(outcome, OutputProtocol::OpenAiResponses);
     };
@@ -1728,6 +1761,29 @@ fn to_canonical_chat(chat: OpenAiChatRequest) -> Result<CanonicalRequest, String
     })
 }
 
+fn responses_for_upstream(
+    mut request: OpenAiResponsesRequest,
+    gateway_managed_response: bool,
+    subscription: Option<pc_gateway_auth::Subscription>,
+) -> Result<CanonicalRequest, String> {
+    use pc_gateway_auth::Subscription;
+    // Grok restores adapted tool names, so its original events cannot pass through.
+    // Actual early delivery still requires Core's permission on each send.
+    let native_stream = request.stream.unwrap_or(false)
+        && gateway_managed_response
+        && matches!(
+            subscription,
+            None | Some(Subscription::Codex | Subscription::Kimi | Subscription::Copilot)
+        );
+    // Codex and Kimi force stream:true on the wire even for buffered delivery.
+    if !native_stream && !matches!(subscription, Some(Subscription::Codex | Subscription::Kimi)) {
+        request.extra.remove("stream_options");
+    }
+    let mut canonical = to_canonical_responses(request)?;
+    canonical.stream = native_stream;
+    Ok(canonical)
+}
+
 /// Responses 入口 → 规范类型。
 ///
 /// 只有普通用户消息进入规范形态（注入与召回查询只需要它们）。其余 input item
@@ -1779,9 +1835,7 @@ fn to_canonical_responses(r: OpenAiResponsesRequest) -> Result<CanonicalRequest,
         output_limits: OutputLimits {
             max_output_tokens: r.max_output_tokens,
         },
-        // 上游一律非流式：发送检查目前只支持 openai-chat 的流式，Responses 流式请求会被 withhold。
-        // 客户端要求流式时，由 `respond_responses_sse` 在 before_release 放行后重放为 SSE，
-        // 保持“检查通过前不释放任何内容”的语义。
+        // Only a native Responses request negotiated at ingress may opt in to streaming.
         stream: false,
         // Responses 的结构化输出在 text.format，不在 response_format（Chat 字段）。
         response_format: r.text,
@@ -1832,12 +1886,8 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
         } => {
             // 上游状态码与 Content-Type 原样透传（错误不伪装 200）。
             let code = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY);
-            let mut response = (
-                code,
-                [(header::CONTENT_TYPE, content_type.as_str())],
-                body.to_vec(),
-            )
-                .into_response();
+            let mut response =
+                (code, [(header::CONTENT_TYPE, content_type.as_str())], body).into_response();
             response.extensions_mut().insert(ModelContent);
             response
         }
@@ -1849,7 +1899,7 @@ fn respond(outcome: ManagedOutcome, protocol: OutputProtocol) -> Response {
             .status(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY))
             .header(header::CONTENT_TYPE, content_type.as_str())
             .header("x-pc-degraded", "passthrough_without_memory")
-            .body(axum::body::Body::from(body.to_vec()))
+            .body(axum::body::Body::from(body))
         {
             Ok(mut response) => {
                 response.extensions_mut().insert(ModelContent);
@@ -1955,6 +2005,21 @@ pub(crate) mod tests {
         pub blocked_phase: std::sync::atomic::AtomicUsize,
         pub entered: tokio::sync::Notify,
         pub release: tokio::sync::Notify,
+    }
+
+    #[test]
+    fn responses_disconnect_is_protected_only_after_handing_off_the_terminal_frame() {
+        let wire = b"event: response.completed\r\ndata: {\"type\":\"response.completed\",\"response\":{\"output\":[]}}\r\n\r\n";
+        for split in 1..wire.len() {
+            let mut end = StreamEnd::Responses { handed_off: 0 };
+            // The last event may already have been parsed upstream while several
+            // chunks are still queued for the client.
+            assert!(!end.passed(&wire[..split], Some(wire.len())));
+            assert!(end.passed(&wire[split..], Some(wire.len())));
+        }
+        let mut end = StreamEnd::Responses { handed_off: 0 };
+        assert!(!end.passed(b"data: [DONE]\n\n", None));
+        assert!(!end.passed(b"event: response.completed\n\n", None));
     }
 
     #[test]
@@ -2201,6 +2266,7 @@ pub(crate) mod tests {
             prefix_extraction: false,
             default_scope: "test".into(),
             max_body_bytes: 1024 * 1024,
+            gateway_managed_response: false,
             target_posture: TargetPosture::Bound,
             degrade: pc_gateway_core::DegradePolicy::Pause,
             degradation_allowed: false,
@@ -2614,7 +2680,18 @@ pub(crate) mod tests {
 
     #[test]
     fn an_extraction_request_extends_the_sent_prefix_unchanged() {
-        let sent = render_responses(&codex_request(false));
+        use pc_gateway_protocol::WireRenderer;
+        let mut client = codex_request(true);
+        client["stream_options"] = json!({"include_obfuscation":false});
+        client["prompt_cache_retention"] = "24h".into();
+        let request =
+            responses_for_upstream(serde_json::from_value(client).unwrap(), true, None).unwrap();
+        let payload = pc_gateway_protocol::OpenAiResponsesRenderer
+            .render(&request, None)
+            .unwrap();
+        let sent: Value = serde_json::from_slice(&payload.bytes).unwrap();
+        assert_eq!(sent["stream"], true);
+        assert_eq!(sent["stream_options"], json!({"include_obfuscation":false}));
         let output = vec![
             serde_json::json!({"id": "rs_1", "type": "reasoning", "summary": [], "encrypted_content": "gAAAA-x"}),
             serde_json::json!({"id": "msg_1", "type": "message", "role": "assistant", "status": "completed",
@@ -2658,11 +2735,20 @@ pub(crate) mod tests {
         );
         assert_eq!(extract["tool_choice"], "none");
         assert_eq!(extract["max_output_tokens"], 2000);
-        assert_ne!(extract["stream"], true);
+        assert_eq!(extract["stream"], false);
+        assert!(extract.get("stream_options").is_none());
+        assert_eq!(extract["prompt_cache_key"], "session-1");
+        assert_eq!(extract["prompt_cache_retention"], "24h");
         // 影响缓存的其余字段（模型、指令、工具、prompt_cache_key、推理设置）不变。
         let rest = |body: &serde_json::Value| {
             let mut fields = body.as_object().unwrap().clone();
-            for key in ["input", "tool_choice", "stream", "max_output_tokens"] {
+            for key in [
+                "input",
+                "tool_choice",
+                "stream",
+                "stream_options",
+                "max_output_tokens",
+            ] {
                 fields.remove(key);
             }
             fields
@@ -2809,6 +2895,7 @@ pub(crate) mod tests {
             prefix_extraction: true,
             default_scope: "test".into(),
             max_body_bytes: 1024 * 1024,
+            gateway_managed_response: false,
             target_posture: TargetPosture::Bound,
             degrade: pc_gateway_core::DegradePolicy::Pause,
             degradation_allowed: false,
@@ -3059,9 +3146,62 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn streaming_responses_clients_get_a_non_streaming_upstream_request() {
-        let upstream = render_responses(&codex_request(true));
-        assert_eq!(upstream["stream"], false);
+    fn responses_stream_requires_both_client_request_and_native_stream_support() {
+        use pc_gateway_auth::Subscription;
+        use pc_gateway_protocol::WireRenderer;
+        for (client, managed, subscription, expected) in [
+            (true, false, None, false),
+            (false, true, None, false),
+            (true, true, None, true),
+            (true, true, Some(Subscription::Codex), true),
+            (true, true, Some(Subscription::Kimi), true),
+            (true, true, Some(Subscription::Copilot), true),
+            (true, false, Some(Subscription::Copilot), false),
+            (true, true, Some(Subscription::Grok), false),
+        ] {
+            let mut body = codex_request(client);
+            let options = json!({"include_obfuscation":false});
+            if client {
+                body["stream_options"] = options.clone();
+            }
+            let parsed = serde_json::from_value(body).unwrap();
+            let request = responses_for_upstream(parsed, managed, subscription).unwrap();
+            let payload = pc_gateway_protocol::OpenAiResponsesRenderer
+                .render(&request, None)
+                .unwrap();
+            let upstream: Value = serde_json::from_slice(&payload.bytes).unwrap();
+            assert_eq!(upstream["stream"], expected);
+            assert_eq!(upstream.get("stream_options"), expected.then_some(&options));
+            assert_eq!(upstream["prompt_cache_key"], "session-1");
+        }
+    }
+
+    #[test]
+    fn subscription_that_requires_streaming_preserves_options_even_without_early_release() {
+        use pc_gateway_auth::Subscription;
+        use pc_gateway_protocol::{
+            GatewayRenderer, SubscriptionProtocol, SubscriptionRenderer, WireRenderer,
+        };
+        for (auth, protocol) in [
+            (Subscription::Codex, SubscriptionProtocol::Codex),
+            (Subscription::Kimi, SubscriptionProtocol::Kimi),
+        ] {
+            let mut body = codex_request(true);
+            body["stream_options"] = json!({"include_obfuscation":false});
+            let request =
+                responses_for_upstream(serde_json::from_value(body).unwrap(), false, Some(auth))
+                    .unwrap();
+            assert!(!request.stream);
+            let renderer = SubscriptionRenderer {
+                inner: GatewayRenderer::Responses(Default::default()),
+                subscription: Some(protocol),
+            };
+            let payload = renderer.render(&request, None).unwrap();
+            let wire: Value = serde_json::from_slice(&payload.bytes).unwrap();
+            assert_eq!(wire["stream"], true);
+            assert_eq!(wire["stream_options"], json!({"include_obfuscation":false}));
+            assert_eq!(wire["prompt_cache_key"], "session-1");
+        }
     }
 
     fn sse_events(text: &str) -> Vec<serde_json::Value> {
@@ -3255,6 +3395,24 @@ pub(crate) mod tests {
             response.headers()["x-pc-degraded"],
             "passthrough_without_memory"
         );
+    }
+
+    #[tokio::test]
+    async fn a_degraded_responses_event_stream_is_not_replayed_twice() {
+        let stream = Bytes::from_static(b"event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"output\":[]}}\n\n");
+        let response = respond_responses_sse(ManagedOutcome::Degraded {
+            status: 200,
+            content_type: "text/event-stream; charset=utf-8".to_owned(),
+            body: stream.clone(),
+        });
+        assert_eq!(
+            response.headers()["x-pc-degraded"],
+            "passthrough_without_memory"
+        );
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(body, stream);
     }
 
     #[test]

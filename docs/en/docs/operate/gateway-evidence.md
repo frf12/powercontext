@@ -187,14 +187,17 @@ Each `attempt` contains `attempt`, `outcome`, `started_ms`, `duration_ms`, `upst
 `response_first_byte_ms`, and `response_complete_ms`. Outcomes are `possibly_sent` (interrupted pending send),
 `delivered`, `upstream_error` (complete HTTP response with status >= 400), `connect_refused`, `rejected_locally`,
 `lost_after_handoff`, `timeout_awaiting_response`, and `buffer_limit_exceeded`. A partial-response failure preserves
-its observed status/first-byte timing but keeps completion and usage unknown. `timeout_awaiting_response` covers
+its observed status and first-byte timing. HTTP completion time remains unknown. If a complete Responses
+terminal event arrived before the interruption, the gateway preserves its reported usage. Otherwise
+usage remains unknown. `timeout_awaiting_response` covers
 both waiting for response headers and timing out while reading the body, including after a partial body;
 `lost_after_handoff` covers other transport/body failures. Neither permits automatic retry. Once the transport reports delivery,
 usage survives decoding/release failures.
-A response-buffer overflow produces a `withheld` call with `possibly_sent`, one `buffer_limit_exceeded` attempt,
-unknown usage/completion, and any observed status/first-byte timing. It releases no response prefix and does not retry,
-including degraded passthrough; with `early_release`, the reply was forwarded to its end and only the capture and
-release record are missing. This preserves the capacity-limit decision separately from possible billing.
+A response buffer overflow records `withheld`, `possibly_sent` and a `buffer_limit_exceeded` attempt. The
+gateway never retries it. Before delivery, the gateway releases no prefix and cannot report complete usage
+or completion time. An [early stream](deploy-server.md#streamed-replies) continues through the end even
+when its retained copy overflows. The final release record and turn capture are skipped. The gateway
+preserves the observed completion time and any reported usage it could parse on both the attempt and call.
 
 The optional `request_body_bytes` field records the final HTTP entity body offered to the HTTP client after
 enrichment, rendering and provider translation. It excludes HTTP headers and framing. A connection refusal can
@@ -241,8 +244,11 @@ The Claude Code print-mode adapter uses `anthropic` when it receives native usag
 [Anthropic prompt caching contract](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
 Other current adapters leave cache writes unknown. Missing, null, malformed or negative counts remain unknown,
 and a reported zero is known zero. `total_tokens` alone cannot establish input/output counts.
-SSE uses an explicitly present usage object from a Chat usage chunk or Responses event's `response.usage`.
-It retains the last such object, without summing cumulative chunks. Missing/malformed SSE usage remains unknown.
+For SSE, the gateway reads the last explicit Chat usage object or the terminal Responses event's
+`response.usage`. It does not sum cumulative counts or treat in-progress snapshots as final. Usage accounting switches to
+incremental JSON decoding for events over 32 MiB, independently of the 8 MiB copy retained for checks
+and capture on delegated live streams. Missing or malformed usage events can leave counts unknown. Forwarding continues, and the gateway
+can still read a later usage event. Input, output and cached input do not require turn capture.
 The SSE media type is compared case-insensitively after separating parameters. Usage and first-content inspection
 ignore exactly one leading UTF-8 BOM; first-content offsets still refer to the original outgoing bytes, including
 that BOM. Response bytes and the original Content-Type are preserved.
@@ -258,7 +264,7 @@ All durations are monotonic milliseconds, truncated to integers. Null means unav
 | Attempt `started_ms` | Request-control creation to transport handoff |
 | Attempt `duration_ms` | Handoff to transport result or future destruction |
 | `response_first_byte_ms` | Transport send start, **before** awaiting headers, to first nonempty HTTP body chunk |
-| `response_complete_ms` | Same transport origin to complete buffered response; a forwarded reply is buffered too |
+| `response_complete_ms` | Same transport origin to the end of the provider body, including a complete live stream whose retained copy overflowed |
 | `upstream_ttft_ms` | Always null: HTTP JSON/SSE bytes do not establish a model's first token |
 | `release_decision_ms` | Request-control creation to before-release check result, including error/refusal |
 | `release_authorized_ms` | Request-control creation to validated, unexpired release after optional capture |

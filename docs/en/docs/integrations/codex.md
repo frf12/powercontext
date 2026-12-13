@@ -433,6 +433,12 @@ The gateway reads these settings at startup. For its authentication and injectio
 `disabled` and both components updated, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
 from system memory at startup (512 MiB to 2 GiB by default). Long threads and inline images count toward this limit.
 
+The `advisory` example waits for the complete reply. With both components updated and protection `disabled`,
+the gateway can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies)
+when Core grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for
+streaming clients. The gateway keeps up to 8 MiB of a live stream for checks and capture. If that copy
+overflows, the gateway continues delivery and usage accounting but skips turn capture.
+
 With recall off, prompt-time context comes only from the gateway, with two differences:
 
 - The gateway prepares and captures in the Scope selected by `X-PowerContext-Scope-ID` and uses the fallback Scope

@@ -161,9 +161,13 @@ max_output_size = 32000
 capabilities = ["tool_use"]
 ```
 
-Use the Responses API. Kimi always streams. On the Responses route, the gateway calls the model without streaming and
-replays the checked response to Kimi as a stream, so the turn completes and is captured. On the Chat Completions route
-(`type = "openai"`), an enforcing Core withholds the streamed response and the turn fails.
+Kimi always streams. Use the Responses API. With both components updated and protection `disabled`, the
+gateway can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when
+Core grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming
+clients.
+
+On the Chat Completions route (`type = "openai"`), an enforcing Core withholds the streamed response and the
+turn fails.
 
 When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
 from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,

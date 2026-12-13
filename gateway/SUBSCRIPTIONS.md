@@ -6,7 +6,7 @@ Configure one subscription channel per Gateway process. Clients still choose a m
 
 | `PC_GATEWAY_SUBSCRIPTION` | Login and renewal | Supported routes and limits |
 | --- | --- | --- |
-| `codex` | Read-only Codex CLI `auth.json`; the CLI renews it. | Responses only. Requests use `store:false` and `stream:true`; Core checks the complete response before release. |
+| `codex` | Read-only Codex CLI `auth.json`; the CLI renews it. | Responses only. Upstream requests use `store:false` and `stream:true`. Eligible streaming clients receive native SSE as it arrives. |
 | `copilot` | Gateway device login or an existing GitHub OAuth token in a private file as `oauth_token`; the token is sent directly, following Pydantic AI. | Chat Completions and Responses, subject to model support. Default github.com service only; GHE and Auto model negotiation are unsupported. |
 | `grok` | Grok CLI `auth.json`; the Gateway refreshes it under the CLI's `auth.json.lock`. | Chat Completions and Responses at `api.x.ai/v1`. This does not provide Magpie's separate SuperGrok proxy path. |
 | `qwen` | Independent Gateway device login with automatic refresh. | Qwen Code Plus/Pro Chat Completions at `api.qwen.ai/compatible-mode/v1`. Legacy free OAuth and API-key plans are separate products. |
@@ -56,11 +56,15 @@ Core must approve the final target, model and protocol through `PC_GATEWAY_UPSTR
 | Channel | Profile requirement |
 | --- | --- |
 | Chat Completions channels | Use `openai-chat` with the approved model and exact endpoint. |
-| Responses channels | Use `openai-responses`. Codex and Kimi require streaming requests; complete SSE results are converted to JSON before release checking. |
+| Responses channels | Use `openai-responses`. Codex and Kimi require upstream streaming. The Gateway can forward native Responses SSE to streaming clients. |
 | Gemini | Use `google-codeassist-chat` with the actual Code Assist endpoint and model. Core checks the final Code Assist input and converted Chat output. |
 | Claude | Use `claude-cli-prompt` with `endpoint: "claude-cli://execute"`. Checks cover the stdin prompt and normalized result. Enforcing or unknown Core protection rejects execution. |
 
-Codex's endpoint rejects `max_output_tokens`. The Codex CLI sends none, but other agents (OpenCode, Pi, DeepSeek Harness) set one on every request, so the Gateway leaves the field out of a request to this endpoint and the reply has no output limit. A Core policy requiring that explicit output cap withholds the request with `output_limit_required`; a configured profile limit cannot make the upstream enforce an unsupported parameter.
+For `stream: true` on Responses, Codex, Kimi and Copilot can deliver HTTP 200 SSE directly when a non-enforcing Core advertises `context_protection.limits.gateway_managed_response=true` and grants `early_release: true` for that send. Both require protection `disabled`. Non-streaming requests, JSON fallback and Grok tool-name restoration wait for the complete reply. With both permissions, the 1 MiB response ceiling is lifted for those replies too.
+
+The Gateway retains up to 8 MiB of a live stream for final checks and capture. If the copy overflows, the client keeps receiving the stream, but the turn has no final release record or capture. Usage accounting reads SSE events separately and switches to incremental JSON decoding for events over 32 MiB. Missing counts remain unknown. [Streamed replies](../docs/en/docs/operate/deploy-server.md#streamed-replies) describes the behavior with other protection modes and older Core versions.
+
+Codex's endpoint rejects `max_output_tokens`. The Codex CLI sends none, but other agents (OpenCode, Pi, DeepSeek Harness) set one on every request, so the Gateway leaves the field out of a request to this endpoint without imposing a token limit of its own. A Core policy requiring that explicit output cap withholds the request with `output_limit_required`; a configured profile limit cannot make the upstream enforce an unsupported parameter.
 
 The Codex subscription adapter also omits `temperature`, `top_p`, and `prompt_cache_options` before Core checks the final request. The endpoint uses its own sampling and cache defaults. For multi-turn sessions, use `store: false` and send the conversation history, including tool calls and their results, in `input`. The endpoint rejects `previous_response_id`, which refers to stored response state.
 

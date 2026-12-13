@@ -189,13 +189,14 @@ model:
   max_tokens: 32000
 ```
 
-Put the gateway's `PC_GATEWAY_API_KEY` value in `~/.hermes/.env` as `PC_GATEWAY_KEY`; Hermes sends it as the bearer
-token. On the Responses route the gateway calls the model without streaming and replays the checked response as a
-stream, so a streamed turn completes and is captured. Keep the Responses transport. With
-`transport: chat_completions`, the gateway forwards a streamed request on the Chat Completions route. An enforcing Core
-withholds streamed Chat Completions responses, and the gateway returns HTTP 400. With a non-enforcing Core, including
-the default `disabled` mode, the gateway releases the stream unchanged. With `PC_GATEWAY_SEDIMENT=on`, it also
-assembles the assistant's text from a terminal stream and captures the completed turn.
+Set `PC_GATEWAY_KEY` in `~/.hermes/.env` to the gateway's `PC_GATEWAY_API_KEY`. Hermes sends it as a bearer
+token. Keep the Responses transport. With both components updated and protection `disabled`, the gateway can
+[forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core grants
+early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming clients.
+
+`transport: chat_completions` selects Chat Completions. An enforcing Core withholds streamed Chat Completions
+responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
+`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 ### Choose the Core target
 

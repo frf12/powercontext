@@ -534,9 +534,10 @@ static header, together with a model rule, and select the model:
 }
 ```
 
-Keep other rules already in the file. ZCode stores the API key in this file, so keep it private. Use the Responses
-API. ZCode always streams. On the Responses route, the gateway calls the model without streaming and replays the
-checked response to ZCode as a stream, so the turn completes and is captured.
+Keep other rules already in the file. ZCode stores the API key in this file, so keep it private. ZCode always
+streams. Use the Responses API. With both components updated and protection `disabled`, the gateway can
+[forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core grants
+early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming clients.
 
 When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
 from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,

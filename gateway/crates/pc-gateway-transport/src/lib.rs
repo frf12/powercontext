@@ -23,6 +23,7 @@
 mod claude;
 mod reqwest_transport;
 mod sender;
+mod stream_usage;
 mod subscription;
 
 pub use reqwest_transport::*;

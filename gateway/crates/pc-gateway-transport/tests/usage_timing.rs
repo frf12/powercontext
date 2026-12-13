@@ -23,6 +23,14 @@ async fn response(
     body: &'static str,
     content_type: &'static str,
 ) -> pc_gateway_transport::RawResponse {
+    response_from(body, content_type, false).await
+}
+
+async fn response_from(
+    body: &'static str,
+    content_type: &'static str,
+    copilot: bool,
+) -> pc_gateway_transport::RawResponse {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
@@ -36,20 +44,28 @@ async fn response(
         tokio::time::sleep(Duration::from_millis(20)).await;
         socket.write_all(&body.as_bytes()[split..]).await.unwrap();
     });
-    let transport = ReqwestTransport::new(Duration::from_secs(5));
+    let transport = ReqwestTransport::new(Duration::from_secs(5)).with_copilot_chat(copilot);
     let outcome = transport
         .send(AdmittedSend {
             live: None,
             binding: "test".into(),
             payload: bytes::Bytes::from_static(b"{}"),
-            target_url: format!("http://{addr}/v1/responses"),
+            target_url: format!(
+                "http://{addr}/v1/{}",
+                if copilot {
+                    "chat/completions"
+                } else {
+                    "responses"
+                }
+            ),
             headers: vec![],
-            stream: content_type
-                .split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .eq_ignore_ascii_case("text/event-stream"),
+            stream: copilot
+                || content_type
+                    .split(';')
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .eq_ignore_ascii_case("text/event-stream"),
         })
         .await;
     server.await.unwrap();
@@ -200,4 +216,13 @@ async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
             ));
         }
     }
+}
+
+#[tokio::test]
+async fn copilot_chat_usage_survives_an_unlabelled_event_stream() {
+    let raw = response_from("data: {\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":9,\"prompt_tokens_details\":{\"cached_tokens\":70}}}\n\ndata: [DONE]\n\n", "", true).await;
+    let usage = UsageEvidence::openai(raw.usage.as_ref(), UsageMapping::OpenAiChat);
+    assert_eq!(usage.input.tokens, Some(100));
+    assert_eq!(usage.output.tokens, Some(9));
+    assert_eq!(usage.cache_read.tokens, Some(70));
 }

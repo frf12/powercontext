@@ -43,6 +43,7 @@ pub(super) async fn send(
     executable: &OsString,
     send: AdmittedSend,
     observation: &mut TransportObservation,
+    gateway_managed: bool,
 ) -> SendOutcome {
     if forbidden_override() {
         return SendOutcome::NotSent(NotSentReason::RejectedLocally);
@@ -56,7 +57,14 @@ pub(super) async fn send(
     let Ok(directory) = tempfile::tempdir() else {
         return SendOutcome::NotSent(NotSentReason::RejectedLocally);
     };
-    let status = run(executable, &["auth", "status"], directory.path(), None).await;
+    let status = run(
+        executable,
+        &["auth", "status"],
+        directory.path(),
+        None,
+        false,
+    )
+    .await;
     if !status.is_ok_and(|value| value["authMethod"] == "claude.ai" && value["loggedIn"] != false) {
         return SendOutcome::NotSent(NotSentReason::RejectedLocally);
     }
@@ -87,6 +95,7 @@ pub(super) async fn send(
         ],
         directory.path(),
         Some(&send.payload),
+        gateway_managed,
     )
     .await;
     let Ok(output) = output else {
@@ -157,7 +166,7 @@ pub(super) async fn send(
     let Ok(bytes) = serde_json::to_vec(&body) else {
         return SendOutcome::Indeterminate(SendIndeterminateReason::LostAfterHandoff);
     };
-    if bytes.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
+    if !gateway_managed && bytes.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
         return SendOutcome::Indeterminate(SendIndeterminateReason::BufferLimitExceeded);
     }
     observation.anthropic_usage = output
@@ -192,14 +201,18 @@ impl Drop for ProcessGroup {
     }
 }
 
-async fn bounded_read(stream: impl AsyncRead + Unpin) -> Result<Vec<u8>, ()> {
+async fn read_output(stream: impl AsyncRead + Unpin, gateway_managed: bool) -> Result<Vec<u8>, ()> {
     let mut bytes = Vec::new();
     stream
-        .take(pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT as u64 + 1)
+        .take(if gateway_managed {
+            u64::MAX
+        } else {
+            pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT as u64 + 1
+        })
         .read_to_end(&mut bytes)
         .await
         .map_err(|_| ())?;
-    if bytes.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
+    if !gateway_managed && bytes.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
         return Err(());
     }
     Ok(bytes)
@@ -210,6 +223,7 @@ async fn run(
     arguments: &[&str],
     directory: &Path,
     input: Option<&[u8]>,
+    gateway_managed: bool,
 ) -> Result<Value, ()> {
     let mut command = tokio::process::Command::new(executable);
     command
@@ -233,7 +247,7 @@ async fn run(
             stdin.write_all(input).await.map_err(|_| ())?;
         }
         drop(stdin);
-        let (output, status) = tokio::try_join!(bounded_read(stdout), async {
+        let (output, status) = tokio::try_join!(read_output(stdout, gateway_managed), async {
             child.wait().await.map_err(|_| ())
         })?;
         if !status.success() {

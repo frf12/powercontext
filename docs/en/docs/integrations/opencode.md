@@ -153,14 +153,15 @@ OpenCode sends its session ID in the `x-opencode-session-id` header of every mod
 the Core over UDS therefore prepares and injects each OpenCode turn by default; a standalone gateway needs
 `PC_GATEWAY_INJECTION=on`. See [Gateway context injection](../operate/deploy-server.md#gateway-context-injection).
 
-OpenCode always streams. Configure the OpenCode provider that points at the gateway's `/gateway/v1` with
-`@ai-sdk/openai`, which uses the Responses route. The gateway requests a Responses result from the upstream model
-without streaming and replays the released result as a stream, so streaming does not stop these turns or their
-capture in any Core [privacy mode](../operate/inference-protection.md#configure-a-supported-target). An enforcing
-Core still applies its other request and response rules. `@ai-sdk/openai-compatible` uses the Chat Completions route.
-An enforcing Core withholds streamed Chat Completions responses, and the gateway returns HTTP 400. With a
-non-enforcing Core, including the default `disabled` mode, the gateway releases the stream unchanged. With
-`PC_GATEWAY_SEDIMENT=on`, it also assembles the assistant's text from a terminal stream and captures the completed turn.
+OpenCode always streams. Configure `@ai-sdk/openai` for the provider pointing at `/gateway/v1` to use the
+Responses route. With both components updated and protection `disabled`, the gateway can
+[forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies) when Core grants
+early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for streaming clients.
+
+Core's [privacy mode](../operate/inference-protection.md#configure-a-supported-target) still governs requests
+and responses. `@ai-sdk/openai-compatible` selects Chat Completions. An enforcing Core withholds streamed Chat
+Completions responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream
+unchanged. With `PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 Core also needs a target for the profile that `PC_GATEWAY_UPSTREAM_PROFILE` names (`default` unless set), in every
 privacy mode, including `disabled`. Without one, Core withholds each request with `target_unsupported`, and the gateway

@@ -4726,7 +4726,7 @@ export interface components {
             headers: {
                 [key: string]: string;
             };
-            /** @description Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, the combined payload including any upstream response is at most 1 MiB. Duplicate keys and non-finite numbers are unsupported. */
+            /** @description Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, Core sets no size limit when context_protection.limits.gateway_managed_response is true. Otherwise the final and upstream responses together are limited to 1 MiB or a lower configured limit. Duplicate keys and non-finite numbers are unsupported. */
             body: string;
         };
         UpstreamResponsePayload: {
@@ -4766,7 +4766,7 @@ export interface components {
             target_profile: string;
             request_binding: string;
             payload: components["schemas"]["ModelJsonPayload"];
-            /** @description Optional pre-conversion response evidence. Core inspects it in addition to the final payload; both bodies share the response byte limit. */
+            /** @description Optional pre-conversion response evidence. When enforcement is active, Core inspects it alongside the final payload. Any response byte limit applies to both bodies together. */
             upstream_payload?: components["schemas"]["UpstreamResponsePayload"];
             /** @enum {string} */
             completion: "complete";
@@ -4818,6 +4818,8 @@ export interface components {
             payload_bytes: number;
             /** @description True only when privacy inspection is disabled and the gateway controls the before-send byte limit. In that case payload_bytes is for legacy clients only. If absent or false, clients must honor payload_bytes. */
             gateway_managed_input?: boolean;
+            /** @description True only when privacy inspection is disabled and Core sets no response size limit. If absent or false, the combined before-release limit still applies. Forwarding a response early always requires the before_send verdict for that request to grant early_release. */
+            gateway_managed_response?: boolean;
             binding_bytes: number;
             prepared_contexts: number;
             dependencies: number;

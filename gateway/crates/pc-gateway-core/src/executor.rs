@@ -39,7 +39,7 @@ use pc_gateway_evidence::{
 };
 use pc_gateway_protocol::{turn_kind, CanonicalRequest, RenderedPayload, Role, WireRenderer};
 use pc_gateway_transport::{
-    AdmittedSend, RawResponse, SendIndeterminateReason, SendOutcome, Transport,
+    AdmittedSend, RawResponse, ResponseHandling, SendIndeterminateReason, SendOutcome, Transport,
 };
 use pc_gateway_types::{
     parse_rfc3339_ms, CaptureContentSource, CaptureContentSourcesRequest, CheckDecision,
@@ -223,6 +223,7 @@ pub struct Executor<G, T> {
     source_tokens: usize,
     capture_batch: Option<usize>,
     require_privacy_coverage: bool,
+    gateway_managed_response: bool,
     require_target_binding: bool,
     prefixes: PrefixStore,
     turn_counters: TurnCounters,
@@ -330,6 +331,7 @@ where
             source_tokens: crate::transcript::MAX_SOURCE_TOKENS,
             capture_batch: Some(128),
             require_privacy_coverage: true,
+            gateway_managed_response: false,
             require_target_binding: false,
             prefixes: PrefixStore::default(),
             turn_counters: TurnCounters::default(),
@@ -392,6 +394,7 @@ where
     async fn send_attempt(
         &self,
         send: AdmittedSend,
+        handling: ResponseHandling,
         has_context: bool,
         execution: &mut Execution,
         recording: &mut CallRecorder<'_>,
@@ -417,11 +420,18 @@ where
             timer = StageTimer::new(evidence, CallStage::Upstream(attempt));
             execution.model_send(ModelSendState::PossiblySent);
             evidence.record_transport_handoff(attempt, has_context);
-            self.transport.send_observed(send, transport_observation)
+            self.transport
+                .send_admitted(send, transport_observation, handling)
         };
         let result = work.await;
         drop(timer);
         Ok(result)
+    }
+
+    /// Core must support uncapped responses and authorize early release on each attempt.
+    pub fn with_gateway_managed_response(mut self, enabled: bool) -> Self {
+        self.gateway_managed_response = enabled;
+        self
     }
 
     /// Enforce the negotiated model input limit again after rendering.
@@ -753,10 +763,15 @@ where
                     headers: call.headers.clone(),
                     stream: call.request.stream,
                 };
+                let handling = ResponseHandling {
+                    responses: renderer.message_list_key() == "input",
+                    gateway_managed: self.gateway_managed_response && current.early_release,
+                };
                 let sent_binding = current.binding.clone();
                 let outcome = match self
                     .send_attempt(
                         send,
+                        handling,
                         !call.prepared_contexts.is_empty(),
                         execution,
                         recording,
@@ -770,7 +785,7 @@ where
                     SendOutcome::Delivered(raw) => {
                         recording.received(&raw);
                         execution.model_send(ModelSendState::ResponseReceived);
-                        break (raw, sent_binding);
+                        break (raw, sent_binding, handling.gateway_managed);
                     }
                     SendOutcome::IncompleteResponse {
                         reason,
@@ -845,9 +860,9 @@ where
         if let Err(stop) = execution.checkpoint() {
             return stop;
         }
-        let (raw, send_binding_for_release) = raw;
+        let (raw, send_binding_for_release, gateway_managed) = raw;
         let original_body = raw.body.clone();
-        let raw = match restore_protocol_response(&call.request, renderer, raw) {
+        let raw = match restore_protocol_response(&call.request, renderer, raw, gateway_managed) {
             Ok(raw) => raw,
             Err(outcome) => return outcome,
         };
@@ -1512,7 +1527,19 @@ where
             headers: call.headers.clone(),
             stream: call.request.stream,
         };
-        let outcome = match self.send_attempt(send, false, execution, recording).await {
+        let outcome = match self
+            .send_attempt(
+                send,
+                ResponseHandling {
+                    responses: renderer.message_list_key() == "input",
+                    gateway_managed: false,
+                },
+                false,
+                execution,
+                recording,
+            )
+            .await
+        {
             Ok(outcome) => outcome,
             Err(stop) => return stop,
         };
@@ -1520,7 +1547,7 @@ where
             SendOutcome::Delivered(raw) => {
                 recording.received(&raw);
                 execution.model_send(ModelSendState::ResponseReceived);
-                let raw = match restore_protocol_response(&call.request, renderer, raw) {
+                let raw = match restore_protocol_response(&call.request, renderer, raw, false) {
                     Ok(raw) => raw,
                     Err(outcome) => return outcome,
                 };
@@ -1556,6 +1583,7 @@ fn restore_protocol_response<R: WireRenderer>(
     request: &CanonicalRequest,
     renderer: &R,
     mut raw: RawResponse,
+    gateway_managed: bool,
 ) -> Result<RawResponse, ManagedOutcome> {
     if (200..300).contains(&raw.status) {
         raw.body = renderer
@@ -1565,7 +1593,7 @@ fn restore_protocol_response<R: WireRenderer>(
                 retryable: false,
             })?;
     }
-    if raw.body.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
+    if !gateway_managed && raw.body.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
         return Err(indeterminate_outcome(
             SendIndeterminateReason::BufferLimitExceeded,
         ));
@@ -1844,6 +1872,7 @@ mod tests {
         let first = executor
             .send_attempt(
                 send("https://first.example/model"),
+                ResponseHandling::default(),
                 false,
                 &mut execution,
                 &mut recording,
@@ -1860,6 +1889,7 @@ mod tests {
         let stopped = executor
             .send_attempt(
                 send("https://unattempted.example/model"),
+                ResponseHandling::default(),
                 false,
                 &mut execution,
                 &mut recording,

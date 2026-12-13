@@ -190,10 +190,14 @@ system prompt part, and history in which the model called `powercontext_context`
 request that carries either. History from runs behind the gateway carries no injected context and can be passed to the
 next run.
 
-Use the Responses route. There the gateway calls the model without streaming, captures the checked response, and replays
-it as a stream to a client that streams. An `openai-chat:` model uses the Chat Completions route, where an enforcing
-Core withholds a streamed run (`run_stream`) and the gateway returns HTTP 400. With a non-enforcing Core, the gateway
-releases the stream unchanged and, with `PC_GATEWAY_SEDIMENT=on`, captures the completed turn from it.
+Use `OpenAIResponsesModel` for the Responses route. With both components updated and protection `disabled`,
+the gateway can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies)
+when Core grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for
+streaming clients.
+
+`openai-chat:` selects Chat Completions. An enforcing Core withholds streamed Chat Completions responses
+(`run_stream`) and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
+`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
 
 Configure Core and the gateway as well:
 

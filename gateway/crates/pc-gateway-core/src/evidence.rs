@@ -165,6 +165,15 @@ impl<'a> CallRecorder<'a> {
 
     fn finish_attempt(&mut self) {
         if let Some((mut attempt, start)) = self.attempt.take() {
+            // A terminal event may have reached the client before the HTTP
+            // trailer, capture overflow, or a cancellation of finalization.
+            if let (Some(mapping), Some(usage)) = (
+                self.call.usage_mapping,
+                self.transport.forwarded_usage.take(),
+            ) {
+                self.call.usage = UsageEvidence::from_provider(Some(&usage), mapping);
+                attempt.usage = self.call.usage.clone();
+            }
             attempt.request_body_bytes = self.transport.request_body_bytes;
             attempt.http_status = self.transport.http_status;
             attempt.response_first_byte_ms = self

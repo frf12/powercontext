@@ -168,6 +168,9 @@ pub struct ContextProtectionLimits {
     /// Only explicit delegation permits sizing input independently of payload_bytes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gateway_managed_input: bool,
+    /// Core accepts uncapped release payloads. Each send still needs its own early-release grant.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gateway_managed_response: bool,
     pub binding_bytes: u64,
     pub prepared_contexts: u64,
     pub dependencies: u64,

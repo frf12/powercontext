@@ -396,7 +396,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 gateway 按 DSH 发来的内容转发工具定义，缺少这个开关时，上游会像
 [使用自定义的 Responses API provider](#使用自定义的-responses-api-provider)所述那样失败。
 
-DSH 始终发起流式请求，建议走 Responses 路由（gateway 以非流式请求模型并重放流式结果；若使用 `api: openai-completions`，enforcing 模式拦截流式响应并返回 HTTP 400，非 enforcing 模式原样放行并在 `PC_GATEWAY_SEDIMENT=on` 时采集完成回合）。
+DSH 始终发起流式请求，建议使用 Responses API。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `api: openai-completions` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。若已开启 `PC_GATEWAY_SEDIMENT=on` 且保留了完整的流，Gateway 可采集完成的回合。
 
 ### 3. 关闭插件的提示词召回和采集
 

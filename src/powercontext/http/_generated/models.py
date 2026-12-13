@@ -2072,7 +2072,7 @@ class ModelJsonPayload(BaseModel):
     body: Annotated[
         StrictStr,
         Field(
-            description="Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, the combined payload including any upstream response is at most 1 MiB. Duplicate keys and non-finite numbers are unsupported.",
+            description="Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, Core sets no size limit when context_protection.limits.gateway_managed_response is true. Otherwise the final and upstream responses together are limited to 1 MiB or a lower configured limit. Duplicate keys and non-finite numbers are unsupported.",
             min_length=2,
         ),
     ]
@@ -2085,11 +2085,7 @@ class UpstreamResponsePayload(BaseModel):
     content_type: Annotated[StrictStr, Field(max_length=1024, min_length=1, pattern="^[^\\r\\n]+$")]
     body: Annotated[
         StrictStr,
-        Field(
-            description="Complete raw UTF-8 provider JSON or Responses SSE before conversion.",
-            max_length=1048576,
-            min_length=2,
-        ),
+        Field(description="Complete raw UTF-8 provider JSON or Responses SSE before conversion.", min_length=2),
     ]
 
 
@@ -2150,7 +2146,7 @@ class CheckContextBeforeRelease(BaseModel):
     upstream_payload: Annotated[
         UpstreamResponsePayload | None,
         Field(
-            description="Optional pre-conversion response evidence. Core inspects it in addition to the final payload; both bodies share the response byte limit."
+            description="Optional pre-conversion response evidence. When enforcement is active, Core inspects it alongside the final payload. Any response byte limit applies to both bodies together."
         ),
     ] = None
     completion: Completion
@@ -2256,6 +2252,12 @@ class ContextProtectionCapabilitiesLimits(BaseModel):
         StrictBool | None,
         Field(
             description="True only when privacy inspection is disabled and the gateway controls the before-send byte limit. In that case payload_bytes is for legacy clients only. If absent or false, clients must honor payload_bytes."
+        ),
+    ] = None
+    gateway_managed_response: Annotated[
+        StrictBool | None,
+        Field(
+            description="True only when privacy inspection is disabled and Core sets no response size limit. If absent or false, the combined before-release limit still applies. Forwarding a response early always requires the before_send verdict for that request to grant early_release."
         ),
     ] = None
     binding_bytes: Annotated[StrictInt, Field(ge=1)]

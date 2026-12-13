@@ -114,17 +114,78 @@ def test_disabled_delegates_large_input_even_with_an_escaped_envelope(tmp_path):
 
 
 @pytest.mark.parametrize("mode", ["shadow", "advisory", "enforcing"])
-def test_inspection_retains_core_input_limit(tmp_path, mode):
+def test_inspection_retains_core_request_and_response_limits(tmp_path, mode):
     async def scenario():
         async with _server(tmp_path, inference=_inference(mode)) as (_, client, _):
             scope_id = await _scope(client)
             caps = await client.get("/v1/capabilities")
             limits = caps.json()["context_protection"]["limits"]
             assert not limits.get("gateway_managed_input")
+            assert limits["gateway_managed_response"] is False
             assert limits["payload_bytes"] == 1_048_576
             request = _send(scope_id, "x" * 1_048_576)
             response = await client.post("/v1/context/check", json=request)
             assert response.status_code == 413, response.text
+
+            admitted = await client.post("/v1/context/check", json=_send(scope_id, "safe"))
+            release = {
+                "scope_id": scope_id,
+                "phase": "before_release",
+                "target_profile": "model",
+                "request_binding": admitted.json()["binding"],
+                "completion": "complete",
+                "payload": {**request["payload"], "body": "{}"},
+                "upstream_payload": {"content_type": "application/json", "body": json.dumps({"text": "x" * 1_048_576})},
+            }
+            response = await client.post("/v1/context/check", json=release)
+            assert response.status_code == 413, response.text
+            assert response.json()["error"]["code"] == "context_payload_too_large"
+
+    asyncio.run(scenario())
+
+
+def test_disabled_release_accepts_large_responses_sse_and_terminal_json_with_a_valid_binding(tmp_path):
+    async def scenario():
+        target = UpstreamProfile(
+            endpoint="https://model.example/v1/responses",
+            protocol="openai-responses",
+            model="test",
+            allow_streaming=True,
+        )
+        inference = InferenceConfig(
+            protection=InferenceProtectionConfig(mode="disabled", targets={"model": target}, max_response_bytes=256)
+        )
+        async with _server(tmp_path, inference=inference) as (_, client, _):
+            scope_id = await _scope(client)
+            caps = await client.get("/v1/capabilities")
+            assert caps.json()["context_protection"]["limits"]["gateway_managed_response"] is True
+            send = _send(scope_id, "safe")
+            send["payload"]["body"] = json.dumps({"model": "test", "input": "safe", "store": False, "stream": True})
+            admitted = await client.post("/v1/context/check", json=send)
+            assert admitted.status_code == 200 and admitted.json()["early_release"] is True
+            item = {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": "x" * 1_048_576}],
+            }
+            terminal = {"model": "test", "status": "completed", "output": [item]}
+            event = json.dumps({"type": "response.completed", "response": terminal})
+            release = {
+                "scope_id": scope_id,
+                "phase": "before_release",
+                "target_profile": "model",
+                "request_binding": admitted.json()["binding"],
+                "completion": "complete",
+                "payload": {**send["payload"], "body": json.dumps(terminal)},
+                "upstream_payload": {"content_type": "text/event-stream", "body": f"data: {event}\n\n"},
+            }
+            response = await client.post("/v1/context/check", json=release)
+            assert response.status_code == 200, response.text
+            assert response.json()["decision"] == "allow" and response.json()["binding"]
+            release["request_binding"] = "unrelated"
+            withheld = await client.post("/v1/context/check", json=release)
+            assert withheld.status_code == 200, withheld.text
+            assert withheld.json()["decision"] == "withhold" and "binding" not in withheld.json()
 
     asyncio.run(scenario())
 

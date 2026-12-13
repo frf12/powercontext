@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! Forwarding a streamed Chat reply while it arrives, through the actual binary, a loopback Core
+//! Forwarding a streamed Chat or Responses reply while it arrives, through the actual binary, a loopback Core
 //! and a provider whose response body the test writes step by step.
 
 use axum::{extract::State, routing::post, Json, Router};
@@ -153,7 +153,7 @@ impl Drop for Gateway {
 
 impl Gateway {
     async fn start(early_release: bool, enforcing: bool, capture_delay: Duration) -> Self {
-        Self::start_as(early_release, enforcing, capture_delay, false).await
+        Self::start_as(early_release, enforcing, capture_delay, false, false).await
     }
 
     /// With `follow_up_on_bound_target`, Core names the provider endpoint for every send, the upstream URL
@@ -164,6 +164,7 @@ impl Gateway {
         enforcing: bool,
         capture_delay: Duration,
         follow_up_on_bound_target: bool,
+        managed: bool,
     ) -> Self {
         let provider_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let provider_url = format!(
@@ -204,11 +205,13 @@ impl Gateway {
                         "payload_versions": ["powercontext.model-json-payload.v1"],
                         "reuse_versions": [], "reuse_families": [], "enforcing": enforcing,
                         "limits": {"payload_bytes": 1_048_576, "binding_bytes": 8192,
+                            "gateway_managed_response": managed,
                             "prepared_contexts": 16, "dependencies": 256,
                             "send_seconds": 60, "correlate_seconds": 300, "capture_batch_sources": 128}
                     }}))
                 }),
             )
+            .layer(axum::extract::DefaultBodyLimit::max(16 * 1024 * 1024))
             .with_state(core.clone());
         let core_server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 
@@ -297,6 +300,10 @@ impl Gateway {
                     &provider_url
                 },
             )
+            .env(
+                "PC_GATEWAY_UPSTREAM_URL_RESPONSES",
+                provider_url.replace("chat/completions", "responses"),
+            )
             .env("PC_GATEWAY_UPSTREAM_API_KEY", "provider-test-key")
             .env("PC_GATEWAY_API_KEY", "gateway-test-key")
             .env(
@@ -318,7 +325,10 @@ impl Gateway {
                     .flatten(),
             )
             .env("PC_GATEWAY_STEERING", "off")
-            .env("PC_GATEWAY_PREFIX_EXTRACTION", "off")
+            .env(
+                "PC_GATEWAY_PREFIX_EXTRACTION",
+                if managed { "on" } else { "off" },
+            )
             .env("PC_GATEWAY_SEDIMENT", "on");
         files.configure(&mut command);
         command.stdout(Stdio::from(
@@ -373,6 +383,19 @@ impl Gateway {
             .json(&json!({
                 "model": "test-model", "stream": true,
                 "messages": [{"role": "user", "content": "say something"}]
+            }));
+        tokio::spawn(async move { request.send().await.unwrap() })
+    }
+
+    fn responses(&self, stream: bool) -> tokio::task::JoinHandle<reqwest::Response> {
+        let request = self
+            .client
+            .post(format!("{}/responses", self.base))
+            .bearer_auth("gateway-test-key")
+            .header("X-PowerContext-Conversation-ID", "live-responses-test")
+            .json(&json!({
+                "model": "test-model", "stream": stream, "store": false,
+                "input": [{"role":"user","content":"say something"}]
             }));
         tokio::spawn(async move { request.send().await.unwrap() })
     }
@@ -533,7 +556,7 @@ async fn a_client_that_closes_at_the_end_of_the_reply_still_has_its_turn_capture
 
 #[tokio::test]
 async fn a_follow_up_turn_on_a_core_bound_target_is_forwarded_live_and_captured() {
-    let gateway = Gateway::start_as(true, false, Duration::from_millis(300), true).await;
+    let gateway = Gateway::start_as(true, false, Duration::from_millis(300), true, false).await;
     let turn = gateway.turn();
     gateway.provide([
         Step::Head(200, "text/event-stream"),
@@ -730,4 +753,183 @@ async fn a_provider_error_is_returned_whole_even_when_early_release_is_permitted
     assert_eq!(gateway.release_checks(), 1);
     assert_eq!(gateway.captures(), 0);
     assert_eq!(gateway.call().await["early_release"], false);
+}
+
+const DELTA: &str = "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"delta\":\"forwarded\"}\n\n";
+const TERMINAL: &str = "event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"r1\",\"model\":\"test-model\",\"object\":\"response\",\"status\":\"completed\",\"output\":[{\"id\":\"m1\",\"role\":\"assistant\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"forwarded\",\"annotations\":[]}]}],\"usage\":{\"input_tokens\":913,\"input_tokens_details\":{\"cached_tokens\":768},\"output_tokens\":25,\"output_tokens_details\":{\"reasoning_tokens\":2}}}}\n\n";
+
+fn assert_accounting(gateway: &Gateway) {
+    let log = std::fs::read_to_string(gateway.files.path().join("stdout.jsonl")).unwrap();
+    let records: Vec<_> = log
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .collect();
+    for event in ["call", "attempt"] {
+        let mut selected = records.iter().filter(|record| record["event"] == event);
+        let usage = &selected.next().expect("evidence was exported")["evidence"]["usage"];
+        assert_eq!(usage["input"]["tokens"], 913);
+        assert_eq!(usage["cache_read"]["tokens"], 768);
+        assert_eq!(usage["output"]["tokens"], 25);
+        assert!(usage["cache_write"]["tokens"].is_null());
+        assert!(selected.next().is_none());
+    }
+}
+
+#[tokio::test]
+async fn responses_delivery_precedes_provider_completion_and_preserves_capture_and_usage() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(true);
+    gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(DELTA)]);
+    // No completion or HTTP EOF is available when the first delta reaches the client.
+    let mut response = tokio::time::timeout(Duration::from_secs(5), turn)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let mut received = String::new();
+    read_through(&mut response, &mut received, DELTA).await;
+    assert_eq!(gateway.sent.lock().unwrap()[0]["stream"], true);
+    assert_eq!(gateway.release_checks(), 0);
+    let split = TERMINAL.len() - 1;
+    gateway.provide([
+        Step::Chunk(&TERMINAL[..split]),
+        Step::Chunk(&TERMINAL[split..]),
+    ]);
+    read_through(&mut response, &mut received, TERMINAL).await;
+    assert_eq!(received, [DELTA, TERMINAL].concat());
+    drop(response);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    gateway.provide([Step::End]);
+    let call = gateway.call().await;
+    assert_eq!(call["early_release"], true);
+    assert_eq!(call["terminal"], "release_authorized");
+    assert!(call["interruption"].is_null());
+    assert_eq!(gateway.release_checks(), 1);
+    let checks = gateway.core.checks.lock().unwrap();
+    assert_eq!(checks[1]["upstream_payload"]["body"], received);
+    let final_json: Value =
+        serde_json::from_str(checks[1]["payload"]["body"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        final_json["usage"]["input_tokens_details"]["cached_tokens"],
+        768
+    );
+    let captured = gateway.core.captures.lock().unwrap();
+    let source = &captured[0]["sources"][0];
+    assert!(source.to_string().contains("forwarded"));
+    let meta = &source["metadata"];
+    assert!(meta["prefix_handle"].is_string());
+    assert_eq!(meta["prefix_input_tokens"], 913);
+    assert_eq!(meta["prefix_output_tokens"], 25);
+    assert_accounting(&gateway);
+}
+
+#[tokio::test]
+async fn responses_discarding_a_large_capture_copy_does_not_stop_delivery_or_accounting() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(true);
+    // Many small SSE comments cross the total retention budget. The final usage
+    // must survive even though there is no complete body left for capture.
+    let padding: &'static str =
+        Box::leak(format!(": {}\n\n", "x".repeat(64 * 1024)).into_boxed_str());
+    gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(DELTA)]);
+    gateway.provide((0..144).map(|_| Step::Chunk(padding)));
+    gateway.provide([Step::Chunk(TERMINAL), Step::End]);
+    let response = turn.await.unwrap();
+    assert_eq!(response.status(), 200);
+    let body = response.bytes().await.unwrap();
+    assert_eq!(
+        body.len(),
+        DELTA.len() + 144 * padding.len() + TERMINAL.len()
+    );
+    assert!(body.starts_with(DELTA.as_bytes()) && body.ends_with(TERMINAL.as_bytes()));
+    let call = gateway.call().await;
+    assert_eq!(call["early_release"], true);
+    assert!(call["interruption"].is_null());
+    assert_eq!(gateway.release_checks(), 0);
+    assert_eq!(gateway.captures(), 0);
+    assert_accounting(&gateway);
+}
+
+#[tokio::test]
+async fn responses_missing_per_send_permission_wait_for_the_complete_release() {
+    let gateway = Gateway::start_as(false, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(true);
+    gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(DELTA)]);
+    eventually("upstream was contacted", || {
+        (!gateway.sent.lock().unwrap().is_empty()).then_some(())
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!turn.is_finished());
+    gateway.provide([Step::Chunk(TERMINAL), Step::End]);
+    let response = turn.await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(response
+        .text()
+        .await
+        .unwrap()
+        .contains("response.completed"));
+    assert_eq!(gateway.call().await["early_release"], false);
+    assert_eq!(gateway.release_checks(), 1);
+    assert_accounting(&gateway);
+}
+
+#[tokio::test]
+async fn responses_eof_without_terminal_is_incomplete_and_never_captured() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(true);
+    gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(DELTA)]);
+    let mut response = turn.await.unwrap();
+    read_through(&mut response, &mut String::new(), DELTA).await;
+    gateway.provide([Step::End]);
+    assert!(response.chunk().await.is_err());
+    let call = gateway.call().await;
+    assert_ne!(call["terminal"], "release_authorized");
+    assert_eq!(call["attempts"], 1);
+    assert_eq!(gateway.release_checks(), 0);
+    assert_eq!(gateway.captures(), 0);
+}
+
+#[tokio::test]
+async fn disabled_nonstreaming_json_above_one_mib_is_released_whole_with_cache_usage() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(false);
+    let body = json!({
+        "id":"r","object":"response","output":[],"status":"completed",
+        "tools":[{"description":"x".repeat(1024 * 1024)}],
+        "usage":{"input_tokens":913,"input_tokens_details":{"cached_tokens":768},"output_tokens":25}
+    })
+    .to_string();
+    let size = body.len();
+    gateway.provide([
+        Step::Head(200, "application/json"),
+        Step::Chunk(Box::leak(body.into_boxed_str())),
+        Step::End,
+    ]);
+    let response = turn.await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.bytes().await.unwrap().len(), size);
+    assert_eq!(gateway.call().await["early_release"], false);
+    assert_eq!(gateway.release_checks(), 1);
+    assert_accounting(&gateway);
+}
+
+#[tokio::test]
+async fn terminal_usage_survives_a_broken_http_trailer_without_resending_or_capturing() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.responses(true);
+    gateway.provide([
+        Step::Head(200, "text/event-stream"),
+        Step::Chunk(DELTA),
+        Step::Chunk(TERMINAL),
+    ]);
+    let mut response = turn.await.unwrap();
+    read_through(&mut response, &mut String::new(), TERMINAL).await;
+    gateway.provide([Step::Abort]);
+    assert!(response.chunk().await.is_err());
+    let call = gateway.call().await;
+    assert_eq!(call["attempts"], 1);
+    assert_ne!(call["terminal"], "release_authorized");
+    assert_eq!(gateway.captures(), 0);
+    assert_accounting(&gateway);
 }
