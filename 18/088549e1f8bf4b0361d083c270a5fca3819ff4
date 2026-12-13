@@ -1,0 +1,112 @@
+gateway/crates/pc-gateway-app/tests/capacity_process.rs
+  s_a5cc5d31255792::t_f76ed8934c2bb3 577-623
+docs/en/docs/operate/configuration.md
+  s_a5cc5d31255792::t_53ef8a5cd0f9b6 105,114-118,141
+src/powercontext/builtin/runtime/context_check.py
+  s_a5cc5d31255792::t_7507fe47e1091c 418-422
+  s_a5cc5d31255792::t_7da131c3a7ad17 34,56-61,78,423
+docs/zh/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 184
+gateway/README.md
+  s_a5cc5d31255792::t_53ef8a5cd0f9b6 87
+src/powercontext/server/settings.py
+  s_a5cc5d31255792::t_e96e742e50d288 280-283
+docs/zh/docs/integrations/kimi-code.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 148
+src/powercontext/http/_generated/models.py
+  s_a5cc5d31255792::t_0723eb1733ac07 2075-2076
+src/powercontext/server/http_limits.py
+  s_a5cc5d31255792::t_ad3e99e90e6926 25,99,105-111,118-119
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_a5cc5d31255792::t_046e79d05bc9c1 427,429
+src/powercontext/builtin/inference/privacy.py
+  s_a5cc5d31255792::t_2ad05f35cdeb77 48-49,108-112,118-122
+  s_a5cc5d31255792::t_5fa6e8f22c953c 123
+docs/zh/docs/integrations/zcode.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 289
+openapi/powercontext.yaml
+  s_a5cc5d31255792::t_1e0a6a20f43e0f 10809-10810
+tests/builtin/runtime/test_context_check.py
+  s_a5cc5d31255792::t_e5eb7444ef5c6c 419-438
+docs/en/docs/integrations/pi.md
+  s_a5cc5d31255792::t_13d5eab39f1446 176-179,186
+  s_a5cc5d31255792::t_e4cc1332e14d33 172-175
+docs/zh/docs/operate/configuration.md
+  s_a5cc5d31255792::t_53ef8a5cd0f9b6 71
+  s_a5cc5d31255792::t_13d5eab39f1446 221
+docs/en/docs/integrations/codex.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 431-434
+src/powercontext/http/_generated/schema.py
+  s_a5cc5d31255792::t_0723eb1733ac07 12073,12078-12094
+docs/zh/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_53ef8a5cd0f9b6 253,255
+  s_a5cc5d31255792::t_13d5eab39f1446 254
+gateway/crates/pc-gateway-types/src/check.rs
+  s_a5cc5d31255792::t_046e79d05bc9c1 30,32-34,184,201
+docs/en/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_13d5eab39f1446 247
+  s_a5cc5d31255792::t_53ef8a5cd0f9b6 245-246,248-249
+docs/en/docs/integrations/zcode.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 541-544
+  s_a5cc5d31255792::t_13d5eab39f1446 545-546,549-552
+docs/zh/docs/integrations/pi.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 128
+docs/zh/docs/integrations/codex.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 251-253
+tests/e2e/test_context_check_authorization.py
+  s_a5cc5d31255792::t_27b079d8505970 97-121
+  s_a5cc5d31255792::t_85df6950e6caf7 96
+tests/test_server_http_limits.py
+  s_a5cc5d31255792::t_8ee9cc9cb2603e 245-258
+  s_a5cc5d31255792::t_4e959f3ea81f68 230-244
+docs/en/docs/integrations/kimi-code.md
+  s_a5cc5d31255792::t_13d5eab39f1446 172
+  s_a5cc5d31255792::t_e4cc1332e14d33 168-171,181
+docs/en/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_e4cc1332e14d33 258-261
+  s_a5cc5d31255792::t_7f29edd33808cf 262-263
+src/powercontext/server/factory.py
+  s_a5cc5d31255792::t_5252b6c32865fb 73,479-483,854
+desktop/src-tauri/src/transport/operations.json
+  s_a5cc5d31255792::t_855b7c06a9271b 2
+desktop/ui/src/generated/api.d.ts
+  s_a5cc5d31255792::t_3f6b0ec593341d 4729
+desktop/ui/src/generated/operations.ts
+  s_a5cc5d31255792::t_37a3e4711dd1b8 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18088549e1f8bf4b0361d083c270a5fca3819ff4",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_046e79d05bc9c1": 3,
+    "t_0723eb1733ac07": 3,
+    "t_13d5eab39f1446": 3,
+    "t_1e0a6a20f43e0f": 18,
+    "t_27b079d8505970": 18,
+    "t_2ad05f35cdeb77": 18,
+    "t_4e959f3ea81f68": 18,
+    "t_5252b6c32865fb": 18,
+    "t_53ef8a5cd0f9b6": 3,
+    "t_7507fe47e1091c": 18,
+    "t_7da131c3a7ad17": 18,
+    "t_7f29edd33808cf": 3,
+    "t_8ee9cc9cb2603e": 18,
+    "t_ad3e99e90e6926": 18,
+    "t_e4cc1332e14d33": 3,
+    "t_e5eb7444ef5c6c": 18,
+    "t_e96e742e50d288": 18,
+    "t_f76ed8934c2bb3": 3
+  }
+}
