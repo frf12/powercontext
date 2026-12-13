@@ -1,0 +1,128 @@
+gateway/crates/pc-gateway-types/src/check.rs
+  s_a5cc5d31255792::t_ea9a4d63ad3982 32,168-170,185-186
+docs/en/docs/integrations/pi.md
+  s_a5cc5d31255792::t_1620d7308ce00b 172-175
+  s_a5cc5d31255792::t_7a61fb5d1e3878 176
+docs/en/docs/operate/configuration.md
+  s_a5cc5d31255792::t_06bd5b975faf82 114-117,141
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_a5cc5d31255792::t_7488a8e8a126fa 40,593,634-636,722,798-800,1588-1605
+  s_a5cc5d31255792::t_ea9a4d63ad3982 427,429
+  s_a5cc5d31255792::t_c90ab4b49e1659 1606-1607
+desktop/ui/src/generated/api.d.ts
+  s_a5cc5d31255792::t_dc85bfe013afa8 4729,4819-4820
+docs/en/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_06bd5b975faf82 245,247,249-253,259,261
+docs/zh/docs/operate/deploy-server.md
+  s_a5cc5d31255792::t_06bd5b975faf82 253-257,260,264
+tests/test_server_http_limits.py
+  s_a5cc5d31255792::t_1794c38bd274b7 34,36,232,234,236-240,243-250,252-258
+  s_a5cc5d31255792::t_9badf5ee39f691 251
+desktop/src-tauri/src/transport/operations.json
+  s_a5cc5d31255792::t_dc85bfe013afa8 2
+docs/en/docs/integrations/zcode.md
+  s_a5cc5d31255792::t_1620d7308ce00b 541-544
+  s_a5cc5d31255792::t_454acbd79aaec9 545
+gateway/crates/pc-gateway-app/src/input_capacity.rs
+  s_a5cc5d31255792::t_d8958cf053134d 178-179,185-212,214-215,217
+  s_a5cc5d31255792::t_10b88c97a8c6ba 1-58,60-140,142-144,146-177,180-184,218-219
+  s_a5cc5d31255792::t_d6fbe17d043fce 59,141,145,213,216
+gateway/crates/pc-gateway-app/src/proxy.rs
+  s_a5cc5d31255792::t_ea9a4d63ad3982 37,51,63,70
+docs/zh/docs/integrations/kimi-code.md
+  s_a5cc5d31255792::t_1620d7308ce00b 148
+gateway/crates/pc-gateway-app/src/middleware/resource_limits.rs
+  s_a5cc5d31255792::t_1794c38bd274b7 21-22,25-26,28-117,123,135,141-146,161,183,187-188,202,224-241,265,269,301-306,315-320,327-329,331-332,351,374-376,382-386,412-415,423-425
+  s_a5cc5d31255792::t_dc85bfe013afa8 297-300,307-314,321-326,330,333,339-347,353-354,356,360,362-373,377-379,381,388,392,394,396,400,405,407,409,411,416,419,421,426,428-429
+  s_a5cc5d31255792::t_af9f76c317c648 334-338,348-350,352,355,357-359,361,380,387,389-391,393,395,397-399,401-404,406,408,410,417-418,420,422,427
+docs/zh/docs/integrations/zcode.md
+  s_a5cc5d31255792::t_1620d7308ce00b 289
+tests/e2e/test_context_check_authorization.py
+  s_a5cc5d31255792::t_1794c38bd274b7 97,103-108,111-125
+docs/en/docs/integrations/kimi-code.md
+  s_a5cc5d31255792::t_1620d7308ce00b 168-171
+  s_a5cc5d31255792::t_7c101f8ce55e87 172
+gateway/crates/pc-gateway-app/src/ingress.rs
+  s_a5cc5d31255792::t_dc85bfe013afa8 598-599,2209,2211,2955
+  s_a5cc5d31255792::t_7488a8e8a126fa 746-751
+  s_a5cc5d31255792::t_e9975190fcf71e 752
+  s_a5cc5d31255792::t_1794c38bd274b7 595-597
+desktop/src-tauri/src/transport/wire.rs
+  s_a5cc5d31255792::t_dc85bfe013afa8 1044-1050,1089
+desktop/ui/src/generated/operations.ts
+  s_a5cc5d31255792::t_dc85bfe013afa8 18
+tests/builtin/runtime/test_context_check.py
+  s_a5cc5d31255792::t_1794c38bd274b7 428-429
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_a5cc5d31255792::t_dc85bfe013afa8 17,34,65,93
+gateway/README.md
+  s_a5cc5d31255792::t_06bd5b975faf82 87
+  s_a5cc5d31255792::t_3f3112a5aeddcf 88-89
+docs/zh/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_1620d7308ce00b 184
+docs/zh/docs/integrations/pi.md
+  s_a5cc5d31255792::t_1620d7308ce00b 128
+docs/zh/docs/integrations/codex.md
+  s_a5cc5d31255792::t_1620d7308ce00b 251
+docs/en/docs/integrations/openclaw.md
+  s_a5cc5d31255792::t_1620d7308ce00b 258-261
+  s_a5cc5d31255792::t_71af5c13e8e0ea 262
+gateway/crates/pc-gateway-app/tests/capacity_process.rs
+  s_a5cc5d31255792::t_9ef82a2e7c4f7d 19,45-48,224,235-236,632-633,646,652-653,657
+  s_a5cc5d31255792::t_798769e7856b68 602,634-645
+  s_a5cc5d31255792::t_d81d731657fcc0 59-66,196,207,260-263,350-377,475-480,514,594-599,601,699,704,708,717,721
+  s_a5cc5d31255792::t_fe5e926562acc6 600,663,665-669,671-673,679-698,700-703,705-707,709-716,718-720,722
+docs/zh/docs/operate/configuration.md
+  s_a5cc5d31255792::t_06bd5b975faf82 71,221
+gateway/crates/pc-gateway-app/src/main.rs
+  s_a5cc5d31255792::t_ea9a4d63ad3982 37,86,225-230,352-353,515-520
+docs/en/docs/integrations/codex.md
+  s_a5cc5d31255792::t_1620d7308ce00b 433-434
+openapi/powercontext.yaml
+  s_a5cc5d31255792::t_830efc857d75ea 10809-10813,10948-10953
+src/powercontext/builtin/inference/privacy.py
+  s_a5cc5d31255792::t_932b518adf0bea 106
+src/powercontext/builtin/runtime/context_check.py
+  s_a5cc5d31255792::t_982bdaeaf8933b 55-59,78,161-165,326,334,423,475,497
+src/powercontext/http/_generated/models.py
+  s_a5cc5d31255792::t_960c2bf4a4a90e 2075,2255-2260
+src/powercontext/http/_generated/schema.py
+  s_a5cc5d31255792::t_c4f4a7c7a71c16 12077-12093,12097-12100,12380-12414
+src/powercontext/server/app.py
+  s_a5cc5d31255792::t_a31fd7686b76fa 4843-4845
+src/powercontext/server/factory.py
+  s_a5cc5d31255792::t_f937f8e9fa8845 70,480,813,852-854
+src/powercontext/server/http_limits.py
+  s_a5cc5d31255792::t_46502cb658ee70 99,105,119-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "09edefbfd26e9226f4d36bf66841abbc8f2c7e68",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_06bd5b975faf82": 3,
+    "t_10b88c97a8c6ba": 3,
+    "t_1620d7308ce00b": 3,
+    "t_1794c38bd274b7": 5,
+    "t_7488a8e8a126fa": 20,
+    "t_798769e7856b68": 3,
+    "t_9ef82a2e7c4f7d": 3,
+    "t_c9a633a701375e": 5,
+    "t_d81d731657fcc0": 3,
+    "t_d8958cf053134d": 3,
+    "t_dc85bfe013afa8": 5,
+    "t_e9975190fcf71e": 20,
+    "t_ea9a4d63ad3982": 3
+  }
+}
