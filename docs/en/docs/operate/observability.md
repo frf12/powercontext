@@ -498,8 +498,8 @@ or `responses`.
   `attempt_tokens_total{direction}` for the token sum and
   `attempt_token_observations_total{direction,observation}` for coverage. Both update when the attempt reports
   a complete response. An attempt counts once if the adapter reports `delivered` or `upstream_error`, or if
-  `stream_complete` is true. A completed Responses event still counts if the capture copy overflowed or
-  the HTTP connection closed before the trailer. Adapters can also use non-HTTP transports. Each direction (`input`, `output`, `cache_read`, `cache_write`) counts a response as
+  `stream_complete` is true. A completed Responses event still counts if capture failed or the HTTP connection
+  closed before the trailer. Adapters can also use non-HTTP transports. Each direction (`input`, `output`, `cache_read`, `cache_write`) counts a response as
   `known` when the provider reported that value, including an explicit zero. Other complete responses count
   as `missing`.
   Input includes cache reads when reported under the OpenAI contract. Cache writes can remain unknown.

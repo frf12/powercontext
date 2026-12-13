@@ -379,6 +379,12 @@ fn classify(item: &Value) -> ItemKind {
 /// Responses 终止响应：output 只含助手消息、推理、可忽略的条目和已在响应内完成的内置工具。
 /// 需要客户端执行的调用或无法识别的条目都表示回合尚未结束。
 fn responses_final(response: &Value) -> Option<(Vec<Step>, String)> {
+    // HTTP 200 can carry a failed Responses reply with partial output.
+    if matches!(response["status"].as_str(), Some("failed" | "cancelled"))
+        || !response["error"].is_null()
+    {
+        return None;
+    }
     let output = response.get("output")?.as_array()?;
     let mut steps = Vec::new();
     let mut texts = Vec::new();

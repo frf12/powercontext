@@ -272,8 +272,8 @@ chart or table.
 Request cache hit rate divides responses with positive cache reads by responses with known cache reads. Input
 reuse divides cache-read tokens by input tokens across responses where both fields are known. Compare the
 ratios with **Cache observations in range** and **Input reuse sample in range**. Token observations apply to
-complete responses. Both views include streams with a complete terminal event even if the capture copy
-overflowed or the HTTP connection closed before the trailer. Explicitly reported zero remains zero. A token direction without a reported value,
+complete responses. Both views include streams with a complete terminal event even if capture failed or
+the HTTP connection closed before the trailer. Explicitly reported zero remains zero. A token direction without a reported value,
 or a ratio without a usable denominator, has no value.
 
 Both token trend charts show tokens per second. Global trends use Grafana's Prometheus rate interval and may

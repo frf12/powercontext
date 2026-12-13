@@ -19,6 +19,7 @@
 //! 不任意合并旧消息、不静默重映射目标。
 
 mod canonical;
+mod chat;
 mod claude;
 mod codex;
 mod content;
@@ -33,11 +34,13 @@ mod subscription;
 mod turn;
 
 pub use canonical::*;
+pub use chat::ChatStreamFinal;
 pub use content::{first_model_content_offset, OutputProtocol};
 pub use copilot::chat_response as copilot_chat_response;
 pub use gemini::codeassist_chat_response;
+pub use json::ModelEvent;
 pub use render::*;
-pub use responses::buffered_subscription_response;
+pub use responses::{buffered_subscription_response, ResponsesStreamFinal};
 pub use sse::*;
 pub use subscription::*;
 pub use turn::turn_kind;

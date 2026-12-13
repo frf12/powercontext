@@ -1223,6 +1223,24 @@ class ScopedContextApplication:
         authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None = None,
     ) -> ValidatedContextReuse:
         """Reauthorize exact retained evidence without recall or model calls."""
+        return await self._validate_reuse(
+            binding,
+            binding_identity=binding_identity,
+            atomic_context=atomic_context,
+            authorize_scopes=authorize_scopes,
+            admitted_at=None,
+        )
+
+    async def _validate_reuse(
+        self,
+        binding: str,
+        /,
+        *,
+        binding_identity: str,
+        atomic_context: ArtifactSearchExecutionContext | None,
+        authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None,
+        admitted_at: datetime | None,
+    ) -> ValidatedContextReuse:
         async with self._runtime._scope_operation(self.scope_id) as scope:
             if authorize_scopes is not None:
                 await authorize_scopes((self.scope_id,))
@@ -1234,7 +1252,9 @@ class ScopedContextApplication:
                 binding,
                 codec=self._runtime.context_binding_codec,
                 binding_identity=binding_identity,
-                now=self._runtime._clock(),
+                # Only the proof expiry can use the authenticated admission time.
+                # Scope authorization and all dependency reads use current state.
+                now=admitted_at or self._runtime._clock(),
                 context=atomic_context,
                 code=self._runtime.code.for_scope(self.scope_id),
             )
@@ -1254,9 +1274,10 @@ class ScopedContextApplication:
             if authorize_scopes is not None:
                 await authorize_scopes((self.scope_id,))
 
-            async def validate(binding: str) -> ValidatedContextReuse:
-                return await self.validate_reuse(
+            async def validate(binding: str, admitted_at: datetime | None) -> ValidatedContextReuse:
+                return await self._validate_reuse(
                     binding,
+                    admitted_at=admitted_at,
                     binding_identity=binding_identity,
                     atomic_context=atomic_context,
                     authorize_scopes=authorize_scopes,

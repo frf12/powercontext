@@ -15,6 +15,7 @@
 use crate::ManagedOutcome;
 use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::Instant;
 
@@ -45,8 +46,26 @@ pub struct ExecutionSnapshot {
     pub local_delivery: LocalDeliveryState,
 }
 
+// A host-supplied deadline never moves. The HTTP gateway instead charges the
+// local budget only outside an independently timed provider exchange.
+#[derive(Clone, Copy)]
+enum Budget {
+    Fixed(Instant),
+    Local(Instant),
+    Upstream(Duration),
+}
+
+impl Budget {
+    fn deadline(self) -> Instant {
+        match self {
+            Self::Fixed(deadline) | Self::Local(deadline) => deadline,
+            Self::Upstream(remaining) => Instant::now() + remaining,
+        }
+    }
+}
+
 struct Shared {
-    deadline: Instant,
+    budget: watch::Sender<Budget>,
     request_id: Option<String>,
     call_id: String,
     started: std::time::Instant,
@@ -67,11 +86,25 @@ pub struct RequestControl {
 }
 
 impl RequestControl {
+    /// A caller-supplied absolute deadline covers all stages, including model generation.
     pub fn new(deadline: Instant, request_id: Option<String>) -> Self {
+        Self::with_budget(Budget::Fixed(deadline), request_id)
+    }
+
+    /// Share 180 seconds across intake, Core calls, retries and delivery. The
+    /// model transport owns its header, stream-idle and backpressure timeouts.
+    pub fn model(request_id: Option<String>) -> Self {
+        Self::with_budget(
+            Budget::Local(Instant::now() + Duration::from_secs(180)),
+            request_id,
+        )
+    }
+
+    fn with_budget(budget: Budget, request_id: Option<String>) -> Self {
         Self {
             lifecycle: RequestLifecycle {
                 shared: Arc::new(Shared {
-                    deadline,
+                    budget: watch::channel(budget).0,
                     request_id,
                     call_id: pc_gateway_evidence::new_call_id(),
                     started: std::time::Instant::now(),
@@ -89,7 +122,7 @@ impl RequestControl {
         }
     }
 
-    /// Retain across body intake, execution, and response handoff. Never resets the deadline.
+    /// Retain across body intake, execution, and response handoff. All owners observe the same remaining budget.
     pub fn lifecycle(&self) -> RequestLifecycle {
         self.lifecycle.clone()
     }
@@ -121,11 +154,37 @@ impl RequestLifecycle {
     /// retaining its own sending facts, call ID and evidence.
     pub(crate) fn auxiliary_control(&self, budget: std::time::Duration) -> RequestControl {
         let mut control = RequestControl::new(
-            self.shared.deadline.min(Instant::now() + budget),
+            self.observation().deadline().min(Instant::now() + budget),
             self.shared.request_id.clone(),
         );
         control.lifecycle.cancellation = self.cancellation();
         control
+    }
+
+    /// At service shutdown the remaining time is absolute again, even for a
+    /// provider exchange already in progress. The service drain may stop it sooner.
+    pub fn begin_draining(&self) {
+        self.shared.budget.send_modify(|budget| {
+            *budget = Budget::Fixed(budget.deadline());
+        });
+    }
+
+    pub(crate) fn upstream_wait(&self) -> Option<Arc<dyn Fn(bool) + Send + Sync>> {
+        if !matches!(*self.shared.budget.borrow(), Budget::Local(_)) {
+            return None;
+        }
+        let clock = self.shared.budget.clone();
+        Some(Arc::new(move |waiting| {
+            clock.send_if_modified(|budget| {
+                let now = Instant::now();
+                *budget = match (*budget, waiting) {
+                    (Budget::Local(end), true) if end > now => Budget::Upstream(end - now),
+                    (Budget::Upstream(remaining), false) => Budget::Local(now + remaining),
+                    _ => return false,
+                };
+                true
+            });
+        }))
     }
 
     /// The response is handed to its actual delivery owner. Body EOF is not completion.
@@ -170,7 +229,7 @@ impl RequestLifecycle {
     pub fn checkpoint(&self) -> Result<(), LifecycleStopReason> {
         let mut snapshot = self.shared.snapshot();
         let reason = snapshot.stop_reason.or_else(|| {
-            if Instant::now() >= self.shared.deadline {
+            if Instant::now() >= self.shared.budget.borrow().deadline() {
                 Some(LifecycleStopReason::DeadlineExceeded)
             } else {
                 *self.cancellation.signal.borrow()
@@ -184,6 +243,26 @@ impl RequestLifecycle {
         }
     }
 
+    /// Stop on cancellation or expiry. A stage and its connection owner can
+    /// both be waiting before the transport takes over, so both must re-arm
+    /// when the local budget resumes. A stale timer cannot end a later stage.
+    pub async fn stopped(&self) -> LifecycleStopReason {
+        let mut clock = self.shared.budget.subscribe();
+        let cancellation = self.cancellation.cancelled();
+        tokio::pin!(cancellation);
+        loop {
+            let budget = *clock.borrow_and_update();
+            if let Err(reason) = self.checkpoint() {
+                return reason;
+            }
+            tokio::select! {
+                _ = &mut cancellation => {}
+                _ = clock.changed() => {}
+                _ = tokio::time::sleep_until(budget.deadline()), if !matches!(budget, Budget::Upstream(_)) => {}
+            }
+        }
+    }
+
     /// Bound a complete stage, including pool/connection waits and all response framing.
     /// The future is owned inline and dropped before this method returns on a stop.
     pub async fn run<F: Future>(&self, work: F) -> Result<F::Output, LifecycleStopReason> {
@@ -194,8 +273,7 @@ impl RequestLifecycle {
         };
         let result = tokio::select! {
             biased;
-            _ = self.cancellation.cancelled() => Err(self.checkpoint().unwrap_err()),
-            _ = tokio::time::sleep_until(self.shared.deadline) => Err(self.checkpoint().unwrap_err()),
+            reason = self.stopped() => Err(reason),
             result = work => Ok(result),
         };
         self.checkpoint()?;
@@ -269,8 +347,10 @@ impl ExecutionObservation {
         self.shared.started.elapsed().as_millis() as u64
     }
 
+    /// Local deadline if the provider exchange ended now. Hosts that need
+    /// to wait for expiry should use [`RequestLifecycle::stopped`].
     pub fn deadline(&self) -> Instant {
-        self.shared.deadline
+        self.shared.budget.borrow().deadline()
     }
 
     pub fn request_id(&self) -> Option<&str> {
@@ -324,5 +404,33 @@ impl Drop for Execution {
                 reason.map_or(ExecutionTerminal::Abandoned, ExecutionTerminal::Stopped),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn retries_and_release_waits_share_the_unspent_local_budget() {
+        let lifecycle = RequestControl::model(None).lifecycle();
+        let wait = lifecycle.upstream_wait().unwrap();
+        let start = Instant::now();
+        let result = lifecycle
+            .run(async {
+                tokio::time::sleep(Duration::from_secs(150)).await;
+                wait(true);
+                tokio::time::sleep(Duration::from_secs(45)).await;
+                wait(false);
+                tokio::time::sleep(Duration::from_secs(20)).await;
+                wait(true);
+                tokio::time::sleep(Duration::from_secs(300)).await;
+                wait(false);
+                // Only ten local seconds remain for release and delivery.
+                tokio::time::sleep(Duration::from_secs(11)).await;
+            })
+            .await;
+        assert_eq!(result, Err(LifecycleStopReason::DeadlineExceeded));
+        assert_eq!(start.elapsed().as_secs(), 180 + 45 + 300);
     }
 }

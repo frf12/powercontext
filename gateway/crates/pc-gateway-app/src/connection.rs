@@ -43,7 +43,7 @@ pub(crate) fn is_model_route(path: &str) -> bool {
     )
 }
 
-/// Routes that send a model request upstream: their 180-second deadline starts at request intake. Prefixed
+/// Routes that send a model request upstream: their local work budget starts at request intake. Prefixed
 /// extraction is one of them, but it keeps the fallback body limit and concurrency of a non-model route.
 fn has_model_deadline(path: &str) -> bool {
     is_model_route(path) || path == "/gateway/v1/extract"
@@ -158,12 +158,7 @@ impl ModelConnection {
         loop {
             let registered = self.registered.notified();
             if let Some(lifecycle) = self.lifecycle() {
-                let cancellation = lifecycle.cancellation();
-                tokio::select! {
-                    _ = cancellation.cancelled() => {}
-                    _ = tokio::time::sleep_until(lifecycle.observation().deadline()) => {}
-                }
-                return lifecycle.checkpoint().unwrap_err();
+                return lifecycle.stopped().await;
             }
             registered.await;
         }
@@ -268,10 +263,7 @@ where
             if let Some(model) = &model {
                 let id = crate::middleware::request_id::resolve(request.headers());
                 request.extensions_mut().insert(id.clone());
-                model.begin(RequestControl::new(
-                    tokio::time::Instant::now() + std::time::Duration::from_secs(180),
-                    Some(id),
-                ));
+                model.begin(RequestControl::model(Some(id)));
                 if service_shutdown.borrow().is_some() {
                     model.interrupt(LifecycleStopReason::GatewayShutdown);
                 }
@@ -300,6 +292,7 @@ where
                 draining = Some(deadlines);
                 connection.as_mut().graceful_shutdown();
                 if let Some(lifecycle) = owner.lifecycle() {
+                    lifecycle.begin_draining();
                     let snapshot = lifecycle.observation().snapshot();
                     if matches!(
                         snapshot.execution,
@@ -543,6 +536,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn model_generation_crosses_the_intake_deadline_without_losing_the_reply() {
+        let (app, upstream, received) = crate::ingress::tests::lifecycle_router().await;
+        received.blocked_phase.store(3, Ordering::SeqCst);
+        let (entered, mut intake) = tokio::sync::mpsc::unbounded_channel();
+        let app = app.layer(axum::middleware::from_fn(
+            move |req: Request, next: Next| {
+                let owner = req.extensions().get::<ModelConnection>().unwrap();
+                entered
+                    .send(owner.lifecycle().unwrap().observation())
+                    .unwrap();
+                async move { next.run(req).await }
+            },
+        ));
+        let (mut client, io) = tokio::io::duplex(8192);
+        let (_shutdown, receiver) = watch::channel(None);
+        let connection = tokio::spawn(drive(io, app, receiver));
+        // Spend most of the local budget on intake before an independently
+        // timed provider exchange crosses the old absolute request deadline.
+        let (head, end) = REQUEST.split_at(REQUEST.len() - 1);
+        client.write_all(head).await.unwrap();
+        let observation = bounded(intake.recv()).await.unwrap();
+        let initial = observation.deadline();
+        tokio::time::pause();
+        tokio::time::advance(Duration::from_secs(150)).await;
+        tokio::time::resume();
+        client.write_all(end).await.unwrap();
+        bounded(received.entered.notified()).await;
+        tokio::time::pause();
+        tokio::time::advance(Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        tokio::time::resume();
+        assert!(tokio::time::Instant::now() > initial);
+        received.release.notify_one();
+        let mut reply = Vec::new();
+        bounded(client.read_to_end(&mut reply)).await.unwrap();
+        bounded(connection).await.unwrap();
+        assert!(String::from_utf8_lossy(&reply).contains("checked"));
+        assert_eq!(observation.snapshot().stop_reason, None);
+        assert_eq!(
+            observation.snapshot().local_delivery,
+            LocalDeliveryState::Completed
+        );
+        assert_eq!(received.sends.load(Ordering::SeqCst), 1);
+        upstream.abort();
+        upstream.await.unwrap_err();
+    }
+
+    #[tokio::test]
     async fn shutdown_stops_unsent_calls_and_joins_their_actual_owners() {
         let (app, upstream, received) = crate::ingress::tests::lifecycle_router().await;
         received.blocked_phase.store(1, Ordering::SeqCst);
@@ -686,8 +727,8 @@ mod tests {
             }));
             let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
             if mode == "earlier_request" {
-                // Spend the original ingress budget BEFORE starting the provider's
-                // independent 120s attempt budget, using a slow inbound body.
+                // Leave less local time than the shutdown drain budget before
+                // handing off to the independently timed model transport.
                 client
                     .write_all(&REQUEST[..REQUEST.len() - 1])
                     .await

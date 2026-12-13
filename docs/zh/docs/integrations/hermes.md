@@ -144,7 +144,7 @@ model:
 
 将 gateway 的 `PC_GATEWAY_API_KEY` 以 `PC_GATEWAY_KEY` 写入 `~/.hermes/.env`。
 
-建议 Hermes 保留 Responses 传输方式。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `transport: chat_completions` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。若已开启 `PC_GATEWAY_SEDIMENT=on` 且保留了完整的流，Gateway 可采集完成的回合。
+建议 Hermes 保留 Responses 传输方式。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `transport: chat_completions` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。开启 `PC_GATEWAY_SEDIMENT=on` 后，Gateway 可根据最终回复沉淀已完成的回合。
 
 ### 选择 Core 目标
 

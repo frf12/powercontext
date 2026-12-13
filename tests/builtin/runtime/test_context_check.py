@@ -99,7 +99,7 @@ def _release(binding, text="safe"):
     )
 
 
-async def _no_reuse(_binding):
+async def _no_reuse(_binding, _admitted_at):
     pytest.fail("pure checking must not retrieve or validate an unrelated prepared context")
 
 
@@ -153,13 +153,14 @@ async def test_separate_send_deadline_and_response_correlation(mode):
     send = await _check(_send(), codec, config=config)
     assert send.decision == "allow" and send.binding
     assert send.valid_until == NOW + timedelta(seconds=60)
-    assert send.correlate_until == NOW + timedelta(seconds=300)
-    release = await _check(_release(send.binding), codec, config=config, now=NOW + timedelta(seconds=90))
+    window = timedelta(hours=1) if mode == "disabled" else timedelta(minutes=5)
+    assert send.correlate_until == NOW + window
+    release = await _check(_release(send.binding), codec, config=config, now=NOW + window - timedelta(seconds=1))
     assert release.decision == "allow" and release.binding
     assert release.correlate_until is None
     wrong_phase = await _check(_release(release.binding), codec, config=config)
     assert wrong_phase.decision == "withhold"
-    expired = await _check(_release(send.binding), codec, config=config, now=NOW + timedelta(seconds=301))
+    expired = await _check(_release(send.binding), codec, config=config, now=NOW + window)
     assert expired.decision == "withhold"
 
 
@@ -173,11 +174,15 @@ async def test_separate_send_deadline_and_response_correlation(mode):
         {"config": _config_with_endpoint("https://replacement.example/v1/chat/completions")},
     ],
 )
-async def test_request_binding_cannot_cross_identity_scope_or_current_policy(changed):
+@pytest.mark.parametrize(("mode", "minutes"), [("enforcing", 1), ("disabled", 45)])
+async def test_request_binding_cannot_cross_identity_scope_or_current_policy(changed, mode, minutes):
     codec = BindingCodec()
-    send = await _check(_send(), codec)
+    send = await _check(_send(), codec, config=_config(mode=mode))
     assert send.binding
-    result = await _check(_release(send.binding), codec, **changed)
+    current = changed.get("config", _config()).model_copy(update={"mode": mode})
+    result = await _check(
+        _release(send.binding), codec, now=NOW + timedelta(minutes=minutes), **{**changed, "config": current}
+    )
     assert result.decision == "withhold" and result.binding is None
 
 
@@ -262,7 +267,7 @@ async def test_utf8_exact_block_requires_user_position_and_complete_binding(mode
     block = "BEGIN_POWERCONTEXT_PREPARED_CONTEXT_V1\n历史资料\nEND_POWERCONTEXT_PREPARED_CONTEXT_V1"
     prefix = "当前任务: \n"
 
-    async def validate(binding):
+    async def validate(binding, _admitted_at):
         assert binding == "opaque"
         return ValidatedContextReuse(
             content_digest=sha256(block.encode()).hexdigest(),
@@ -308,7 +313,7 @@ async def test_a_replayed_turn_with_appended_items_still_needs_its_injected_bloc
     block = "BEGIN_POWERCONTEXT_PREPARED_CONTEXT_V1\n历史资料\nEND_POWERCONTEXT_PREPARED_CONTEXT_V1"
     prefix = "fix the bug\n"
 
-    async def validate(binding):
+    async def validate(binding, _admitted_at):
         assert binding == "opaque"
         return ValidatedContextReuse(
             content_digest=sha256(block.encode()).hexdigest(),
@@ -354,7 +359,7 @@ async def test_a_replayed_turn_with_appended_items_still_needs_its_injected_bloc
 
 @pytest.mark.anyio
 async def test_current_dependency_failure_withholds_instead_of_refreshing():
-    async def revoked(_binding):
+    async def revoked(_binding, _admitted_at):
         raise ContextReuseError("context-reuse-source-changed")
 
     item = {"binding": "opaque", "location": {"pointer": "/messages/0/content", "start_byte": 0, "end_byte": 4}}
@@ -383,7 +388,7 @@ async def test_multiple_retained_blocks_require_every_exact_ordered_utf8_locatio
         for index, (start, block) in enumerate(zip(starts, blocks, strict=True))
     ]
 
-    async def validate(binding):
+    async def validate(binding, _admitted_at):
         block = blocks[int(binding)]
         return ValidatedContextReuse(
             content_digest=sha256(block.encode()).hexdigest(),
@@ -693,7 +698,7 @@ async def test_codeassist_prepared_context_retains_exact_native_user_text_locati
         },
     }
 
-    async def validate(_binding):
+    async def validate(_binding, _admitted_at):
         return ValidatedContextReuse(
             content_digest=sha256(block.encode()).hexdigest(),
             content_bytes=len(block.encode()),

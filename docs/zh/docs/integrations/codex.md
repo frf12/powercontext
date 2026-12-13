@@ -250,7 +250,7 @@ codex
 
 gateway 在启动时读取上述配置，鉴权方式见[部署 Server](../operate/deploy-server.md#网关认证边界)。示例使用 `advisory`，与 `shadow`、`enforcing` 一样，模型输入最多为 1 MiB。Core 和 gateway 均已更新且推理保护为 `disabled` 时，gateway 默认按启动时的系统内存设置[模型输入上限](../operate/deploy-server.md#gateway-字节容量)（512 MiB 至 2 GiB）。会话历史和内嵌图片均计入该上限。
 
-上述 `advisory` 示例会等到回复完整后再交付。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。实时转发时，Gateway 为检查和沉淀最多保留 8 MiB 副本。副本超限时，Gateway 继续交付和统计用量，跳过本次沉淀。
+上述 `advisory` 示例会等到回复完整后再交付。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。实时转发时，Gateway 使用最终响应进行检查，并按配置沉淀。Gateway 逐个处理到达的事件，独立统计 Token 和缓存用量。每个非空的上游正文分块都重新开始计算 30 分钟空闲时间。持续输出时，生成总时长不设上限。
 
 注意关闭插件召回后：
 

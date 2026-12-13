@@ -13,63 +13,71 @@
 // limitations under the License.
 
 use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
-use std::{collections::BTreeSet, fmt};
+use serde_json::Value;
+use std::fmt;
 
-/// Reject ambiguous objects before a Value decoder can discard their evidence.
-pub(crate) fn unambiguous_value(bytes: &[u8]) -> Option<serde_json::Value> {
-    let mut decoder = serde_json::Deserializer::from_slice(bytes);
-    UniqueKeys::deserialize(&mut decoder).ok()?;
-    decoder.end().ok()?;
-    serde_json::from_slice(bytes).ok()
+/// One model event with unique keys, decoded identically from a slice or a streaming reader.
+pub struct ModelEvent(pub Value);
+
+pub(crate) fn unambiguous_value(bytes: &[u8]) -> Option<Value> {
+    serde_json::from_slice::<ModelEvent>(bytes)
+        .ok()
+        .map(|v| v.0)
+}
+
+impl<'de> Deserialize<'de> for ModelEvent {
+    fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
+        decoder.deserialize_any(UniqueKeys).map(Self)
+    }
 }
 
 struct UniqueKeys;
 
-impl<'de> Deserialize<'de> for UniqueKeys {
-    fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
-        decoder.deserialize_any(UniqueKeys).map(|()| UniqueKeys)
-    }
-}
-
 impl<'de> Visitor<'de> for UniqueKeys {
-    type Value = ();
+    type Value = Value;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         formatter.write_str("JSON without duplicate object keys")
     }
 
-    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
-        let mut keys = BTreeSet::new();
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Value, M::Error> {
+        let mut object = serde_json::Map::new();
         while let Some(key) = map.next_key::<String>()? {
-            if !keys.insert(key) {
+            if object.contains_key(&key) {
                 return Err(M::Error::custom("duplicate JSON key"));
             }
-            map.next_value::<UniqueKeys>()?;
+            object.insert(key, map.next_value::<ModelEvent>()?.0);
         }
-        Ok(())
+        Ok(Value::Object(object))
     }
 
-    fn visit_seq<S: SeqAccess<'de>>(self, mut sequence: S) -> Result<(), S::Error> {
-        while sequence.next_element::<UniqueKeys>()?.is_some() {}
-        Ok(())
+    fn visit_seq<S: SeqAccess<'de>>(self, mut sequence: S) -> Result<Value, S::Error> {
+        let mut values = Vec::new();
+        while let Some(item) = sequence.next_element::<ModelEvent>()? {
+            values.push(item.0);
+        }
+        Ok(Value::Array(values))
     }
 
-    fn visit_bool<E: Error>(self, _: bool) -> Result<(), E> {
-        Ok(())
+    fn visit_bool<E: Error>(self, value: bool) -> Result<Value, E> {
+        Ok(value.into())
     }
-    fn visit_i64<E: Error>(self, _: i64) -> Result<(), E> {
-        Ok(())
+    fn visit_i64<E: Error>(self, value: i64) -> Result<Value, E> {
+        Ok(value.into())
     }
-    fn visit_u64<E: Error>(self, _: u64) -> Result<(), E> {
-        Ok(())
+    fn visit_u64<E: Error>(self, value: u64) -> Result<Value, E> {
+        Ok(value.into())
     }
-    fn visit_f64<E: Error>(self, _: f64) -> Result<(), E> {
-        Ok(())
+    fn visit_f64<E: Error>(self, value: f64) -> Result<Value, E> {
+        Ok(value.into())
     }
-    fn visit_str<E: Error>(self, _: &str) -> Result<(), E> {
-        Ok(())
+    fn visit_str<E: Error>(self, value: &str) -> Result<Value, E> {
+        Ok(value.into())
     }
-    fn visit_unit<E: Error>(self) -> Result<(), E> {
-        Ok(())
+    fn visit_string<E: Error>(self, value: String) -> Result<Value, E> {
+        Ok(Value::String(value))
+    }
+    fn visit_unit<E: Error>(self) -> Result<Value, E> {
+        Ok(Value::Null)
     }
 }

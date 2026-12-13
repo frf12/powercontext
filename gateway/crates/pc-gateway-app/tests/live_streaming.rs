@@ -21,7 +21,7 @@ use std::{
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicUsize, Ordering},
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
     },
     time::Duration,
 };
@@ -845,48 +845,114 @@ async fn responses_delivery_precedes_provider_completion_and_preserves_capture_a
     assert!(call["interruption"].is_null());
     assert_eq!(gateway.release_checks(), 1);
     assert_accounting(&gateway).await;
+    assert_responses_capture(&gateway);
+}
+
+fn released_json(gateway: &Gateway) -> Value {
     let checks = gateway.core.checks.lock().unwrap();
-    assert_eq!(checks[1]["upstream_payload"]["body"], received);
-    let final_json: Value =
-        serde_json::from_str(checks[1]["payload"]["body"].as_str().unwrap()).unwrap();
+    let check = checks
+        .iter()
+        .find(|r| r["phase"] == "before_release")
+        .unwrap();
+    assert_eq!(check["request_binding"], "test-before_send");
+    assert!(check.get("upstream_payload").is_none());
     assert_eq!(
-        final_json["usage"]["input_tokens_details"]["cached_tokens"],
-        768
+        check["payload"]["headers"]["content-type"],
+        "application/json"
     );
+    serde_json::from_str(check["payload"]["body"].as_str().unwrap()).unwrap()
+}
+
+fn assert_responses_capture(gateway: &Gateway) {
+    let final_json = released_json(gateway);
+    let terminal: Value = serde_json::from_str(TERMINAL.split_once("data: ").unwrap().1).unwrap();
+    assert_eq!(final_json, terminal["response"]);
+    assert_prefix_capture(gateway, "forwarded");
+}
+
+fn assert_prefix_capture(gateway: &Gateway, answer: &str) {
     let captured = gateway.core.captures.lock().unwrap();
+    assert_eq!(captured.len(), 1);
     let source = &captured[0]["sources"][0];
-    assert!(source.to_string().contains("forwarded"));
+    assert!(source["content"].as_str().unwrap().contains(answer));
     let meta = &source["metadata"];
     assert!(meta["prefix_handle"].is_string());
     assert_eq!(meta["prefix_input_tokens"], 913);
     assert_eq!(meta["prefix_output_tokens"], 25);
 }
 
+// Nine MiB of SSE comments exercise a large stream with a small final message.
+const COMMENT_COUNT: usize = 144;
+static COMMENT: LazyLock<String> = LazyLock::new(|| format!(": {}\n\n", "x".repeat(64 * 1024)));
+
 #[tokio::test]
-async fn responses_discarding_a_large_capture_copy_does_not_stop_delivery_or_accounting() {
+async fn large_responses_stream_preserves_final_capture_prefix_and_accounting() {
     let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
     let turn = gateway.responses(true);
-    // Many small SSE comments cross the total retention budget. The final usage
-    // must survive even though there is no complete body left for capture.
-    let padding: &'static str =
-        Box::leak(format!(": {}\n\n", "x".repeat(64 * 1024)).into_boxed_str());
     gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(DELTA)]);
-    gateway.provide((0..144).map(|_| Step::Chunk(padding)));
+    gateway.provide((0..COMMENT_COUNT).map(|_| Step::Chunk(&COMMENT)));
     gateway.provide([Step::Chunk(TERMINAL), Step::End]);
     let response = turn.await.unwrap();
     assert_eq!(response.status(), 200);
     let body = response.bytes().await.unwrap();
     assert_eq!(
         body.len(),
-        DELTA.len() + 144 * padding.len() + TERMINAL.len()
+        DELTA.len() + COMMENT_COUNT * COMMENT.len() + TERMINAL.len()
     );
     assert!(body.starts_with(DELTA.as_bytes()) && body.ends_with(TERMINAL.as_bytes()));
     let call = gateway.call().await;
     assert_eq!(call["early_release"], true);
     assert!(call["interruption"].is_null());
-    assert_eq!(gateway.release_checks(), 0);
-    assert_eq!(gateway.captures(), 0);
+    assert_eq!(call["terminal"], "release_authorized");
+    assert_eq!(gateway.release_checks(), 1);
     assert_accounting(&gateway).await;
+    assert_responses_capture(&gateway);
+}
+
+#[tokio::test]
+async fn large_chat_stream_captures_the_assembled_message_and_final_usage() {
+    let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+    let turn = gateway.turn();
+    let suffix = "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\" again\"}}]}\n\n";
+    let usage = "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":913,\"completion_tokens\":25,\"prompt_tokens_details\":{\"cached_tokens\":768}}}\n\n";
+    gateway.provide([
+        Step::Head(200, "text/event-stream"),
+        Step::Chunk(ROLE),
+        Step::Chunk(TEXT),
+    ]);
+    let mut response = turn.await.unwrap();
+    let mut received = String::new();
+    read_through(&mut response, &mut received, TEXT).await;
+    assert_eq!(received, [ROLE, TEXT].concat());
+    assert_eq!(gateway.release_checks(), 0);
+    gateway.provide((0..COMMENT_COUNT).map(|_| Step::Chunk(&COMMENT)));
+    gateway.provide([
+        Step::Chunk(suffix),
+        Step::Chunk(STOP),
+        Step::Chunk(usage),
+        Step::Chunk(DONE),
+        Step::End,
+    ]);
+    let body = response.bytes().await.unwrap();
+    let tail = [suffix, STOP, usage, DONE].concat();
+    assert_eq!(body.len(), COMMENT_COUNT * COMMENT.len() + tail.len());
+    assert!(body.ends_with(tail.as_bytes()));
+    let call = gateway.call().await;
+    assert_eq!(call["early_release"], true);
+    assert_eq!(call["terminal"], "release_authorized");
+    assert_eq!(gateway.release_checks(), 1);
+    assert_accounting(&gateway).await;
+    let final_json = released_json(&gateway);
+    assert_eq!(
+        final_json["choices"][0]["message"]["content"],
+        "forwarded again"
+    );
+    assert_eq!(final_json["choices"][0]["finish_reason"], "stop");
+    assert_eq!(
+        final_json["usage"]["prompt_tokens_details"]["cached_tokens"],
+        768
+    );
+    assert_prefix_capture(&gateway, "forwarded again");
 }
 
 #[tokio::test]
@@ -911,6 +977,14 @@ async fn responses_missing_per_send_permission_wait_for_the_complete_release() {
     assert_eq!(gateway.call().await["early_release"], false);
     assert_eq!(gateway.release_checks(), 1);
     assert_accounting(&gateway).await;
+    let checks = gateway.core.checks.lock().unwrap();
+    assert_eq!(
+        checks[1]["upstream_payload"]["body"],
+        [DELTA, TERMINAL].concat()
+    );
+    let checked: Value =
+        serde_json::from_str(checks[1]["payload"]["body"].as_str().unwrap()).unwrap();
+    assert_eq!(checked["output"][0]["content"][0]["text"], "forwarded");
 }
 
 #[tokio::test]

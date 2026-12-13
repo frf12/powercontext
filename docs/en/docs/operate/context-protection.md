@@ -66,7 +66,7 @@ An embedded Runtime's default key is ephemeral. There is no stored prompt or res
 Call `POST /v1/context/check`, operation `check_context`, at two distinct points:
 
 1. `before_send`: after native provider rendering and cache settings, before writing any model request.
-2. `before_release` checks the complete raw response before delivery unless Core permits early delivery for that request.
+2. `before_release` checks the complete response before delivery unless Core permits early delivery for that request.
 
 Both use root `scope_id`, current authentication/delegation, and current Scope/resource authorization.
 `scope.read` does not grant model spending or tool execution. Request fields cannot turn off deployment policy.
@@ -115,7 +115,7 @@ the prepared value. A gateway must not mask an approved request or restore value
 reuse that approval for the changed bytes. A changed payload needs its own admission; this API supplies no
 placeholder mapping or authorization to reverse a privacy transformation.
 
-When response conversion changes the provider bytes, include the original response in `upstream_payload` on `before_release`. In `enforcing` mode, Core inspects both the original JSON or Responses SSE and the exact final payload. In every mode except `disabled` the two bodies share a 1 MiB limit or a lower configured `max_response_bytes`. Upgrade Core before a Gateway that sends this field. Older Core versions reject it and do not authorize release.
+When converting the response before delivery, include the original response in `upstream_payload` on `before_release`. The delegated streaming path described below submits the final JSON alone. In `enforcing` mode, Core inspects both the original JSON or Responses SSE and the exact final payload. In every mode except `disabled` the two bodies share a 1 MiB limit or a lower configured `max_response_bytes`. Upgrade Core before a Gateway that sends this field. Older Core versions reject it and do not authorize release.
 
 Callers requiring complete privacy checks accept only `allow` with `coverage.complete=true`. `block` and `withhold` return HTTP
 200 because a decision was made, but neither permits execution. Invalid carriers/locators return 422; authorization
@@ -128,8 +128,9 @@ Gateway accepts incomplete privacy coverage only when its trusted Core capabilit
 does not enable this behavior. Restart Gateway after changing the Core privacy mode to refresh its startup discovery.
 The reference external executor continues to require complete privacy coverage.
 
-An allowed send returns a payload-, target-, policy-, identity-, and Scope-bound permit. Its 60-second send deadline
-is separate from its five-minute response-correlation deadline. Pass it as `request_binding` to
+An allowed send returns a payload-, target-, policy-, identity-, and Scope-bound permit. The send window lasts up to
+60 seconds. Core can correlate a response with its request for one hour in `disabled` mode and five minutes
+in other modes. This does not extend prepared-context reuse. Pass the permit as `request_binding` to
 `before_release`, with the complete response carrier and `completion: "complete"`.
 Current policy, identity, and retained context dependencies are checked again. A release permit cannot authorize a
 new request, and correlation never extends the send deadline. These permits do not provide exactly-once execution.
@@ -139,11 +140,12 @@ sets no response byte limit. The capability alone does not authorize delivery. E
 also grants `early_release: true` for that send. See [streamed replies](deploy-server.md#streamed-replies)
 for eligible routes. Core does not interrupt a stream already being forwarded.
 
-After early delivery, the gateway calls `before_release` with the complete retained response and the request
-binding. If a live stream exceeds the 8 MiB retention budget, the gateway continues forwarding, skips the
-final release record and capture, and accounts for usage independently. It never submits a partial response
-as complete. In `shadow`, `advisory` and `enforcing`, the early-release permission is absent and the executor
-waits for `before_release` approval before delivery.
+With response delegation and early-release permission, the gateway assembles a complete final JSON reply
+from Responses SSE or live Chat deltas. It sends that reply and the request binding to `before_release`
+without retaining the whole SSE stream. During live delivery, expiry of the correlation window prevents
+a final release record and capture but does not interrupt forwarding or usage accounting. The gateway never
+submits a partial response as complete. In `shadow`, `advisory` and `enforcing`, the executor waits for
+`before_release` approval before delivery.
 
 The public carrier currently supports complete JSON. With explicit `allow_streaming=true`, the local protected
 transport also supports OpenAI Chat SSE with a single choice and Responses SSE ending in a successful

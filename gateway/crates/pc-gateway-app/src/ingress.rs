@@ -300,10 +300,7 @@ pub async fn extract(
     // 期限从连接开始接收请求时起算，读取请求体的时间也在其中。
     let control = match owner {
         Some(axum::Extension(owner)) => owner.take_control(),
-        None => RequestControl::new(
-            tokio::time::Instant::now() + std::time::Duration::from_secs(180),
-            None,
-        ),
+        None => RequestControl::model(None),
     };
     match state
         .executor
@@ -477,10 +474,7 @@ async fn ingress_common(
         .cloned();
     let control = match &owner {
         Some(owner) => owner.take_control(),
-        None => RequestControl::new(
-            tokio::time::Instant::now() + std::time::Duration::from_secs(180),
-            req.extensions().get::<String>().cloned(),
-        ),
+        None => RequestControl::model(req.extensions().get::<String>().cloned()),
     };
     let protocol = match format {
         Format::Chat => OutputProtocol::OpenAiChat,
@@ -838,9 +832,21 @@ async fn ingress_model(
     }
     // The connection owns an early stream so the release record and capture can finish
     // after the client receives the last event. The executor checks each send's permission.
-    let outcome = if let Some(owner) = owner.filter(|_| {
-        call.request.stream && (matches!(format, Format::Responses) || subscription_kind.is_none())
-    }) {
+    use pc_gateway_auth::Subscription;
+    let native_stream = match format {
+        Format::Responses => true, // responses_for_upstream already excluded conversions.
+        Format::Chat => match subscription_kind {
+            None => true,
+            Some(
+                Subscription::Copilot
+                | Subscription::Grok
+                | Subscription::Qwen
+                | Subscription::Kimi,
+            ) => state.gateway_managed_response,
+            Some(Subscription::Codex | Subscription::Gemini | Subscription::Claude) => false,
+        },
+    };
+    let outcome = if let Some(owner) = owner.filter(|_| call.request.stream && native_stream) {
         let (output, mut reply) = pc_gateway_transport::LiveOutput::channel();
         call.live = Some(output);
         let (finished, outcome) = tokio::sync::oneshot::channel();
@@ -2494,10 +2500,11 @@ pub(crate) mod tests {
                 .get::<RequestCancellation>()
                 .unwrap()
                 .clone();
-            assert_eq!(
-                observation.deadline(),
-                started + std::time::Duration::from_secs(180)
-            );
+            // Only time at the provider may move the deadline. The eleven
+            // seconds already spent receiving the request must stay charged.
+            let minimum = started + std::time::Duration::from_secs(180);
+            let maximum = tokio::time::Instant::now() + std::time::Duration::from_secs(180 - 11);
+            assert!((minimum..=maximum).contains(&observation.deadline()));
             assert_eq!(observation.request_id(), Some("route-request"));
             assert_eq!(
                 observation.snapshot().model_send,

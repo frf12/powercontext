@@ -4877,6 +4877,61 @@ async fn subscription_final_bytes_are_checked_and_auth_metadata_stays_outside_co
 // ---------- #2413：为复用缓存前缀的记忆抽取保留回合前缀 ----------
 
 #[tokio::test]
+async fn failed_responses_keep_delivery_and_usage_without_capture_or_prefix() {
+    use serde_json::json;
+
+    for (status, error, capture) in [
+        ("failed", json!(null), false),
+        ("cancelled", json!(null), false),
+        ("completed", json!({"code": "server_error"}), false),
+        ("incomplete", json!(null), true),
+    ] {
+        let reply = json!({
+            "status": status, "error": error,
+            "output": [{"type": "message", "role": "assistant",
+                "content": [{"type": "output_text", "text": "partial"}]}],
+            "usage": {"input_tokens": 12, "output_tokens": 2, "input_tokens_details": {"cached_tokens": 8}}
+        });
+        let SendOutcome::Delivered(mut raw) = delivered(reply.clone()) else {
+            unreachable!()
+        };
+        raw.usage = Some(reply["usage"].clone());
+        let (executor, _, _, gate) = harness(allow_runs(1), vec![SendOutcome::Delivered(raw)], 1);
+        let mut c = tool_loop_call("fix the bug", 0, true);
+        c.inject_context = false;
+        c.sediment = true;
+        c.capture_prefix = true;
+        let evidence = BufferedEvidenceSink::new();
+        let outcome = executor
+            .run(
+                request_control(),
+                c,
+                &pc_gateway_protocol::OpenAiResponsesRenderer,
+                &evidence,
+            )
+            .await;
+        let ManagedOutcome::Released { body, .. } = outcome else {
+            panic!("expected release for {status}")
+        };
+        assert_eq!(body.as_ref(), reply.to_string().as_bytes());
+        let usage = &evidence.calls()[0].usage;
+        assert_eq!(usage.input.tokens, Some(12));
+        assert_eq!(usage.output.tokens, Some(2));
+        assert_eq!(usage.cache_read.tokens, Some(8));
+        assert_eq!(
+            gate.captured.lock().unwrap().len(),
+            usize::from(capture),
+            "{status}"
+        );
+        let metadata = gate.captured_metadata.lock().unwrap();
+        assert_eq!(
+            metadata.iter().any(|m| m["prefix_handle"].is_string()),
+            capture
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_terminal_responses_turn_keeps_its_prefix_for_extraction() {
     let output = serde_json::json!([
         reasoning_item(),

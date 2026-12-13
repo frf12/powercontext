@@ -48,7 +48,7 @@ description: 复用精确的 Atomic Memory 上下文，并按当前授权检查�
 调用 `POST /v1/context/check`（扁平操作名 `check_context`）在两个时机完成校验：
 
 1. `before_send`：在原生协议渲染与缓存参数设置完成后、写出任何模型请求字节之前。
-2. `before_release` 检查完整原始响应。除非 Core 明确准许本次请求提前交付，否则检查通过后才能向用户交付正文、工具参数或错误内容。
+2. `before_release` 检查完整响应。除非 Core 明确准许本次请求提前交付，否则检查通过后才能向用户交付正文、工具参数或错误内容。
 
 两个阶段均沿用根级 `scope_id`、当前认证/委托身份与 Scope/资料权限。`scope.read` 权限不授予模型调用或工具执行权限，请求字段也不能放宽服务端部署策略。
 
@@ -90,9 +90,9 @@ Python 调用方使用 `PowerContextClient.check_context(request, resolve_target
 
 - **决策判断与状态码**：调用方要求完整隐私检查时，必须在返回 `allow` 且 `coverage.complete=true` 时才可执行后续动作。`block` 与 `withhold` 虽然返回 HTTP 200，但同样禁止放行，不可仅以 HTTP 状态码判断结果。载荷或位置不合法返回 422，权限校验失败返回 401/403，正文超限返回 413；必需检查不可用时既不发送也不交付。
 - **非强制模式的行为**：在 `disabled`、`shadow` 和 `advisory` 模式下，Core 完成授权与复用核验后可返回 `allow` 与绑定，但 `coverage.complete` 为 `false`。仅当 Gateway 通过可信能力发现确认 Core 明确返回 `enforcing=false` 时才接受不完整覆盖（仍需满足允许决策、有效绑定与未过期期限；能力发现失败时保持严格拒放）。调整 Core 隐私模式后需重启 Gateway 以刷新能力状态。
-- **请求与响应绑定关联**：`before_send` 的 60 秒发送期限与 5 分钟响应关联期限分开计算。调用 `before_release` 时需将发送批准的 `binding` 填入 `before_release.request_binding`，连同完整响应载体与 `completion: "complete"` 提交，以再次校验当前策略、身份与准备依赖。交付批准不能用于发送新请求，关联期限也不延长发送期限，且绑定不提供恰好一次执行保证。
-- **提前交付**仅适用于 `disabled` 模式。Core 声明 `context_protection.limits.gateway_managed_response=true`，不限制响应字节数。单靠能力声明不能提前交付，需获得当次 `before_send` 返回的 `early_release: true` 许可。支持的路由见[流式回复](deploy-server.md#流式回复)。Core 不会中断已开始转发的回复。提前交付后，Gateway 将保留的完整回复与请求绑定一并提交给 `before_release`。实时流超过 8 MiB 副本预算时，Gateway 会继续转发并独立统计用量，跳过最终放行记录和本次沉淀，避免将残缺的响应当成完整响应提交。`shadow`、`advisory` 和 `enforcing` 不返回提前交付许可，执行器须等到 `before_release` 准许后才能交付。
-- **响应转换场景**：若中间件在交付前改写了提供方响应字节，需在 `before_release` 的 `upstream_payload` 中同时携带原始响应，Core 在 `enforcing` 模式下同时检查原始 JSON 或 Responses SSE 与最终交付载荷。除 `disabled` 外，两份正文合计最多 1 MiB，配置更小的 `max_response_bytes` 可收紧上限。升级时请先升级 Core 再升级发送 `upstream_payload` 的 Gateway，旧版 Core 会拒绝该未知字段。
+- **请求与响应绑定关联**：`before_send` 的发送许可最长有效 60 秒。Core 在 `disabled` 模式下允许在 1 小时内关联请求与响应，其他模式为 5 分钟。关联窗口不会延长已准备上下文的复用期限。调用 `before_release` 时需将发送批准的 `binding` 填入 `before_release.request_binding`，连同完整响应载体与 `completion: "complete"` 提交，以再次校验当前策略、身份与准备依赖。交付批准不能用于发送新请求，关联期限也不延长发送期限，且绑定不提供恰好一次执行保证。
+- **提前交付**仅适用于 `disabled` 模式。Core 声明 `context_protection.limits.gateway_managed_response=true`，不限制响应字节数。单靠能力声明不能提前交付，需获得当次 `before_send` 返回的 `early_release: true` 许可。支持的路由见[流式回复](deploy-server.md#流式回复)。Core 不会中断已开始转发的回复。获得响应处理委托和提前交付许可后，Gateway 根据 Responses SSE 或实时 Chat 增量组装完整的最终 JSON 回复，将其与请求绑定一并提交给 `before_release`，不保留整条 SSE。实时交付期间关联窗口过期会导致最终放行记录和沉淀失败，转发和用量统计继续。Gateway 不会将部分响应当作完整响应提交。`shadow`、`advisory` 和 `enforcing` 不返回提前交付许可，执行器须等到 `before_release` 准许后才能交付。
+- **响应转换场景**：若中间件在交付前改写了提供方响应字节，需在 `before_release` 的 `upstream_payload` 中同时携带原始响应。上述获委托的流式路径只提交最终 JSON。Core 在 `enforcing` 模式下同时检查原始 JSON 或 Responses SSE 与最终交付载荷。除 `disabled` 外，两份正文合计最多 1 MiB，配置更小的 `max_response_bytes` 可收紧上限。升级时请先升级 Core 再升级发送 `upstream_payload` 的 Gateway，旧版 Core 会拒绝该未知字段。
 - **流式 SSE 支持**：公开载体默认要求完整 JSON；显式开启 `allow_streaming=true` 后，本地 protected transport 另外支持单 choice 的 OpenAI Chat SSE 与以成功 `response.completed` 事件结尾的 Responses SSE，其余流式协议暂缓交付。本地传输层会按字节、超时和并发上限缓冲完整流并完成检查后再交付原始字节（严禁将 SSE 摘要包装为 JSON 当作完整响应）；严格缓冲会推迟首段内容到达调用方的时间。
 
 ### 外部执行器参考实现

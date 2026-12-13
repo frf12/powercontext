@@ -196,7 +196,7 @@ clients.
 
 `openai-completions` selects Chat Completions. An enforcing Core withholds streamed Chat Completions responses
 and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
-`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
+`PC_GATEWAY_SEDIMENT=on`, it can capture a completed turn from the final reply.
 
 In a combined deployment (`PC_GATEWAY_CORE_UDS`), the gateway forwards Core API requests to Core with the client's own
 credentials, so `POWERCONTEXT_PI_BASE_URL` can be the gateway's address.

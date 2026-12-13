@@ -732,7 +732,7 @@ clients.
 
 `api: openai-completions` selects Chat Completions. An enforcing Core withholds streamed Chat Completions
 responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
-`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
+`PC_GATEWAY_SEDIMENT=on`, it can capture a completed turn from the final reply.
 
 ### Turn the plugin's prompt recall and capture off
 

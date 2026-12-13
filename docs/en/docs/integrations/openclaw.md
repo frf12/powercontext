@@ -257,7 +257,7 @@ early delivery for that request. Otherwise, the gateway replays approved JSON as
 
 `api: "openai-completions"` selects Chat Completions. An enforcing Core withholds streamed Chat Completions
 responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
-`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
+`PC_GATEWAY_SEDIMENT=on`, it can capture a completed turn from the final reply.
 
 When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
 from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,

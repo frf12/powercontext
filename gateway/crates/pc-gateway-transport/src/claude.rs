@@ -71,6 +71,7 @@ pub(super) async fn send(
     let start = Instant::now();
     // The admitted JSON is the exact prompt byte sequence, not an unchecked reconstruction.
     // Claude Code owns its internal HTTP and retries. This path is unavailable under enforcing Core.
+    let waiting = observation.begin_upstream_wait();
     let output = run(
         executable,
         &[
@@ -98,6 +99,7 @@ pub(super) async fn send(
         gateway_managed,
     )
     .await;
+    drop(waiting);
     let Ok(output) = output else {
         return SendOutcome::Indeterminate(SendIndeterminateReason::LostAfterHandoff);
     };
@@ -201,21 +203,29 @@ impl Drop for ProcessGroup {
     }
 }
 
-async fn read_output(stream: impl AsyncRead + Unpin, gateway_managed: bool) -> Result<Vec<u8>, ()> {
+async fn read_output(
+    mut stream: impl AsyncRead + Unpin,
+    gateway_managed: bool,
+) -> Result<Vec<u8>, ()> {
     let mut bytes = Vec::new();
-    stream
-        .take(if gateway_managed {
-            u64::MAX
-        } else {
-            pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT as u64 + 1
-        })
-        .read_to_end(&mut bytes)
-        .await
-        .map_err(|_| ())?;
-    if !gateway_managed && bytes.len() > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT {
-        return Err(());
+    let mut chunk = [0_u8; 8192];
+    let mut idle = crate::sender::HEADER_WAIT;
+    loop {
+        let n = tokio::time::timeout(idle, stream.read(&mut chunk))
+            .await
+            .map_err(|_| ())?
+            .map_err(|_| ())?;
+        if n == 0 {
+            return Ok(bytes);
+        }
+        if !gateway_managed
+            && n > pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT.saturating_sub(bytes.len())
+        {
+            return Err(());
+        }
+        bytes.extend_from_slice(&chunk[..n]);
+        idle = crate::sender::READ_IDLE;
     }
-    Ok(bytes)
 }
 
 async fn run(
@@ -244,20 +254,29 @@ async fn run(
     let mut stdin = child.stdin.take().ok_or(())?;
     let exchange = async {
         if let Some(input) = input {
-            stdin.write_all(input).await.map_err(|_| ())?;
+            tokio::time::timeout(crate::sender::HEADER_WAIT, stdin.write_all(input))
+                .await
+                .map_err(|_| ())?
+                .map_err(|_| ())?;
         }
         drop(stdin);
-        let (output, status) = tokio::try_join!(read_output(stdout, gateway_managed), async {
-            child.wait().await.map_err(|_| ())
-        })?;
+        let output = read_output(stdout, gateway_managed).await?;
+        let status = tokio::time::timeout(Duration::from_secs(180), child.wait())
+            .await
+            .map_err(|_| ())?
+            .map_err(|_| ())?;
         if !status.success() {
             return Err(());
         }
         serde_json::from_slice::<Value>(&output).map_err(|_| ())
     };
-    let result = tokio::time::timeout(Duration::from_secs(180), exchange)
-        .await
-        .map_err(|_| ())?;
+    let result = if input.is_some() {
+        exchange.await
+    } else {
+        tokio::time::timeout(Duration::from_secs(180), exchange)
+            .await
+            .map_err(|_| ())?
+    };
     if result.is_ok() {
         group.active = false;
     }

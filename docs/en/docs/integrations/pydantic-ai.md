@@ -197,7 +197,7 @@ streaming clients.
 
 `openai-chat:` selects Chat Completions. An enforcing Core withholds streamed Chat Completions responses
 (`run_stream`) and the gateway returns HTTP 400. In other modes the gateway forwards the stream unchanged. With
-`PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
+`PC_GATEWAY_SEDIMENT=on`, it can capture a completed turn from the final reply.
 
 Configure Core and the gateway as well:
 

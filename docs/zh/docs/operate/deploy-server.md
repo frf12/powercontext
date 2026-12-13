@@ -230,14 +230,28 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 保护模式为 `disabled` 时，Core 会在每次准许的 `before_send` 中返回 `early_release: true`。若 Gateway 启动时确认 Core 未启用强制检查，且客户端请求 `stream: true`，Gateway 即可将上游返回的 HTTP 200 原生 SSE 边接收边转发。提前交付许可只对当次发送有效。
 
 - **Responses** 还要求 Core 在启动时声明 `context_protection.limits.gateway_managed_response=true`。使用 API key 或 Codex、Kimi、Copilot 订阅时，Gateway 会为 `/gateway/v1/responses` 请求上游流式响应，并将原始事件转发给客户端。
-- **Chat Completions** 在 `/gateway/v1/chat/completions` 上支持 API key 上游实时转发，兼容已支持提前交付许可的旧版 Core。
+- **Chat Completions** 在 `/gateway/v1/chat/completions` 上支持 API key 上游实时转发，兼容已支持提前交付许可的旧版 Core。Core 同时声明 `gateway_managed_response=true` 时，Copilot、Grok、Qwen 和 Kimi 订阅也支持实时转发原生 Chat 回复。
 - **完整缓冲**适用于非流式请求、上游回退至 JSON、错误响应及需要转换的回复（例如 Grok 工具名还原）。未获提前交付许可或保护模式为 `shadow`、`advisory`、`enforcing` 时，Gateway 也会等收齐响应并通过 Core 检查后再交付。Responses 流式客户端会收到已获准 JSON 的 SSE 重放结果。升级 Core 或修改保护模式后需重启 Gateway。
 
-Core 委托响应处理时，Gateway 为每条实时转发的流最多保留 8 MiB 副本，交付后用完整正文和请求绑定执行 `before_release`，并按配置沉淀回合。副本超过 8 MiB 时，Gateway 会丢弃副本，继续转发至结束，跳过最终放行记录和本次沉淀。调用记录显示 `early_release: true`、`withheld` 和一次 `buffer_limit_exceeded` 尝试。事后检查失败或 Core 不可用时，已交付的内容也不会撤回，该回合不沉淀。
+Core 委托响应处理并允许提前交付时，Gateway 逐个处理 Responses SSE 和实时 Chat 事件，只保留组装最终 JSON 所需的信息，不保存整条 SSE。Responses 使用终止事件中的响应。如果 `output` 为空，Gateway 尝试从已完成的条目或文本增量还原输出。Chat 根据增量组装各个候选回复。实时交付后，Gateway 将完整的最终 JSON 和请求绑定一并提交给 `before_release`，并可沉淀已完成的回合。如果最终回复缺失、无效、检查失败或 Core 不可用，该回合不会沉淀，已交付的内容不受影响。
 
-[用量统计](gateway-evidence.md)独立解析 SSE，单个事件超过 32 MiB 时切换为增量 JSON 解析。即使沉淀副本超限，仍保留上游报告的输入、输出和缓存命中 token 数。无法获取的计数保持未知。
+[用量统计](gateway-evidence.md)独立解析 SSE，单个事件超过 32 MiB 时切换为增量 JSON 解析。即使沉淀失败，仍保留上游报告的输入、输出和缓存命中 token 数。无法获取的计数保持未知。
 
-客户端在流结束前断开时，Gateway 以 `request_cancelled` 取消调用，该回合不沉淀。Gateway 已交出 Responses 终止事件、Chat 的 `data: [DONE]` 或上游全部正文后，客户端断开不再取消收尾处理。连接结束后，模型并发许可最多再保留 20 秒，仍受原来的 180 秒期限和停机排空期限约束。上游中途失败时，Gateway 异常结束客户端连接。
+客户端在流结束前断开时，Gateway 以 `request_cancelled` 取消调用，该回合不沉淀。Gateway 已交出 Responses 终止事件、Chat 的 `data: [DONE]` 或上游全部正文后，客户端断开不再取消收尾处理。连接结束后，模型并发许可最多再保留 20 秒，仍受剩余的本地时间预算和停机排空期限约束。上游中途失败时，Gateway 异常结束客户端连接。
+
+### 模型超时
+
+模型持续输出时，生成总时长不设上限。Gateway 分阶段计算超时。
+
+| 阶段 | 超时时间 |
+| --- | --- |
+| 发送上游 HTTP 请求并接收响应头 | 每次尝试 10 分钟 |
+| 读取上游 HTTP 正文 | 空闲 30 分钟，每收到一个非空分块就重新计时 |
+| 读取 Claude CLI print 输出 | 等待首次标准输出最多 10 分钟，之后允许空闲 30 分钟 |
+| 将分块写入实时转发队列 | 每次写入阻塞最多 180 秒 |
+| 调用 Core | 每次 HTTP 操作 10 秒，UDS 操作 30 秒，均受剩余本地时间预算约束 |
+
+Core 在 `disabled` 模式下允许在 1 小时内将响应与已获批的请求关联，其他模式为 5 分钟。关联窗口不会延长发送许可或已准备上下文的复用期限。如果窗口在实时交付期间过期，Gateway 继续转发，但最终检查会失败，该回合无法沉淀。详见[上下文保护](context-protection.md)。
 
 ### Gateway 字节容量
 
@@ -251,12 +265,12 @@ Core 委托响应处理时，Gateway 为每条实时转发的流最多保留 8 M
 - **并发正文预算**在 Core 委托时适用于至少 1 MiB 的模型请求。总预算为 `max(M / 32, 64 MiB)`，内存未知时为 64 MiB。单个请求超过总预算但未超过单请求上限时，可以独占预算。预算冲突立即返回 HTTP 503。小于 1 MiB 的请求不计入该预算。解析和缓冲还会消耗额外内存，预算不代表进程 RSS 上限。
 - **请求大小检查**覆盖入口的 `Content-Length` 和分块读取的实际字节，超限返回 HTTP 413。Chat 和 Responses 在注入或重放上下文、加入固定指令并完成协议渲染后，再次检查最终 UTF-8 JSON 正文。超限时返回 HTTP 403 和 `request_payload_too_large`，不调用模型。
 - **Core 访问范围**应限制为可信调用方，或将 Core 部署在 Gateway 后方。`disabled` 模式下，即使显式配置了 [Server HTTP 请求体上限](configuration.md)，Core 也不会限制 `POST /v1/context/check` 的外层 HTTP 请求体大小。JSON 校验和绑定检查仍会执行。
-- **响应大小**独立于 `payload_bytes` 和 `PC_GATEWAY_MAX_BODY_BYTES`。`disabled` 模式下，Core 声明 `context_protection.limits.gateway_managed_response=true`，忽略 `max_response_bytes`。若同时获得当次发送的提前交付许可，Gateway 不限制整次响应的字节数。[实时转发](#流式回复)只保留有限的沉淀副本。需要完整缓冲时，内存用量可能随响应大小增长。超时和并发限制仍然生效。
+- **响应大小**独立于 `payload_bytes` 和 `PC_GATEWAY_MAX_BODY_BYTES`。`disabled` 模式下，Core 声明 `context_protection.limits.gateway_managed_response=true`，忽略 `max_response_bytes`。若同时获得当次发送的提前交付许可，Gateway 不限制整次响应的字节数。[实时转发](#流式回复)使用最终回复沉淀。内存用量可能随组装后的回复或完整缓冲的响应大小增长。超时和并发限制仍然生效。
 - **未获得上述能力或许可时**，Gateway 保留 1 MiB 响应缓冲上限。`shadow`、`advisory`、`enforcing` 模式下，原始响应和最终响应合计还需满足 Core 的 1 MiB 上限或更小的 `max_response_bytes`。交付前传输缓冲超限返回 HTTP 400 和 `response_buffer_limit_exceeded`。Gateway 不交付任何正文，也不重发，上游可能已经计费。已经开始转发的 Chat 流会继续到结束。UDS 客户端接收 Core RPC 回复的 8 MiB 限制单独计算。
 - **其他传输限制**
   - 透明 Core/MCP 转发的请求体上限默认为 16 MiB，显式设置 `PC_GATEWAY_MAX_BODY_BYTES` 时使用该值。
   - `PC_GATEWAY_MAX_CONCURRENT`（默认 `64`）分别独立限制模型调用与 fallback 调用并发（活跃 fallback SSE 不占用模型名额，两类合计上限为配置值两倍；`/healthz` 豁免）。模型并发许可覆盖 HTTP/1 连接与本地交付直至响应缓冲写入完毕（响应声明 `Connection: close`）；fallback 许可随响应 body 持有直至 drop，保留认证、keep-alive 与流式转发。
-  - 模型调用受 `180 秒`单调总期限约束（覆盖入口、执行与本地交付）；到期直接终止连接并尽力返回错误 JSON（可能截断部分响应）。检测到客户端断连时以 `request_cancelled` 停止本地处理，转发中的回复已经完整之后除外（见[流式回复](#流式回复)）。静默断网由 180 秒期限兜底。已确认的终态与发送事实予以保留（如 `ReleaseAuthorized`、`ResponseReceived`），取消不触发重发。
+  - Gateway 在读取请求体之前开始计算 180 秒本地时间预算，接收请求、准备上下文、检查、沉淀和本地交付共用这段时间。与模型交互时本地计时暂停，改用独立的[模型超时](#模型超时)。预算耗尽可能导致响应截断，Gateway 会尽力返回错误 JSON。检测到客户端断连时以 `request_cancelled` 停止本地处理，已完整转发回复时除外（见[流式回复](#流式回复)）。已确认的终态与发送事实予以保留（如 `ReleaseAuthorized`、`ResponseReceived`），取消不触发重发。
   - `ExecutionSnapshot::local_delivery` 以 `NotStarted`、`InProgress`、`Completed` 与 `Interrupted(reason)` 跟踪本地交付（拒绝与生命周期错误不触发交付）。provider 请求与 HTTP Core RPC 均使用新建 HTTP/1 连接，UDS Core 客户端保留有界空闲池。Gateway 收到停机信号后最多优雅排空 `25 秒`，总退出时限为 `30 秒`。
   - fallback 入口对已知 `Content-Length` 超限返回 `413`；未知长度流超限在传输中途返回 `502`（前缀可能已到达 Core，Gateway 不会为统一状态码而整包缓冲 MCP 流）。以上正文与并发预算只覆盖部分进程内存，不构成进程 RSS 硬上限。
 
@@ -267,13 +281,13 @@ Core 委托响应处理时，Gateway 为每条实时转发的流最多保留 8 M
 - **开关配置**：网关默认对受支持上游开启前缀抽取；通过 `PC_GATEWAY_PREFIX_EXTRACTION=on|off` 显式控制（其他值拒绝启动）。
 - **OAuth 订阅限制**：仅 `codex` 订阅支持前缀抽取，且要求 Core 处于非 `enforcing` 模式（消耗订阅账号额度，不传输出上限）。
 
-- **网关配置**：设置 `PC_GATEWAY_SEDIMENT=on` 开启回合沉淀（默认关闭）。网关在内存中缓存每个回合终止响应对应的实际请求与输出（上限 30 分钟、64 个回合或总计 64 MiB，超限淘汰最早回合回退普通抽取），并在沉淀 Source 元数据中记录不透明句柄及终止响应的输入/输出 Token 数（Chat 仅适用带会话 ID 且含单条完整文本的非流式请求；原始请求与响应本身不入 Source/证据/日志）。沉淀 Source（投影 `gateway-turn-text.v2`）完整保留步骤、工具参数/输出/错误及未知条目（剔除推理密文、ID 等传输元数据，二进制记为字节数占位，不含网关注入块）。单段按 Core 字符估算上限为 `50,000` Token（若 Server 的 `POWERCONTEXT_SERVER_RUNTIME_ATOMIC_MEMORY_INPUT_TOKENS_LIMIT` 默认 `64,000` 更低则以其为准；注意不要把 Server 上限设在 50,000 附近或更低，否则加上抽取指令与元数据后必然超限）。超大回合按步骤边界拆段后通过 `POST /v1/sources/content/batch` 原子写入（要求 `/v1/capabilities` 包含 `context_protection.limits.capture_batch_sources`，超段数或缺失能力时不沉淀）。
+- **网关配置**：设置 `PC_GATEWAY_SEDIMENT=on` 开启回合沉淀（默认关闭）。网关在内存中缓存每个回合终止响应对应的实际请求与输出（上限 30 分钟、64 个回合或总计 64 MiB，超限淘汰最早回合回退普通抽取）。回合通过授权并成功沉淀、具有可信会话 ID 且前缀可复用时，网关在 Source 元数据中记录不透明句柄，并在用量可用时记录终止响应的输入和输出 Token 数。Chat 还要求恰好一条以 `stop` 结束的非空助手文本回复。实时 Chat 组装成最终 JSON 后也适用这些条件。原始请求与响应本身不入 Source、证据或日志。沉淀 Source（投影 `gateway-turn-text.v2`）完整保留步骤、工具参数/输出/错误及未知条目（剔除推理密文、ID 等传输元数据，二进制记为字节数占位，不含网关注入块）。单段按 Core 字符估算上限为 `50,000` Token（若 Server 的 `POWERCONTEXT_SERVER_RUNTIME_ATOMIC_MEMORY_INPUT_TOKENS_LIMIT` 默认 `64,000` 更低则以其为准；注意不要把 Server 上限设在 50,000 附近或更低，否则加上抽取指令与元数据后必然超限）。超大回合按步骤边界拆段后通过 `POST /v1/sources/content/batch` 原子写入（要求 `/v1/capabilities` 包含 `context_protection.limits.capture_batch_sources`，超段数或缺失能力时不沉淀）。
 - **Server 配置**：设置 `POWERCONTEXT_SERVER_INFERENCE_PREFIX_EXTRACTION_GATEWAY_URL` 指向网关地址（网关启用密钥时同时配置 `POWERCONTEXT_SERVER_INFERENCE_PREFIX_EXTRACTION_GATEWAY_HEADERS='{"Authorization":"Bearer <PC_GATEWAY_API_KEY>"}'`），并保留常规生成模型作为回退路径。配置回连地址后，Server 默认使用 `one_pass` 模式整理 Atomic Memory（可通过 `POWERCONTEXT_SERVER_RUNTIME_ATOMIC_MEMORY_PROCESSING_MODE` 显式设为 `per_candidate` 或 `one_pass`）。
 
 #### 成本评估、回退与单次整理行为
 
 - **成本比较与执行**：命中缓存的输入仍按供应商缓存价计费。当窗口恰好包含一个完整回合时，Server 对比“前缀复用成本（Core 指令 + 终止响应输出 Token 全价 + 缓存输入 Token × `POWERCONTEXT_SERVER_INFERENCE_PREFIX_EXTRACTION_CACHED_INPUT_RATIO` 默认 `0.1`）”与“普通抽取成本（指令 + Source 证据）”，仅当前者更低时向 `POST /gateway/v1/extract` 发起前缀抽取（网关在缓存请求/响应后追加一条用户消息发往 Agent 原目标，保留工具、`prompt_cache_key`、推理与格式设置并走正常 `before_send`/`before_release` 检查；指令明示跳过 `BEGIN_POWERCONTEXT_*` 注入块）。过长多段回合在首次超预算缩小窗口后会逐段走普通抽取。
-- **自动回退条件**：窗口非单完整回合、缺少句柄、复用不划算或规模未知、句柄过期、目标不一致、检查被暂扣/阻断（如 `enforcing` 下 Codex 加密推理）、上游/网关出错（超时阈值遵循 `POWERCONTEXT_SERVER_INFERENCE_GENERATION_TIMEOUT_SECONDS` 默认 30 秒，网关 180 秒总期限）或输出校验失败，均自动回退到普通抽取（超时发出的前缀请求仍可能计费）。每次尝试记录 `atomic_memory.prefixed_extraction` 日志事件（见[日志、指标与追踪](observability.md#operational-fields-与关联)），缓存命中用量随正常生成上报。
+- **自动回退条件**：窗口非单完整回合、缺少句柄、复用不划算或规模未知、句柄过期、目标不一致、检查被暂扣/阻断（如 `enforcing` 下 Codex 加密推理）、上游/网关出错（超时阈值遵循 `POWERCONTEXT_SERVER_INFERENCE_GENERATION_TIMEOUT_SECONDS` 默认 30 秒，网关按[模型超时](#模型超时)和剩余本地时间预算执行）或输出校验失败，均自动回退到普通抽取（超时发出的前缀请求仍可能计费）。每次尝试记录 `atomic_memory.prefixed_extraction` 日志事件（见[日志、指标与追踪](observability.md#operational-fields-与关联)），缓存命中用量随正常生成上报。
 - **`one_pass` 整理模式**：开启 `one_pass` 时，整段单次整理对话直接接在前缀后执行，后续每步通过 `continuation` 携带历史回复与新消息按序重发，以充分利用提示缓存（实际命中与用量以供应商上报为准）。成本估算按前两步缓存读取计价（划算前缀阈值约为单步抽取的一半）。若任意一步失败或纠正后仍校验不通过，则整段丢弃并退回普通单次整理对话（仅当复核阶段对多发布身份记忆选择 `revise` 时保留新建记忆）。升级时请保持网关与 Server 同步升级以支持 `continuation`。
 
 ## 使用 Docker 运行

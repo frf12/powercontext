@@ -151,6 +151,51 @@ async fn sse_leading_bom_preserves_first_event_usage_and_original_bytes() {
 }
 
 #[tokio::test]
+async fn continuous_sse_output_can_outlast_the_read_idle_timeout() {
+    const DELTA: &str = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"more\"}\n\n";
+    const END: &str = "data: {\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":{\"input_tokens\":93,\"output_tokens\":17,\"input_tokens_details\":{\"cached_tokens\":64}}}}\n\n";
+    let idle = Duration::from_millis(500);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut request = Vec::new();
+        let mut chunk = [0; 4096];
+        while !request.ends_with(b"\r\n\r\n{}") {
+            let n = socket.read(&mut chunk).await.unwrap();
+            assert!(n > 0);
+            request.extend_from_slice(&chunk[..n]);
+        }
+        socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: {}\r\n\r\n", 8 * DELTA.len() + END.len()).as_bytes()).await.unwrap();
+        for _ in 0..8 {
+            socket.write_all(DELTA.as_bytes()).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        socket.write_all(END.as_bytes()).await.unwrap();
+    });
+    let outcome = ReqwestTransport::new(idle)
+        .with_subscription_responses_sse(true)
+        .send(AdmittedSend {
+            live: None,
+            binding: "fixture".into(),
+            payload: bytes::Bytes::from_static(b"{}"),
+            target_url: format!("http://{address}/responses"),
+            headers: vec![],
+            stream: true,
+        })
+        .await;
+    let SendOutcome::Delivered(raw) = outcome else {
+        panic!("a stream still producing data was interrupted: {outcome:?}")
+    };
+    server.await.unwrap();
+    assert!(raw.response_complete_ms.unwrap() > idle.as_millis() as u64);
+    let usage = UsageEvidence::openai(raw.usage.as_ref(), UsageMapping::OpenAiResponses);
+    assert_eq!(usage.input.tokens, Some(93));
+    assert_eq!(usage.output.tokens, Some(17));
+    assert_eq!(usage.cache_read.tokens, Some(64));
+}
+
+#[tokio::test]
 async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
     use pc_gateway_transport::SendIndeterminateReason;
     for stream in [false, true] {
@@ -214,6 +259,91 @@ async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
                 (true, SendIndeterminateReason::TimeoutAwaitingResponse)
                     | (false, SendIndeterminateReason::LostAfterHandoff)
             ));
+        }
+    }
+}
+
+#[tokio::test]
+async fn interrupted_http_preserves_only_confirmed_chat_usage_after_done() {
+    use pc_gateway_transport::{LiveOutput, ResponseHandling, TransportObservation};
+
+    const CHAT: &str = concat!(
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\n",
+        "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":80,\"completion_tokens\":7,\"prompt_tokens_details\":{\"cached_tokens\":20}}}\n\n",
+    );
+    for (responses, marker, confirmed) in [
+        (false, "data: [DONE]\r\n\r\n", true),
+        (false, "data: [DONE]\n", false),
+        (false, "data: [DONE]\ndata\n\n", false),
+        (true, "data: [DONE]\n\n", false),
+    ] {
+        let prefix = if responses {
+            "data: {\"type\":\"response.created\",\"response\":{\"usage\":{\"input_tokens\":80}}}\n\n"
+        } else {
+            CHAT
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0; 4096];
+            while !request.ends_with(b"\r\n\r\n{}") {
+                let n = socket.read(&mut chunk).await.unwrap();
+                assert!(n > 0);
+                request.extend_from_slice(&chunk[..n]);
+            }
+            // End the TCP connection without the final HTTP chunk.
+            let body = format!("{prefix}{marker}");
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{body}\r\n",
+                body.len()
+            );
+            socket.write_all(reply.as_bytes()).await.unwrap();
+        });
+        let (live, mut received) = LiveOutput::channel();
+        let mut observation = TransportObservation::default();
+        let route = if responses {
+            "responses"
+        } else {
+            "chat/completions"
+        };
+        let outcome = ReqwestTransport::new(Duration::from_secs(5))
+            .send_admitted(
+                AdmittedSend {
+                    live: Some(live),
+                    binding: "fixture".into(),
+                    payload: bytes::Bytes::from_static(b"{}"),
+                    target_url: format!("http://{address}/v1/{route}"),
+                    headers: vec![],
+                    stream: true,
+                },
+                &mut observation,
+                ResponseHandling {
+                    responses,
+                    gateway_managed: true,
+                },
+            )
+            .await;
+        server.await.unwrap();
+        assert!(matches!(outcome, SendOutcome::IncompleteResponse { .. }));
+        let mut wire = Vec::new();
+        while let Some(chunk) = received.next().await {
+            wire.extend_from_slice(&chunk);
+        }
+        assert_eq!(wire, format!("{prefix}{marker}").as_bytes());
+        assert!(!received.complete());
+        assert_eq!(observation.stream_complete, confirmed);
+        if confirmed {
+            let usage = UsageEvidence::openai(
+                observation.forwarded_usage.as_ref(),
+                UsageMapping::OpenAiChat,
+            );
+            assert_eq!(usage.input.tokens, Some(80));
+            assert_eq!(usage.output.tokens, Some(7));
+            assert_eq!(usage.cache_read.tokens, Some(20));
+        } else {
+            assert!(observation.forwarded_usage.is_none());
         }
     }
 }

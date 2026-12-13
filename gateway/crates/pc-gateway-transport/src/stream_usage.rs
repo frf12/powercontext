@@ -12,15 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! Observe provider-reported usage independently of the bytes forwarded to a client.
+//! Read individual SSE events for usage and optional final-message assembly.
+//! The wire bytes go to the caller independently. No event history is retained.
 
+use pc_gateway_protocol::{ChatStreamFinal, ModelEvent, ResponsesStreamFinal};
 use serde::Deserialize;
 use serde_json::Value;
 use std::io::{Cursor, Read};
 use tokio::sync::mpsc;
 
 // A terminal event can echo an entire tool catalogue. Beyond this in-memory
-// threshold feed its JSON into serde incrementally, still skipping tool and output data.
+// threshold feed its JSON into serde incrementally, without another copy of the wire data.
 const EVENT_BUFFER_BYTES: usize = 32 * 1024 * 1024;
 const BOM: &[u8] = b"\xef\xbb\xbf";
 
@@ -51,6 +53,17 @@ pub(crate) fn json_usage(body: &[u8]) -> Option<Value> {
 pub(crate) struct StreamSummary {
     pub usage: Option<Value>,
     pub terminal_seen: bool,
+    pub final_body: Option<Vec<u8>>,
+}
+
+enum Assembly {
+    Responses(ResponsesStreamFinal),
+    Chat(ChatStreamFinal),
+}
+
+enum Decoded {
+    Usage(Event),
+    Model(ModelEvent),
 }
 
 // Only oversized events use a blocking JSON reader. Its bounded channel applies
@@ -62,6 +75,9 @@ struct EventReader {
 
 impl Read for EventReader {
     fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if out.is_empty() {
+            return Ok(0);
+        }
         while self.current.position() as usize == self.current.get_ref().len() {
             let Some(bytes) = self.chunks.blocking_recv() else {
                 return Ok(0);
@@ -74,18 +90,23 @@ impl Read for EventReader {
 
 struct LargeEvent {
     chunks: mpsc::Sender<Vec<u8>>,
-    parsed: tokio::task::JoinHandle<Option<Event>>,
+    parsed: tokio::task::JoinHandle<Option<Decoded>>,
 }
 
 impl LargeEvent {
-    fn start(first: Vec<u8>) -> Self {
+    fn start(first: Vec<u8>, assemble: bool) -> Self {
         let (chunks, receiver) = mpsc::channel(2);
         let parsed = tokio::task::spawn_blocking(move || {
             let stream = EventReader {
                 current: Cursor::new(first),
                 chunks: receiver,
             };
-            serde_json::from_reader(std::io::BufReader::new(stream)).ok()
+            let reader = std::io::BufReader::new(stream);
+            if assemble {
+                serde_json::from_reader(reader).ok().map(Decoded::Model)
+            } else {
+                serde_json::from_reader(reader).ok().map(Decoded::Usage)
+            }
         });
         Self { chunks, parsed }
     }
@@ -94,17 +115,32 @@ impl LargeEvent {
 #[derive(Default)]
 pub(crate) struct StreamUsage {
     summary: StreamSummary,
+    assembly: Option<Assembly>,
+    done_seen: bool,
     line: Vec<u8>,
     data: Vec<u8>,
+    has_data_field: bool,
     large: Option<LargeEvent>,
     after_cr: bool,
     started: bool,
     // None until the first part of a line determines whether it is a data field.
     continuing_data: Option<bool>,
-    named_terminal: bool,
+    named_terminal: Option<&'static str>,
 }
 
 impl StreamUsage {
+    pub(crate) fn assembling(responses: bool) -> Self {
+        let assembly = if responses {
+            Assembly::Responses(ResponsesStreamFinal::default())
+        } else {
+            Assembly::Chat(ChatStreamFinal::default())
+        };
+        Self {
+            assembly: Some(assembly),
+            ..Self::default()
+        }
+    }
+
     pub(crate) async fn push(&mut self, chunk: &[u8]) {
         for part in chunk.split_inclusive(|byte| matches!(byte, b'\n' | b'\r')) {
             if self.after_cr && part == b"\n" {
@@ -140,11 +176,21 @@ impl StreamUsage {
         self.summary.terminal_seen
     }
 
+    /// Only Chat treats a standalone [DONE] event as a protocol terminus.
+    pub(crate) fn done_seen(&self) -> bool {
+        self.done_seen
+    }
+
     pub(crate) async fn finish(mut self) -> StreamSummary {
         if !self.line.is_empty() {
             self.consume_line_part().await;
         }
         self.end_event().await;
+        self.summary.final_body = match self.assembly {
+            Some(Assembly::Responses(reply)) => reply.finish(),
+            Some(Assembly::Chat(reply)) => reply.finish(),
+            None => None,
+        };
         self.summary
     }
 
@@ -157,20 +203,32 @@ impl StreamUsage {
         let mut separator = false;
         if self.continuing_data.is_none() {
             if let Some(name) = line.strip_prefix(b"event:") {
-                self.named_terminal = is_terminal(name.trim_ascii());
+                let name = name.trim_ascii();
+                self.named_terminal = terminal_kind(name);
+                if name == b"error" {
+                    self.assembly = None;
+                }
             }
-            let data = line.strip_prefix(b"data:");
+            // Even an empty data field adds a newline to a multi-line event.
+            // A [DONE] marker must be the event's entire data value.
+            let data = line
+                .strip_prefix(b"data:")
+                .or_else(|| (line == b"data").then_some(&[][..]));
             self.continuing_data = Some(data.is_some());
             if let Some(value) = data {
                 line = value.strip_prefix(b" ").unwrap_or(value);
-                separator = self.large.is_some() || !self.data.is_empty();
+                separator = self.has_data_field;
+                self.has_data_field = true;
             }
         }
         if self.continuing_data == Some(true) {
             if self.large.is_none()
                 && self.data.len() + line.len() + usize::from(separator) > EVENT_BUFFER_BYTES
             {
-                self.large = Some(LargeEvent::start(std::mem::take(&mut self.data)));
+                self.large = Some(LargeEvent::start(
+                    std::mem::take(&mut self.data),
+                    self.assembly.is_some(),
+                ));
             }
             if let Some(large) = &self.large {
                 let mut part = Vec::with_capacity(line.len() + 1);
@@ -191,44 +249,93 @@ impl StreamUsage {
     }
 
     async fn end_event(&mut self) {
+        self.has_data_field = false;
         let named = std::mem::take(&mut self.named_terminal);
         let event = if let Some(large) = self.large.take() {
             drop(large.chunks);
             large.parsed.await.ok().flatten()
         } else {
-            if self.data.is_empty() || self.data == b"[DONE]" {
+            if self.data.is_empty() {
+                return;
+            }
+            if self.data == b"[DONE]" {
+                self.done_seen = true;
+                if let Some(Assembly::Chat(chat)) = &mut self.assembly {
+                    chat.done();
+                }
                 self.data.clear();
                 return;
             }
-            let event = serde_json::from_slice::<Event>(&self.data).ok();
+            let event = if self.assembly.is_some() {
+                serde_json::from_slice(&self.data).ok().map(Decoded::Model)
+            } else {
+                serde_json::from_slice(&self.data).ok().map(Decoded::Usage)
+            };
             self.data.clear();
             event
         };
-        let Some(event) = event else {
-            if named {
-                self.summary.usage = None;
+        let (kind, usage, response) = match event {
+            Some(Decoded::Usage(event)) => {
+                let response = event.response.is_some();
+                (
+                    event.kind,
+                    event.usage.or_else(|| event.response?.usage),
+                    response,
+                )
             }
-            return;
+            Some(Decoded::Model(ModelEvent(mut value))) => {
+                if let Some(name) = named {
+                    if value.is_object() && value.get("type").is_none() {
+                        value["type"] = name.into();
+                    }
+                }
+                let kind = value["type"].as_str().map(str::to_owned);
+                let response = value["response"].is_object();
+                let usage = value
+                    .get("usage")
+                    .filter(|v| v.is_object())
+                    .or_else(|| value["response"].get("usage"))
+                    .cloned();
+                let valid = match &mut self.assembly {
+                    Some(Assembly::Responses(reply)) => reply.push(value).is_some(),
+                    Some(Assembly::Chat(reply)) => {
+                        reply.push(&value);
+                        true
+                    }
+                    None => true,
+                };
+                if !valid {
+                    self.assembly = None;
+                }
+                (kind, usage, response)
+            }
+            None => {
+                self.assembly = None;
+                if named.is_some() {
+                    self.summary.usage = None;
+                }
+                return;
+            }
         };
-        let kind = event.kind.as_deref();
-        let terminal =
-            kind.map_or(named, |kind| is_terminal(kind.as_bytes())) && event.response.is_some();
+        let kind = kind.as_deref();
+        let terminal = kind.map_or(named.is_some(), |name| {
+            terminal_kind(name.as_bytes()).is_some()
+        }) && response;
         self.summary.terminal_seen |= terminal;
-        // Never count response.created or an in-progress usage snapshot as final.
-        if terminal || kind.is_none_or(|kind| !kind.starts_with("response.")) {
-            let usage = event.usage.or_else(|| event.response?.usage);
-            if terminal || usage.is_some() {
-                self.summary.usage = usage.filter(Value::is_object);
-            }
+        // Intermediate Responses usage snapshots must never become final counters.
+        if terminal || (usage.is_some() && kind.is_none_or(|kind| !kind.starts_with("response."))) {
+            self.summary.usage = usage.filter(Value::is_object);
         }
     }
 }
 
-fn is_terminal(name: &[u8]) -> bool {
-    matches!(
-        name,
-        b"response.completed" | b"response.incomplete" | b"response.failed"
-    )
+fn terminal_kind(name: &[u8]) -> Option<&'static str> {
+    match name {
+        b"response.completed" => Some("response.completed"),
+        b"response.incomplete" => Some("response.incomplete"),
+        b"response.failed" => Some("response.failed"),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

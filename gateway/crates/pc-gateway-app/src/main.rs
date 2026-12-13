@@ -408,7 +408,7 @@ async fn main() {
             "PC_GATEWAY_PREFIX_EXTRACTION=on is not in effect: with a subscription it needs codex and a Core confirmed as non-enforcing; turns use normal extraction"
         );
     }
-    let mut http_transport = ReqwestTransport::new(Duration::from_secs(120));
+    let mut http_transport = ReqwestTransport::default();
     if let Some(proxy) = upstream_proxy {
         http_transport = http_transport.with_proxy(proxy);
     }

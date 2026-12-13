@@ -148,7 +148,7 @@ async fn actual_receivers_verify_stops_zero_send_and_recovery_at_all_network_sta
     });
     let executor = Executor::new(
         HttpGateClient::with_token(&base, None),
-        ReqwestTransport::default(),
+        ReqwestTransport::new(Duration::from_secs(120)),
         NonZeroU32::new(2).unwrap(),
     );
     let renderer = OpenAiChatRenderer;
@@ -208,7 +208,7 @@ async fn actual_receivers_verify_stops_zero_send_and_recovery_at_all_network_sta
             ));
         }
     }
-    // The existing 120-second provider attempt limit wins when total work has 180 seconds.
+    // An explicitly configured 120-second transport limit wins under a 180-second host deadline.
     state.fault.store(3, Ordering::SeqCst);
     let before = state.sends.load(Ordering::SeqCst);
     let control = RequestControl::new(tokio::time::Instant::now() + Duration::from_secs(180), None);

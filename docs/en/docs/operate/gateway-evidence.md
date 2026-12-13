@@ -197,11 +197,14 @@ usage remains unknown. `timeout_awaiting_response` covers
 both waiting for response headers and timing out while reading the body, including after a partial body;
 `lost_after_handoff` covers other transport/body failures. Neither permits automatic retry. Once the transport reports delivery,
 usage survives decoding/release failures.
-A response buffer overflow records `withheld`, `possibly_sent` and a `buffer_limit_exceeded` attempt. The
-gateway never retries it. Before delivery, the gateway releases no prefix and cannot report complete usage
-or completion time. An [early stream](deploy-server.md#streamed-replies) continues through the end even
-when its retained copy overflows. The final release record and turn capture are skipped. The gateway
-preserves the observed completion time and any reported usage it could parse on both the attempt and call.
+
+Without response delegation or early-release permission, a response buffer overflow records `withheld`,
+`possibly_sent` and a `buffer_limit_exceeded` attempt. The gateway never retries it. Before delivery, the
+gateway releases no prefix and cannot report complete usage or completion time. An older Core can permit
+[early Chat delivery](deploy-server.md#streamed-replies) without delegation. If its buffer overflows,
+delivery and usage accounting continue, but the final release record and capture are skipped.
+With both permissions, the gateway uses the final JSON for checks and capture without retaining the
+entire SSE stream. Reported usage remains available even if capture fails.
 
 The optional `request_body_bytes` field records the final HTTP entity body offered to the HTTP client after
 enrichment, rendering and provider translation. It excludes HTTP headers and framing. A connection refusal can
@@ -250,8 +253,8 @@ Other current adapters leave cache writes unknown. Missing, null, malformed or n
 and a reported zero is known zero. `total_tokens` alone cannot establish input/output counts.
 For SSE, the gateway reads the last explicit Chat usage object or the terminal Responses event's
 `response.usage`. It does not sum cumulative counts or treat in-progress snapshots as final. Usage accounting switches to
-incremental JSON decoding for events over 32 MiB, independently of the 8 MiB copy retained for checks
-and capture on delegated live streams. Missing or malformed usage events can leave counts unknown. Forwarding continues, and the gateway
+incremental JSON decoding for individual events over 32 MiB. This threshold does not limit the total
+stream size. Missing or malformed usage events can leave counts unknown. Forwarding continues, and the gateway
 can still read a later usage event. Input, output and cached input do not require turn capture.
 The SSE media type is compared case-insensitively after separating parameters. Usage and first-content inspection
 ignore exactly one leading UTF-8 BOM; first-content offsets still refer to the original outgoing bytes, including
@@ -268,7 +271,7 @@ All durations are monotonic milliseconds, truncated to integers. Null means unav
 | Attempt `started_ms` | Request-control creation to transport handoff |
 | Attempt `duration_ms` | Handoff to transport result or future destruction |
 | `response_first_byte_ms` | Transport send start, **before** awaiting headers, to first nonempty HTTP body chunk |
-| `response_complete_ms` | Same transport origin to the end of the provider body, including a complete live stream whose retained copy overflowed |
+| `response_complete_ms` | Same transport origin to the end of the provider body, including a live stream read to EOF |
 | `upstream_ttft_ms` | Always null: HTTP JSON/SSE bytes do not establish a model's first token |
 | `release_decision_ms` | Request-control creation to before-release check result, including error/refusal |
 | `release_authorized_ms` | Request-control creation to validated, unexpired release after optional capture |

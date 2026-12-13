@@ -161,7 +161,7 @@ early delivery for that request. Otherwise, the gateway replays approved JSON as
 Core's [privacy mode](../operate/inference-protection.md#configure-a-supported-target) still governs requests
 and responses. `@ai-sdk/openai-compatible` selects Chat Completions. An enforcing Core withholds streamed Chat
 Completions responses and the gateway returns HTTP 400. In other modes the gateway forwards the stream
-unchanged. With `PC_GATEWAY_SEDIMENT=on`, it can capture the completed turn if it retains the full stream.
+unchanged. With `PC_GATEWAY_SEDIMENT=on`, it can capture a completed turn from the final reply.
 
 Core also needs a target for the profile that `PC_GATEWAY_UPSTREAM_PROFILE` names (`default` unless set), in every
 privacy mode, including `disabled`. Without one, Core withholds each request with `target_unsupported`, and the gateway

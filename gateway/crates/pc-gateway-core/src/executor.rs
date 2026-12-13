@@ -417,6 +417,7 @@ where
             }
             recording.set_target(&send.target_url);
             let (attempt, transport_observation) = recording.begin_attempt();
+            transport_observation.upstream_wait = execution.lifecycle().upstream_wait();
             timer = StageTimer::new(evidence, CallStage::Upstream(attempt));
             execution.model_send(ModelSendState::PossiblySent);
             evidence.record_transport_handoff(attempt, has_context);

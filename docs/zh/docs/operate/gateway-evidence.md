@@ -99,7 +99,7 @@ Gateway 证据沿用[可观测性契约](observability.md)与[参考监控栈](r
 - 收到完整的 Responses 终止事件或读到实时 Chat 流的 HTTP 正文末尾时，`attempt` 和 `call` 的可选字段 `stream_complete` 为 true。即使沉淀或 HTTP 收尾失败，Token 和缓存指标仍对每个完整响应统计一次。该字段不能证明客户端已收到响应。
 - **`attempt` 结果**：每个 `attempt` 记录 `attempt`、`outcome`、`started_ms`、`duration_ms`、`upstream_status`、归一化 `usage`、`response_first_byte_ms` 与 `response_complete_ms`。`outcome` 取值为 `possibly_sent`（pending 发送被中断）、`delivered`、`upstream_error`（完整 HTTP 响应且状态码 >= 400）、`connect_refused`、`rejected_locally`、`lost_after_handoff`、`timeout_awaiting_response`、`buffer_limit_exceeded`。
 - **超时与部分响应**：部分响应失败保留已观察到的状态码与首字节时间，HTTP 完成时间保持未知。如果在中断前收到了完整的 Responses 终止事件，网关保留该事件上报的用量。否则用量保持未知。`timeout_awaiting_response` 覆盖等待响应头超时和读取正文超时（含已收到部分正文）；`lost_after_handoff` 表示其他传输或正文读取失败。两者都不自动重试。transport 交付完整响应后，解码或释放失败仍保留 usage。
-- **响应缓冲区超限**时，调用记为 `withheld`，发送事实为 `possibly_sent`，尝试结果为 `buffer_limit_exceeded`，Gateway 不会重试。交付前超限时不交付响应前缀，完整用量及完成时间未知。若[实时转发](deploy-server.md#流式回复)的副本超限，Gateway 会继续转发至结束，跳过最终放行记录和本次沉淀，保留已观测到的完成时间，在尝试和调用两级保留成功解析的用量。
+- 缺少响应处理委托或提前交付许可时，如果**响应缓冲区超限**，调用记为 `withheld`，发送事实为 `possibly_sent`，尝试结果为 `buffer_limit_exceeded`，Gateway 不会重试。交付前超限时不交付响应前缀，完整用量及完成时间未知。旧版 Core 可以在未委托响应处理时允许[实时转发 Chat](deploy-server.md#流式回复)。此时缓冲超限仍会继续转发和统计用量，但跳过最终放行记录和沉淀。两项许可齐备时，Gateway 用最终 JSON 进行检查和沉淀，不保留整条 SSE。即使沉淀失败，仍保留已上报的用量。
 
 - **请求体大小与 HTTP 事实**：可选字段 `request_body_bytes` 记录补充上下文、渲染及协议转换完成后交给 HTTP 客户端的最终请求体字节数，不含 HTTP 头或分帧。连接被拒绝时仍可知道交接大小，即使上游收到零字节。请求构建失败、未到达 HTTP 客户端，或使用 CLI 传输时，大小未知。发送前拦截没有尝试记录。只有收到真实上游响应头才有 `http_status`。取消保留已观测到的传输事实。HTTP 正文读到 EOF 即可得到完整响应时长，后续适配失败也会保留该值。CLI 尝试可在 `response_complete_ms` 中记录执行时长，但没有 `http_status`，也不计入 HTTP 延迟。已采样 trace 的 `upstream.send` span 带有对应的 `attempt` 序号。
 
@@ -125,7 +125,7 @@ Gateway 证据沿用[可观测性契约](observability.md)与[参考监控栈](r
 | 缓存写入 | 未知 | 未知 |
 
 - 上述输入数量**包含**缓存读取，不能再把缓存读取加到输入上，也不能从已上报的输入字段中减掉。Claude Code print-mode 适配器收到原生 usage 后使用 `anthropic`：直接读取 `cache_read_input_tokens`、`cache_creation_input_tokens` 和 `output_tokens`；读取、写入以及未缓存 `input_tokens` 三者都已知时才相加得到总输入。契约见 [Anthropic 提示缓存](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。其他当前适配器的缓存写入保持未知。
-- 缺失、`null`、畸形或负数保持未知；明确上报的 `0` 记为已知零。仅有 `total_tokens` 不能确定输入与输出。SSE 采用 Chat 最后一个明确的 usage 对象或 Responses 终止事件的 `response.usage`，不累加各次累计值，不把生成中的快照当作最终用量。用量统计对超过 32 MiB 的单个事件采用增量 JSON 解析，与 Core 委托实时转发时用于检查和沉淀的 8 MiB 副本独立。用量事件缺失或格式错误时，无法解析的计数保持未知，Gateway 继续转发并可读取后续用量事件。即使不沉淀回合，也可统计输入、输出和缓存命中 token 数。
+- 缺失、`null`、畸形或负数保持未知；明确上报的 `0` 记为已知零。仅有 `total_tokens` 不能确定输入与输出。SSE 采用 Chat 最后一个明确的 usage 对象或 Responses 终止事件的 `response.usage`，不累加各次累计值，不把生成中的快照当作最终用量。用量统计对超过 32 MiB 的单个事件采用增量 JSON 解析，该阈值不限制整条流的大小。用量事件缺失或格式错误时，无法解析的计数保持未知，Gateway 继续转发并可读取后续用量事件。即使不沉淀回合，也可统计输入、输出和缓存命中 token 数。
 - SSE 媒体类型在去掉参数后按大小写不敏感比较。usage 与首内容检测只跳过流开头的一个 UTF-8 BOM；首内容字节偏移仍按含 BOM 的原始字节计算。响应体与原始 `Content-Type` 原样保留。这不扩大 Core 接受的流式协议范围。
 
 ## 计时与 HTTP 交付
@@ -138,7 +138,7 @@ Gateway 证据沿用[可观测性契约](observability.md)与[参考监控栈](r
 | 尝试 `started_ms` | 创建请求控制至交给 transport |
 | 尝试 `duration_ms` | 交给 transport 至得到传输结果或 future 销毁 |
 | `response_first_byte_ms` | 从等待响应头**之前**的 transport 发送起点至首个非空 HTTP 正文 chunk |
-| `response_complete_ms` | 从同一 transport 起点至上游正文结束，包含保留副本超限但正常转发至结束的实时流 |
+| `response_complete_ms` | 从同一 transport 起点至上游正文结束，包含已读至正文末尾的实时流 |
 | `upstream_ttft_ms` | 始终为 `null`（HTTP JSON/SSE 字节到达时间与上游模型首 token 生成时间语义不同） |
 | `release_decision_ms` | 创建请求控制至 `before_release` 检查返回（含错误与拒绝） |
 | `release_authorized_ms` | 创建请求控制至通过校验且未过期的释放批准（位于可选 capture 之后） |

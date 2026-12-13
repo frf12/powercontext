@@ -109,7 +109,7 @@ Core 启用鉴权时，把 `PC_GATEWAY_CORE_TOKEN` 设为经过认证的服务�
 
 - **会话识别**：OpenCode 会在每个模型请求的 `x-opencode-session-id` 头中发送会话 ID，因此通过 UDS 连接 Core 的 gateway 默认会自动为每轮准备并注入上下文；独立部署的 gateway 须设置 `PC_GATEWAY_INJECTION=on` 才会注入。见[网关上下文注入](../operate/deploy-server.md#网关上下文注入)。
 - **Scope 选择**：gateway 在 `X-PowerContext-Scope-ID` 指定的 Scope 中准备和采集，未携带时使用 `PC_GATEWAY_DEFAULT_SCOPE`。插件按[上一节](#让-gateway-使用-session-的-scope)自动发送该请求头。
-- **Provider 选择**。OpenCode 始终发起流式请求。指向 Gateway `/gateway/v1` 时建议使用走 Responses 路由的 `@ai-sdk/openai`。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。请求和响应仍须符合 Core 的[隐私模式](../operate/inference-protection.md#配置受支持的目标)要求。使用 `@ai-sdk/openai-compatible` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。若已开启 `PC_GATEWAY_SEDIMENT=on` 且保留了完整的流，Gateway 可采集完成的回合。
+- **Provider 选择**。OpenCode 始终发起流式请求。指向 Gateway `/gateway/v1` 时建议使用走 Responses 路由的 `@ai-sdk/openai`。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。请求和响应仍须符合 Core 的[隐私模式](../operate/inference-protection.md#配置受支持的目标)要求。使用 `@ai-sdk/openai-compatible` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。开启 `PC_GATEWAY_SEDIMENT=on` 后，Gateway 可根据最终回复沉淀已完成的回合。
 - **目标配置**：无论处于何种隐私模式（包括 `disabled`），Core 均须为 `PC_GATEWAY_UPSTREAM_PROFILE`（默认 `default`）配置受支持目标；缺失目标时 Core 以 `target_unsupported` 拒绝请求，两条路由均返回 HTTP 400（可通过响应体 `reason_codes` 字段区分原因）。见[配置受支持的目标](../operate/inference-protection.md#配置受支持的目标)。
 
 ## 验证安装

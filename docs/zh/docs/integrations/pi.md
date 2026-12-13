@@ -126,7 +126,7 @@ export POWERCONTEXT_SERVER_INFERENCE_PROTECTION='{
 使用 `/model` 或 `pi --provider powercontext-gateway --model approved-model` 选中该模型。
 
 - **容量与压缩阈值**：Core 推理保护为 `disabled` 时，Gateway 默认按启动时的系统内存设置[模型输入上限](../operate/deploy-server.md#gateway-字节容量)（512 MiB 至 2 GiB），其他模式最多为 1 MiB。搭配旧版 Core 时，取 Gateway 上限与 Core 声明值的较小者。请求到达时超限返回 HTTP 413，注入上下文或加入成本指引后超限返回 HTTP 403 和 `request_payload_too_large`，两种情况均不调用模型。enforcing 模式下 Core 的示例目标会在超过约 368,000 字节（`400000 - 32000`）时触发 `context_window_exceeded`。由于 Pi 每次发送完整会话历史，请合理设置 `contextWindow` 让 Pi 提前触发压缩：Pi 会在每轮结束后检测上下文是否超过 `contextWindow - compaction.reserveTokens`（默认 16384），示例中的 `80000` 会在约 63,616 token（约 254 KB）时触发压缩，非 enforcing 模式下设为 `128000` 会在约 111,616 token（约 446 KB）时触发，为注入块与工具结果留出充足余量（设置过小会导致频繁压缩）。
-- Pi 始终发起流式请求，建议**使用 Responses API**。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `openai-completions` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。若已开启 `PC_GATEWAY_SEDIMENT=on` 且保留了完整的流，Gateway 可采集完成的回合。
+- Pi 始终发起流式请求，建议**使用 Responses API**。Gateway 和 Core 均已更新、保护模式为 `disabled` 且 Core 准许本次提前交付时，Gateway 可[实时转发原生 Responses SSE](../operate/deploy-server.md#流式回复)。其他情况下，Gateway 将已获准的 JSON 回复重放为 SSE，交给流式客户端。使用 `openai-completions` 走 Chat Completions 路由时，`enforcing` 模式会拦截流式响应并返回 HTTP 400。其他模式原样放行。开启 `PC_GATEWAY_SEDIMENT=on` 后，Gateway 可根据最终回复沉淀已完成的回合。
 - **组合部署转发**：在组合部署（`PC_GATEWAY_CORE_UDS`）中，gateway 会携带客户端自身凭据转发 Core API 请求，因此 `POWERCONTEXT_PI_BASE_URL` 可直接指向 gateway 地址。
 
 ### 3. 关闭 package 的提示词召回和采集

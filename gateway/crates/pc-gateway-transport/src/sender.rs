@@ -138,18 +138,18 @@ pub struct AdmittedSend {
     pub live: Option<LiveOutput>,
 }
 
-/// 原始响应 + 传输结果，交给 output/check 后才允许释放。
+/// 交给 Core 检查的响应与传输结果。获准实时转发的流可以只提交最终 JSON。
 #[derive(Debug)]
 pub struct RawResponse {
     pub status: u16,
     pub body: Bytes,
-    /// Exact provider response retained when transport conversion changes bytes.
+    /// Original bytes for a required check of both the provider and converted payloads.
     pub upstream_payload: Option<pc_gateway_types::UpstreamResponsePayload>,
-    /// 响应的 Content-Type（SSE 为 text/event-stream），释放时原样使用。
+    /// 当前 body 的 Content-Type。实时转发时，客户端另收原始流的 Content-Type。
     pub content_type: String,
     /// Send handoff to first nonempty HTTP body chunk, including response-header wait. Not model TTFT.
     pub response_first_byte_ms: Option<u64>,
-    /// Send handoff to complete buffered response, in monotonic milliseconds.
+    /// Send handoff to upstream HTTP body completion, in monotonic milliseconds.
     pub response_complete_ms: Option<u64>,
     /// usage 证据（不可用时为 None，标记 unknown，不记零）。
     pub usage: Option<serde_json::Value>,
@@ -158,7 +158,7 @@ pub struct RawResponse {
 /// 发送结果：确定性状态优先；不确定即不确定。
 #[derive(Debug)]
 pub enum SendOutcome {
-    /// 成功取得完整原始响应（尚未过 output/check，不得释放）。
+    /// 完整响应已就绪。未获提前交付许可时，须通过最终检查才能释放。
     Delivered(RawResponse),
     /// 确定尚未送达：可在有界次数内由唯一所有者重试。
     NotSent(NotSentReason),
@@ -203,15 +203,40 @@ pub struct ResponseHandling {
 /// Facts from the actual transport, retained even when its future is cancelled.
 #[derive(Default)]
 pub struct TransportObservation {
+    /// Marks the part of a model attempt governed by upstream inactivity deadlines.
+    pub upstream_wait: Option<Arc<dyn Fn(bool) + Send + Sync>>,
     pub request_body_bytes: Option<u64>,
     pub http_status: Option<u16>,
     pub response_first_byte_ms: Option<u64>,
     pub response_complete_ms: Option<u64>,
     pub anthropic_usage: Option<serde_json::Value>,
-    /// Provider-reported counters survive discarding the optional capture copy of a live stream.
+    /// Provider-reported counters survive interruptions after the final event or failed capture.
     pub forwarded_usage: Option<serde_json::Value>,
     /// A complete upstream model stream is independent of capture and HTTP trailer handling.
     pub stream_complete: bool,
+}
+
+pub(crate) const HEADER_WAIT: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+pub(crate) const READ_IDLE: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+/// Restore the local lifecycle budget on EOF, error or cancellation.
+pub(crate) struct UpstreamWait(Option<Arc<dyn Fn(bool) + Send + Sync>>);
+
+impl TransportObservation {
+    pub(crate) fn begin_upstream_wait(&self) -> UpstreamWait {
+        if let Some(mark) = &self.upstream_wait {
+            mark(true);
+        }
+        UpstreamWait(self.upstream_wait.clone())
+    }
+}
+
+impl Drop for UpstreamWait {
+    fn drop(&mut self) {
+        if let Some(mark) = self.0.take() {
+            mark(false);
+        }
+    }
 }
 
 /// 传输器抽象；实现保证只发送 `AdmittedSend`（类型上无法构造未准入的发送）。

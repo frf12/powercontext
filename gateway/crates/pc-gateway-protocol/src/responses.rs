@@ -23,22 +23,40 @@ pub fn buffered_subscription_response(bytes: &[u8]) -> Option<Vec<u8>> {
     framer.push(bytes);
     let mut events = framer.take_events();
     events.extend(framer.finish());
-    let mut terminal = None;
-    let mut items = std::collections::BTreeMap::new();
-    let mut text =
-        std::collections::BTreeMap::<usize, std::collections::BTreeMap<usize, String>>::new();
-    let mut tool_delta_indices = std::collections::BTreeSet::new();
+    let mut reply = ResponsesStreamFinal::default();
     for event in events {
-        if event.data == "[DONE]" {
-            continue;
+        if event.data != "[DONE]" {
+            reply.push(crate::json::unambiguous_value(&event.data)?)?;
         }
-        let value = crate::json::unambiguous_value(&event.data)?;
-        if terminal.is_some() {
+    }
+    reply.finish()
+}
+
+/// Final Responses reply. Some providers leave terminal output empty, so keep
+/// completed items and only the text still needed to reconstruct missing items.
+#[derive(Default)]
+pub struct ResponsesStreamFinal {
+    terminal: Option<Value>,
+    items: std::collections::BTreeMap<usize, Value>,
+    text: std::collections::BTreeMap<usize, std::collections::BTreeMap<usize, String>>,
+    tool_delta_indices: std::collections::BTreeSet<usize>,
+}
+
+impl ResponsesStreamFinal {
+    /// Invalid ordering or an ambiguous reply must not produce a capture.
+    pub fn push(&mut self, mut value: Value) -> Option<()> {
+        if self.terminal.is_some() {
             return None;
         }
+        let Self {
+            items,
+            text,
+            tool_delta_indices,
+            ..
+        } = self;
         match value["type"].as_str() {
             Some("response.output_item.done") => {
-                let item = value.get("item").filter(|v| v.is_object())?.clone();
+                let item = value.get_mut("item").filter(|v| v.is_object())?.take();
                 let index = match value.get("output_index") {
                     Some(index) => usize::try_from(index.as_u64()?).ok()?,
                     None => items.len(),
@@ -46,6 +64,7 @@ pub fn buffered_subscription_response(bytes: &[u8]) -> Option<Vec<u8>> {
                 if index > 4096 || items.insert(index, item).is_some() {
                     return None;
                 }
+                text.remove(&index);
             }
             Some("response.output_text.delta") => {
                 let index = value
@@ -57,6 +76,9 @@ pub fn buffered_subscription_response(bytes: &[u8]) -> Option<Vec<u8>> {
                     .map(Value::as_u64)
                     .unwrap_or(Some(0))?;
                 if index > 4096 || part > 4096 {
+                    return None;
+                }
+                if items.contains_key(&(index as usize)) {
                     return None;
                 }
                 text.entry(index as usize)
@@ -72,17 +94,27 @@ pub fn buffered_subscription_response(bytes: &[u8]) -> Option<Vec<u8>> {
                 tool_delta_indices.insert(index);
             }
             Some("response.completed" | "response.incomplete" | "response.failed") => {
-                let mut response = value.get("response")?.clone();
-                if terminal.is_some() || !response.is_object() || !response["output"].is_array() {
+                let failed = value["type"] == "response.failed";
+                let mut response = value.get_mut("response")?.take();
+                if !response["output"].is_array() {
                     return None;
                 }
-                if response["output"].as_array()?.is_empty() {
-                    for (index, parts) in &text {
-                        if !items.contains_key(index) {
-                            let content: Vec<Value> = parts.iter().enumerate().map(|(expected, (part,text))| {
-                                (expected == *part).then(|| json!({"type":"output_text","text":text,"annotations":[]}))
+                if failed {
+                    // Do not turn partial text into a completed message on a failed turn.
+                    // Keep the failure visible even if only the event named it.
+                    if response["status"].is_null() {
+                        response["status"] = "failed".into();
+                    } else if !matches!(response["status"].as_str(), Some("failed" | "cancelled")) {
+                        return None;
+                    }
+                } else if response["output"].as_array()?.is_empty() {
+                    for (index, parts) in std::mem::take(text) {
+                        if let std::collections::btree_map::Entry::Vacant(slot) = items.entry(index)
+                        {
+                            let content: Vec<Value> = parts.into_iter().enumerate().map(|(expected, (part,text))| {
+                                (expected == part).then(|| json!({"type":"output_text","text":text,"annotations":[]}))
                             }).collect::<Option<_>>()?;
-                            items.insert(*index,json!({"id":format!("msg_{index}"),"type":"message","role":"assistant",
+                            slot.insert(json!({"id":format!("msg_{index}"),"type":"message","role":"assistant",
                                 "status":"completed","content":content}));
                         }
                     }
@@ -97,18 +129,25 @@ pub fn buffered_subscription_response(bytes: &[u8]) -> Option<Vec<u8>> {
                     }) {
                         return None;
                     }
-                    let output: Vec<Value> = std::mem::take(&mut items)
+                    let output: Vec<Value> = std::mem::take(items)
                         .into_iter()
                         .enumerate()
                         .map(|(expected, (index, item))| (expected == index).then_some(item))
                         .collect::<Option<_>>()?;
-                    response["output"] = json!(output);
+                    response["output"] = Value::Array(output);
                 }
-                terminal = Some(serde_json::to_vec(&response).ok()?);
+                items.clear();
+                text.clear();
+                tool_delta_indices.clear();
+                self.terminal = Some(response);
             }
             Some("error") => return None,
             _ => {}
         }
+        Some(())
     }
-    terminal
+
+    pub fn finish(self) -> Option<Vec<u8>> {
+        serde_json::to_vec(&self.terminal?).ok()
+    }
 }
