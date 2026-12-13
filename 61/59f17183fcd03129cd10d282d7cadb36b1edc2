@@ -1,0 +1,57 @@
+docs/zh/docs/operate/observability.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 229-231,247
+gateway/crates/pc-gateway-app/src/metrics.rs
+  s_a5cc5d31255792::t_30de385008a54b 217,533,542
+gateway/crates/pc-gateway-app/tests/live_streaming.rs
+  s_a5cc5d31255792::t_3eed6f44536c86 761,764,773-775,796-809,889,913,956,976
+  s_a5cc5d31255792::t_30de385008a54b 762-763,765-772,810-813,930-932
+  s_a5cc5d31255792::t_561144049cd7a6 783-789,847
+  s_a5cc5d31255792::t_9e6e1b8a22a148 814
+tests/test_observability_connect.py
+  s_a5cc5d31255792::t_151cf1a47c08c3 76-97
+docs/zh/docs/operate/reference-observability-stack.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 183
+gateway/crates/pc-gateway-app/src/telemetry.rs
+  s_a5cc5d31255792::t_30de385008a54b 212-221,363,426,591
+docs/zh/docs/operate/gateway-evidence.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 99
+docs/en/docs/operate/reference-observability-stack.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 275-276
+gateway/crates/pc-gateway-transport/src/sender.rs
+  s_a5cc5d31255792::t_30de385008a54b 213-214
+docs/en/docs/operate/gateway-evidence.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 186-189
+gateway/crates/pc-gateway-evidence/src/lib.rs
+  s_a5cc5d31255792::t_30de385008a54b 169,184-186,221-223,237
+gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
+  s_a5cc5d31255792::t_30de385008a54b 33-34,39,259-263,285-287,289,296
+docs/en/docs/operate/observability.md
+  s_a5cc5d31255792::t_980f5f6948c4c6 500-502,519
+gateway/crates/pc-gateway-core/src/evidence.rs
+  s_a5cc5d31255792::t_30de385008a54b 177-178
+src/powercontext/observability/resources/grafana/dashboards/main/pc-gateway.json
+  s_a5cc5d31255792::t_1e81564c95da85 688,965,1752,2484,2495,2506,2633,2644,2655,2666,2756,2767,2778,2884,2895,2906,2917,3545,3556,3567,3578,3686,3697,3708,3778,3789,3800,3811
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6159f17183fcd03129cd10d282d7cadb36b1edc2",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_151cf1a47c08c3": 22,
+    "t_30de385008a54b": 22,
+    "t_3eed6f44536c86": 22,
+    "t_561144049cd7a6": 22,
+    "t_980f5f6948c4c6": 22
+  }
+}
