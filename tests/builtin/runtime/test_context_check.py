@@ -425,15 +425,13 @@ async def test_checked_modes_keep_one_mib_even_with_a_larger_policy(mode):
 
 
 @pytest.mark.anyio
-async def test_disabled_input_capacity_does_not_expand_release_or_override_an_explicit_limit():
-    config = _config(mode="disabled", max_payload_bytes=2 * 1024 * 1024, max_response_bytes=8 * 1024 * 1024)
+async def test_disabled_ignores_inspection_limit_without_expanding_release():
+    config = _config(mode="disabled", max_payload_bytes=256, max_response_bytes=8 * 1024 * 1024)
     codec = BindingCodec()
     send = await _check(_send("x" * 1_048_576), codec, config=config)
     assert send.decision == "allow" and send.binding
     with pytest.raises(ContextCheckTooLargeError):
         await _check(_release(send.binding, text="x" * 1_048_576), codec, config=config)
-    with pytest.raises(ContextCheckTooLargeError):
-        await _check(_send("x" * (2 * 1_048_576)), codec, config=config)
 
 
 def test_phase_dto_and_headers_do_not_accept_cross_phase_or_authority_override():

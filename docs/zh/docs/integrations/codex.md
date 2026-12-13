@@ -248,7 +248,7 @@ codex
 - `PC_GATEWAY_SEDIMENT=on`：由 gateway 将完成轮次采集为 Source。
 - `PC_GATEWAY_DEFAULT_SCOPE`：设为默认 Scope（如需使用插件为当前工作区解析的 Scope，按[一句话交接当前工作](#一句话交接当前工作)不带 `--bind-scope` 运行 `scope_binding.py` 即可查看）。
 
-gateway 在启动时读取上述配置，鉴权方式见[部署 Server](../operate/deploy-server.md#网关认证边界)。示例使用 `advisory`，与 `shadow`、`enforcing` 一样，模型输入最多为 1 MiB。Core 和 gateway 均已更新且推理保护为 `disabled` 时，输入上限默认为 16 MiB。会话历史和内嵌图片都会占用[模型输入额度](../operate/deploy-server.md#gateway-字节容量)。
+gateway 在启动时读取上述配置，鉴权方式见[部署 Server](../operate/deploy-server.md#网关认证边界)。示例使用 `advisory`，与 `shadow`、`enforcing` 一样，模型输入最多为 1 MiB。Core 和 gateway 均已更新且推理保护为 `disabled` 时，gateway 默认按启动时的系统内存设置[模型输入上限](../operate/deploy-server.md#gateway-字节容量)（512 MiB 至 2 GiB）。会话历史和内嵌图片均计入该上限。
 
 注意关闭插件召回后：
 

@@ -165,10 +165,11 @@ Use the Responses API. Kimi always streams. On the Responses route, the gateway 
 replays the checked response to Kimi as a stream, so the turn completes and is captured. On the Chat Completions route
 (`type = "openai"`), an enforcing Core withholds the streamed response and the turn fails.
 
-The gateway's [model input limit](../operate/deploy-server.md#gateway-byte-capacity) defaults to 16 MiB when Core
-inference protection is `disabled`. All other modes and older deployments cap input at 1 MiB. A lower configured
-limit takes precedence. Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large`
-if context injection or cost guidance puts the final body over the limit. In both cases the model receives no request.
+When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
+from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,
+the lower of the gateway limit and Core's advertised limit applies.
+Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large` if context injection or
+cost guidance puts the final body over the limit. In both cases the model receives no request.
 An enforcing Core counts each byte as a token (see [Choose the Core target](#choose-the-core-target)). With the example's
 `max_output_size` of 32000, a target with `context_window_tokens = 400000` withholds a request of more than about
 368,000 bytes with `context_window_exceeded`. Kimi sends the whole history on every request, so a long session reaches

@@ -430,8 +430,8 @@ default. Set:
 The gateway reads these settings at startup. For its authentication and injection settings, see
 [Deploy the Server](../operate/deploy-server.md#gateway-authentication-boundaries). The example uses
 `advisory`, which caps model input at 1 MiB, as do `shadow` and `enforcing`. With Core inference protection
-`disabled`, input defaults to 16 MiB when both Core and the gateway are up to date. Long threads and inline
-images count toward the [model input limit](../operate/deploy-server.md#gateway-byte-capacity).
+`disabled` and both components updated, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
+from system memory at startup (512 MiB to 2 GiB by default). Long threads and inline images count toward this limit.
 
 With recall off, prompt-time context comes only from the gateway, with two differences:
 

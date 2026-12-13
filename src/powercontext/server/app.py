@@ -4840,7 +4840,9 @@ async def check_context(
     x_powercontext_resolve_target: Annotated[bool, Header()] = False,
 ) -> ContextCheckResult:
     value = request.root
-    checked_request = CHECK_CONTEXT_REQUEST.validate_json(value.model_dump_json(by_alias=True, exclude={"scope_id"}))
+    checked_request = CHECK_CONTEXT_REQUEST.validate_python(
+        value.model_dump(mode="json", by_alias=True, exclude={"scope_id"})
+    )
     scoped = application.context.for_scope(value.scope_id)
     access = access_control_for_mode(http_request.app.state.access_control, mode=http_request.app.state.access_mode)
 

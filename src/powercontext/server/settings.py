@@ -277,10 +277,6 @@ class ServerSettings(BaseSettings):
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         if isinstance(init_settings, InitSettingsSource) and init_settings.nested_model_default_partial_update:
-            http = init_settings.init_kwargs.get("http")
-            if isinstance(http, HttpConfig) and "max_request_body_bytes" not in http.model_fields_set:
-                # Preserve the check envelope allowance and any explicit environment cap.
-                init_settings.init_kwargs["http"] = http.model_dump(exclude={"max_request_body_bytes"})
             database = init_settings.init_kwargs.get("database")
             if isinstance(database, SeekDBConfig) and "database" not in database.model_fields_set:
                 # BaseSettings serializes nested model defaults before validation. Keep an

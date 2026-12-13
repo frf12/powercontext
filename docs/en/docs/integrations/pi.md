@@ -169,10 +169,11 @@ the gateway key as its `apiKey`; Pi sends it as the bearer token:
 Export the gateway's `PC_GATEWAY_API_KEY` value as `PC_GATEWAY_KEY` where Pi starts, then select the model with
 `/model` or `pi --provider powercontext-gateway --model approved-model`.
 
-The gateway's [model input limit](../operate/deploy-server.md#gateway-byte-capacity) defaults to 16 MiB when Core
-inference protection is `disabled`. All other modes and older deployments cap input at 1 MiB. A lower configured
-limit takes precedence. Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large`
-if context injection or cost guidance puts the final body over the limit. In both cases the model receives no request.
+When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
+from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,
+the lower of the gateway limit and Core's advertised limit applies.
+Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large` if context injection or
+cost guidance puts the final body over the limit. In both cases the model receives no request.
 An enforcing Core counts each byte as a token. The example target therefore withholds a request of more than
 about 368,000 bytes (400000 minus the 32000 output limit) with `context_window_exceeded`.
 Pi sends the session's full history on every request. Set `contextWindow` low enough that Pi compacts the

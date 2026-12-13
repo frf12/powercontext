@@ -37,7 +37,7 @@ use pc_gateway_evidence::{
     AttemptEvidence, CallEvidence, CallStage, ClientRoute, EvidenceSink, PrepareResult,
     RecallQueryPath, RecallRewriteResult, StageTimer, UsageMapping,
 };
-use pc_gateway_protocol::{turn_kind, CanonicalRequest, Role, WireRenderer};
+use pc_gateway_protocol::{turn_kind, CanonicalRequest, RenderedPayload, Role, WireRenderer};
 use pc_gateway_transport::{
     AdmittedSend, RawResponse, SendIndeterminateReason, SendOutcome, Transport,
 };
@@ -424,9 +424,9 @@ where
         Ok(result)
     }
 
-    /// Apply the deployment/Core input intersection, capped by the v1 input contract.
+    /// Enforce the negotiated model input limit again after rendering.
     pub fn with_input_limit(mut self, limit: usize) -> Self {
-        self.max_input_bytes = limit.min(pc_gateway_types::CONTEXT_CHECK_INPUT_LIMIT);
+        self.max_input_bytes = limit;
         self
     }
 
@@ -590,7 +590,7 @@ where
                 && !call.internal)
                 .then_some(evidence),
         };
-        let (payload, admission, model_payload) = loop {
+        let (payload, admission) = loop {
             if let Err(stop) = execution.checkpoint() {
                 return stop;
             }
@@ -631,23 +631,9 @@ where
                     reason_codes: vec!["request_payload_too_large".into()],
                 };
             }
-            let payload_body = match String::from_utf8(payload.bytes.clone().to_vec()) {
-                Ok(text) => text,
-                Err(_) => {
-                    return ManagedOutcome::Blocked {
-                        reason_codes: vec!["invalid_payload_encoding".into()],
-                    }
-                }
-            };
-            let model_payload = ModelJsonPayload::new(
-                content_headers(&call.headers, payload.content_type),
-                payload_body,
-            );
-            let check = ContextCheckRequest::BeforeSend {
-                scope_id: call.scope_id.clone(),
-                target_profile: call.target_profile.clone(),
-                payload: model_payload.clone(),
-                prepared_contexts: call.prepared_contexts.clone(),
+            let check = match before_send_request(&call, &payload) {
+                Ok(check) => check,
+                Err(stop) => return stop,
             };
 
             if let Err(stop) = execution.checkpoint() {
@@ -733,7 +719,7 @@ where
                     })
                     .fold(0, u64::saturating_add),
             );
-            break (payload, admission, model_payload);
+            break (payload, admission);
         };
 
         // P1-4：发送阶段。每次尝试前验有效期；确定性失败后重新走 check 拿新准入。
@@ -809,11 +795,9 @@ where
                             return stop;
                         }
                         // P1-4：重试前重新准入——撤销在这里被看见。
-                        let recheck = ContextCheckRequest::BeforeSend {
-                            scope_id: call.scope_id.clone(),
-                            target_profile: call.target_profile.clone(),
-                            payload: model_payload.clone(),
-                            prepared_contexts: call.prepared_contexts.clone(),
+                        let recheck = match before_send_request(&call, &payload) {
+                            Ok(check) => check,
+                            Err(stop) => return stop,
                         };
                         let checked = {
                             let _timer = StageTimer::new(evidence, CallStage::BeforeSend);
@@ -1599,6 +1583,26 @@ fn indeterminate_outcome(reason: SendIndeterminateReason) -> ManagedOutcome {
         },
         _ => ManagedOutcome::SendIndeterminate,
     }
+}
+
+// Build the check from the exact rendered bytes on each attempt. Keeping a spare
+// copy for a possible retry would retain the entire image history during streaming.
+fn before_send_request(
+    call: &ManagedCall,
+    payload: &RenderedPayload,
+) -> Result<ContextCheckRequest, ManagedOutcome> {
+    let body = std::str::from_utf8(&payload.bytes).map_err(|_| ManagedOutcome::Blocked {
+        reason_codes: vec!["invalid_payload_encoding".into()],
+    })?;
+    Ok(ContextCheckRequest::BeforeSend {
+        scope_id: call.scope_id.clone(),
+        target_profile: call.target_profile.clone(),
+        payload: ModelJsonPayload::new(
+            content_headers(&call.headers, payload.content_type),
+            body.to_owned(),
+        ),
+        prepared_contexts: call.prepared_contexts.clone(),
+    })
 }
 
 fn content_headers(headers: &[(String, String)], content_type: &str) -> BTreeMap<String, String> {

@@ -67,6 +67,7 @@ from powercontext.builtin.runtime.composition import open_builtin_runtime
 from powercontext.builtin.runtime.config import BuiltinConfig
 from powercontext.builtin.runtime.context_bindings import BindingCodec
 from powercontext.builtin.runtime.context_check import (
+    MAX_CHECK_BODY_BYTES,
     MAX_PREPARED_CONTEXTS,
     RESPONSE_CORRELATION,
     SEND_VALIDITY,
@@ -476,11 +477,7 @@ def create_server_app(  # noqa: C901
         Middleware(
             HttpRequestBodyLimitMiddleware,
             max_request_body_bytes=resolved.http.max_request_body_bytes,
-            check_input_bytes=(
-                None
-                if "max_request_body_bytes" in resolved.http.model_fields_set
-                else check_input_limit(resolved.inference.protection)
-            ),
+            gateway_managed_input=check_input_limit(resolved.inference.protection) is None,
             plugin_api_max_body_bytes=resolved.plugin_api_max_body_bytes,
             dashboard_enabled=resolved.dashboard.enabled,
         ),
@@ -813,6 +810,7 @@ async def _server_capabilities(
     target_binding: bool,
 ) -> Capabilities:
     capabilities = await runtime.capabilities()
+    input_limit = check_input_limit(runtime.inference_protection)
     return Capabilities(
         source_types=[CONTENT_SOURCE_NAME],
         artifact_families=[
@@ -851,7 +849,9 @@ async def _server_capabilities(
             "reuse_families": list(capabilities.context_reuse_families),
             "enforcing": runtime.inference_protection.mode == "enforcing",
             "limits": {
-                "payload_bytes": check_input_limit(runtime.inference_protection),
+                # Legacy gateways still require a positive payload_bytes.
+                "payload_bytes": input_limit if input_limit is not None else MAX_CHECK_BODY_BYTES,
+                "gateway_managed_input": input_limit is None,
                 "binding_bytes": runtime.context_binding_codec.max_token_bytes,
                 "prepared_contexts": MAX_PREPARED_CONTEXTS,
                 "dependencies": MAX_REUSE_DEPENDENCIES,

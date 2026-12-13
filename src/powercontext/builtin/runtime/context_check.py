@@ -31,7 +31,6 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from powercontext.builtin.inference.model_payload import parse_model_json
 from powercontext.builtin.inference.privacy import (
-    MAX_MODEL_INPUT_BYTES,
     InferenceProtectionConfig,
     PrivacyCoverage,
     PrivacyPolicy,
@@ -53,10 +52,11 @@ _GOOGLE_LOCATION = re.compile(r"^/request/contents/(0|[1-9][0-9]*)/parts/(0|[1-9
 _MESSAGE_LOCATION = re.compile(r"^/(messages|input)/(0|[1-9][0-9]*)/content(?:/(0|[1-9][0-9]*)/text)?$")
 
 
-def check_input_limit(config: InferenceProtectionConfig) -> int:
-    """Capacity shared by capability discovery and the final before-send check."""
-    ceiling = MAX_MODEL_INPUT_BYTES if config.mode == "disabled" else MAX_CHECK_BODY_BYTES
-    return min(config.max_payload_bytes, ceiling)
+def check_input_limit(config: InferenceProtectionConfig) -> int | None:
+    """Return the Core inspection bound or delegate input sizing to the gateway."""
+    if config.mode == "disabled":
+        return None
+    return min(config.max_payload_bytes, MAX_CHECK_BODY_BYTES)
 
 
 class ContextCheckTooLargeError(PowerContextError):
@@ -75,7 +75,7 @@ class ModelJsonPayload(_CheckModel):
         default="powercontext.model-json-payload.v1", alias="schema"
     )
     headers: dict[str, str] = Field(min_length=1, max_length=16)
-    body: str = Field(min_length=2, max_length=MAX_MODEL_INPUT_BYTES, strict=True)
+    body: str = Field(min_length=2, strict=True)
 
     @field_validator("headers")
     @classmethod
@@ -158,12 +158,11 @@ def _fingerprint(config: InferenceProtectionConfig) -> str:
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def _payload_digest(payload: ModelJsonPayload) -> str:
-    return sha256(
-        json.dumps(sorted(payload.headers.items()), separators=(",", ":")).encode()
-        + b"\x00"
-        + payload.body.encode("utf-8")
-    ).hexdigest()
+def _payload_digest(headers: dict[str, str], body: bytes) -> str:
+    digest = sha256(json.dumps(sorted(headers.items()), separators=(",", ":")).encode())
+    digest.update(b"\x00")
+    digest.update(body)
+    return digest.hexdigest()
 
 
 def _withheld(
@@ -324,6 +323,7 @@ def _require_bound_markers(value: object, locations: Mapping[str, list[tuple[int
 
 async def _validate_prepared(
     request: CheckContextBeforeSend,
+    payload_body: bytes,
     config: InferenceProtectionConfig,
     validate_reuse: Callable[[str], Awaitable[ValidatedContextReuse]],
 ) -> datetime | None:
@@ -331,7 +331,7 @@ async def _validate_prepared(
     if profile.require_prepared_contexts and not request.prepared_contexts:
         raise InvalidRuntimeRequestError("context-binding-required")
     try:
-        body = parse_model_json(request.payload.body.encode("utf-8"), max_depth=config.max_json_depth)
+        body = parse_model_json(payload_body, max_depth=config.max_json_depth)
     except (ValueError, RecursionError):
         raise InvalidRuntimeRequestError("context-payload-invalid") from None
     previous: tuple[int, int, int] | None = None
@@ -420,7 +420,7 @@ def _bounded_payload_bodies(request: CheckContextRequest, config: InferenceProte
         if request.phase == "before_send"
         else min(config.max_response_bytes, MAX_CHECK_BODY_BYTES)
     )
-    if len(body) + len(upstream_body) > limit:
+    if limit is not None and len(body) + len(upstream_body) > limit:
         raise ContextCheckTooLargeError
     return body, upstream_body
 
@@ -472,7 +472,7 @@ async def check_context(
     expiry: datetime | None = None
     try:
         if isinstance(request, CheckContextBeforeSend):
-            expiry = await _validate_prepared(request, config, validate_reuse)
+            expiry = await _validate_prepared(request, body, config, validate_reuse)
         else:
             await _correlate(
                 request,
@@ -494,7 +494,7 @@ async def check_context(
         "identity": binding_identity,
         "scope_id": scope_id,
         "target_profile": request.target_profile,
-        "payload_digest": _payload_digest(request.payload),
+        "payload_digest": _payload_digest(request.payload.headers, body),
         "policy": fingerprint,
         "valid_until": deadline.isoformat(),
     }

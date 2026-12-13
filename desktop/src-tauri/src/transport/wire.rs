@@ -1041,6 +1041,13 @@ impl ContextProtectionCapabilities {
 pub struct ContextProtectionCapabilitiesLimits {
     #[serde(rename = "payload_bytes")]
     pub payload_bytes: i64,
+    /// True only when privacy inspection is disabled and the gateway controls the before-send byte limit. In that case payload_bytes is for legacy clients only. If absent or false, clients must honor payload_bytes.
+    #[ts(optional)]
+    #[serde(
+        rename = "gateway_managed_input",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub gateway_managed_input: Option<bool>,
     #[serde(rename = "binding_bytes")]
     pub binding_bytes: i64,
     #[serde(rename = "prepared_contexts")]
@@ -1079,6 +1086,7 @@ impl ContextProtectionCapabilitiesLimits {
     ) -> ContextProtectionCapabilitiesLimits {
         ContextProtectionCapabilitiesLimits {
             payload_bytes,
+            gateway_managed_input: None,
             binding_bytes,
             prepared_contexts,
             dependencies,

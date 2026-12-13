@@ -250,16 +250,18 @@ Core 的保护模式为 `disabled` 时，准许的 `before_send` 带有 `early_r
 - **启动校验**：要求 `check_versions`、`payload_versions`、`reuse_versions`、`reuse_families`、`enforcing` 与 `limits` 字段完整、包含 `v1` 且 `limits.payload_bytes` 为正整数。
 - **降级与生效时机**：能力发现失败或字段无效时，两个模型入口返回 HTTP `503`（`/healthz` 与 Core/MCP 转发不受影响；恢复或调大上限后需重启 Gateway 生效）。每次发送与释放仍受 Core 实时校验约束，Core 启动后收紧限制会立即拒绝超限调用。
 
-- **模型输入**受 `PC_GATEWAY_MAX_BODY_BYTES`（默认 16 MiB）、Core 声明的 `limits.payload_bytes` 和 16 MiB 输入上限共同约束，取三者最小值。1 MiB 等于 1,048,576 字节。将 `PC_GATEWAY_MAX_BODY_BYTES` 设为零会禁用模型输入，返回 HTTP 503 和 `input_capacity_disabled`。
-- **Core 输入额度**在推理保护为 `disabled`（默认模式）时默认为 16 MiB，在 `shadow`、`advisory`、`enforcing` 模式下最多为 1 MiB。可在 `POWERCONTEXT_SERVER_INFERENCE_PROTECTION` 传入的[推理保护](inference-protection.md) JSON 对象中设置 `max_payload_bytes` 收紧上限。要使用超过 1 MiB 的额度，需同时更新 Core 和 Gateway 并重启 Gateway。旧版 Core 最多声明 1 MiB，旧版 Gateway 自身也限制为 1 MiB。
-- **请求大小检查**覆盖入口的 `Content-Length` 和分块读取的实际字节，超限返回 HTTP 413。Chat 和 Responses 在注入或重放上下文、加入固定指令并完成协议渲染后，再次检查最终 UTF-8 JSON 正文。超限时返回 HTTP 403 和 `request_payload_too_large`，不调用模型。Core 的 `POST /v1/context/check` 整个请求还受 [Server HTTP 上限](configuration.md)约束，显式设置时需为 JSON 转义和上下文绑定预留空间。
+- **输入额度**由[推理保护](inference-protection.md)模式决定。默认的 `disabled` 模式下，Core 声明 `context_protection.limits.gateway_managed_input=true`，由 Gateway 限制模型输入大小。Core 在 `before_send` 不限制正文大小，`max_payload_bytes` 不生效，`payload_bytes` 仅供旧客户端兼容使用。`shadow`、`advisory`、`enforcing` 模式下，Core 上限为 1 MiB，配置更小的 `max_payload_bytes` 可收紧。未声明委托时（包括旧版 Core），Gateway 取自身上限与 Core 声明值的较小者。要启用委托，需同时更新两端并重启 Gateway。
+- **单请求上限**默认为启动时检测到的系统总内存 `M` 的 1/16，最低 512 MiB、最高 2 GiB。Linux 存在更小的 cgroup 内存限额时以该限额为准。无法检测内存时使用 512 MiB。可将 `PC_GATEWAY_MAX_BODY_BYTES` 设为十进制字节数来调高或调低上限。设为零时禁用模型输入，返回 HTTP 503 和 `input_capacity_disabled`。非法值会阻止 Gateway 启动。
+- **并发正文预算**在 Core 委托时适用于至少 1 MiB 的模型请求。总预算为 `max(M / 32, 64 MiB)`，内存未知时为 64 MiB。单个请求超过总预算但未超过单请求上限时，可以独占预算。预算冲突立即返回 HTTP 503。小于 1 MiB 的请求不计入该预算。解析和缓冲还会消耗额外内存，预算不代表进程 RSS 上限。
+- **请求大小检查**覆盖入口的 `Content-Length` 和分块读取的实际字节，超限返回 HTTP 413。Chat 和 Responses 在注入或重放上下文、加入固定指令并完成协议渲染后，再次检查最终 UTF-8 JSON 正文。超限时返回 HTTP 403 和 `request_payload_too_large`，不调用模型。
+- **Core 访问范围**应限制为可信调用方，或将 Core 部署在 Gateway 后方。`disabled` 模式下，即使显式配置了 [Server HTTP 请求体上限](configuration.md)，Core 也不会限制 `POST /v1/context/check` 的外层 HTTP 请求体大小。JSON 解析、正文校验和上下文绑定检查仍会执行。在 `before_release` 阶段一同提交的最终响应与上游原始响应合计最多 1 MiB。
 - **响应缓冲上限**：固定长度与 chunked/SSE 上游响应默认缓冲上限均为 `1 MiB`（传输层显式配置可进一步收紧；输入 `payload_bytes` 不控制输出额度，且 Core 自身检查上限可能更低；UDS 客户端的 `8 MiB` RPC 上限仅用于内部通信）。响应超限时丢弃响应体，返回 HTTP `400 response_buffer_limit_exceeded`，不释放前缀也不重发。已经按[流式回复](#流式回复)提前转发的回复除外：那种回复会转发到结束，缺少的是沉淀和放行记录。执行记录记为 `Withheld` 与 `PossiblySent`，上游仍可能已计费。较小的完整响应仍须通过 `before_release` 后方可释放。
 - **并发、超时与停机排空**：
-  - 透明 Core/MCP 转发继续使用部署正文上限，不占用模型输入额度。
+  - 透明 Core/MCP 转发的请求体上限默认为 16 MiB，显式设置 `PC_GATEWAY_MAX_BODY_BYTES` 时使用该值。
   - `PC_GATEWAY_MAX_CONCURRENT`（默认 `64`）分别独立限制模型调用与 fallback 调用并发（活跃 fallback SSE 不占用模型名额，两类合计上限为配置值两倍；`/healthz` 豁免）。模型并发许可覆盖 HTTP/1 连接与本地交付直至响应缓冲写入完毕（响应声明 `Connection: close`）；fallback 许可随响应 body 持有直至 drop，保留认证、keep-alive 与流式转发。
   - 模型调用受 `180 秒`单调总期限约束（覆盖入口、执行与本地交付）；到期直接终止连接并尽力返回错误 JSON（可能截断部分响应）。检测到客户端断连时以 `request_cancelled` 停止本地处理，转发中的回复已经完整之后除外（见[流式回复](#流式回复)）。静默断网由 180 秒期限兜底。已确认的终态与发送事实予以保留（如 `ReleaseAuthorized`、`ResponseReceived`），取消不触发重发。
   - `ExecutionSnapshot::local_delivery` 以 `NotStarted`、`InProgress`、`Completed` 与 `Interrupted(reason)` 跟踪本地交付（拒绝与生命周期错误不触发交付）。provider 请求与 HTTP Core RPC 均使用新建 HTTP/1 连接，UDS Core 客户端保留有界空闲池。Gateway 收到停机信号后最多优雅排空 `25 秒`，总退出时限为 `30 秒`。
-  - fallback 入口对已知 `Content-Length` 超限返回 `413`；未知长度流超限在传输中途返回 `502`（前缀可能已到达 Core，Gateway 不会为统一状态码而整包缓冲 MCP 流）。上述配置均为逐正文上限与分类型并发限制，不构成进程总内存（RSS）硬上限。
+  - fallback 入口对已知 `Content-Length` 超限返回 `413`；未知长度流超限在传输中途返回 `502`（前缀可能已到达 Core，Gateway 不会为统一状态码而整包缓冲 MCP 流）。以上正文与并发预算只覆盖部分进程内存，不构成进程 RSS 硬上限。
 
 ### 复用缓存前缀抽取记忆
 

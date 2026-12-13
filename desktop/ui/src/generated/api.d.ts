@@ -4726,7 +4726,7 @@ export interface components {
             headers: {
                 [key: string]: string;
             };
-            /** @description Complete raw UTF-8 JSON text. The before_send byte limit is advertised in context_protection.limits.payload_bytes. Before_release retains a separate limit of at most 1 MiB including any upstream payload. Duplicate keys and non-finite numbers are unsupported. */
+            /** @description Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, the combined payload including any upstream response is at most 1 MiB. Duplicate keys and non-finite numbers are unsupported. */
             body: string;
         };
         UpstreamResponsePayload: {
@@ -4816,6 +4816,8 @@ export interface components {
         };
         ContextProtectionCapabilitiesLimits: {
             payload_bytes: number;
+            /** @description True only when privacy inspection is disabled and the gateway controls the before-send byte limit. In that case payload_bytes is for legacy clients only. If absent or false, clients must honor payload_bytes. */
+            gateway_managed_input?: boolean;
             binding_bytes: number;
             prepared_contexts: number;
             dependencies: number;

@@ -31,7 +31,9 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from powercontext.builtin.inference.privacy import InferenceProtectionConfig
 from powercontext.builtin.persistence.sqlite import SQLiteConfig
+from powercontext.builtin.runtime import InferenceConfig
 from powercontext.http import ArtifactReference, ProposeSkillPackageRequest
 from powercontext.server.factory import create_server_app
 from powercontext.server.settings import (
@@ -227,33 +229,33 @@ def test_public_bodyless_route_keeps_the_declared_body_limit() -> None:
     assert reads == 0
 
 
+@pytest.mark.parametrize("declared", [True, False])
 @pytest.mark.parametrize(
-    ("path", "http", "limit"),
+    ("mode", "path", "delegated"),
     [
-        ("/v1/context/check", HttpConfig(max_request_body_bytes=16 * 1024 * 1024), 16 * 1024 * 1024),
-        ("/v1/context/check", HttpConfig(), 34 * 1024 * 1024),
-        ("/v1/context/prepare", HttpConfig(), 16 * 1024 * 1024),
+        ("disabled", "/v1/context/check", True),
+        ("disabled", "/v1/context/prepare", False),
+        ("shadow", "/v1/context/check", False),
+        ("advisory", "/v1/context/check", False),
+        ("enforcing", "/v1/context/check", False),
     ],
 )
-def test_check_envelope_allowance_respects_explicit_and_other_route_limits(path, http, limit):
-    app = create_server_app(settings=ServerSettings(http=http, mcp=McpConfig(enabled=False)))
-    output, reads = asyncio.run(_invoke(app, headers=[(b"content-length", str(limit + 1).encode())], path=path))
-    assert output[0]["status"] == 413
-    assert reads == 0
-
-
-def test_check_envelope_keeps_implicit_http_capacity_when_setting_a_port(monkeypatch):
-    def probe():
-        app = create_server_app(settings=ServerSettings(http=HttpConfig(port=9000), mcp=McpConfig(enabled=False)))
-        return asyncio.run(_invoke(app, [b"{}"], headers=[(b"content-length", b"16777217")], path="/v1/context/check"))
-
-    # An implicit 16 MiB HTTP default leaves space for the check envelope.
-    monkeypatch.delenv("POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES", raising=False)
-    output, reads = probe()
-    assert output[0]["status"] != 413 and reads == 1
-    monkeypatch.setenv("POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES", "16777216")
-    output, reads = probe()
-    assert output[0]["status"] == 413 and reads == 0
+def test_only_disabled_check_exempts_the_http_envelope(mode, path, delegated, declared):
+    app = create_server_app(
+        settings=ServerSettings(
+            http=HttpConfig(max_request_body_bytes=8),
+            inference=InferenceConfig(protection=InferenceProtectionConfig(mode=mode)),
+            mcp=McpConfig(enabled=False),
+        )
+    )
+    chunks = [b'{"key":', b"true}"]
+    headers = [(b"content-length", b"12")] if declared else []
+    output, reads = asyncio.run(_invoke(app, chunks, headers=headers, path=path))
+    if delegated:
+        assert output[0]["status"] != 413 and reads == 2
+    else:
+        assert output[0]["status"] == 413
+        assert reads == (0 if declared else 2)
 
 
 def test_dashboard_login_stops_reading_at_its_body_limit() -> None:

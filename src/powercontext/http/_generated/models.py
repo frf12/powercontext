@@ -2072,8 +2072,7 @@ class ModelJsonPayload(BaseModel):
     body: Annotated[
         StrictStr,
         Field(
-            description="Complete raw UTF-8 JSON text. The before_send byte limit is advertised in context_protection.limits.payload_bytes. Before_release retains a separate limit of at most 1 MiB including any upstream payload. Duplicate keys and non-finite numbers are unsupported.",
-            max_length=16777216,
+            description="Complete raw UTF-8 JSON text. Before send, the gateway controls request size when context_protection.limits.gateway_managed_input is true. Otherwise payload_bytes applies. Before release, the combined payload including any upstream response is at most 1 MiB. Duplicate keys and non-finite numbers are unsupported.",
             min_length=2,
         ),
     ]
@@ -2253,6 +2252,12 @@ class ContextProtectionCapabilitiesLimits(BaseModel):
         extra="forbid",
     )
     payload_bytes: Annotated[StrictInt, Field(ge=1)]
+    gateway_managed_input: Annotated[
+        StrictBool | None,
+        Field(
+            description="True only when privacy inspection is disabled and the gateway controls the before-send byte limit. In that case payload_bytes is for legacy clients only. If absent or false, clients must honor payload_bytes."
+        ),
+    ] = None
     binding_bytes: Annotated[StrictInt, Field(ge=1)]
     prepared_contexts: Annotated[StrictInt, Field(ge=1)]
     dependencies: Annotated[StrictInt, Field(ge=1)]

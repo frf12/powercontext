@@ -16,7 +16,7 @@
 //! These tests establish gateway behavior, not real Core/provider acceptance.
 use axum::{
     body::Body,
-    extract::State,
+    extract::{DefaultBodyLimit, State},
     http::StatusCode,
     routing::{get, post},
     Json, Router,
@@ -42,6 +42,10 @@ use tokio::{
     net::{TcpListener, TcpStream},
 };
 
+// Allow the controlled Core and provider to receive a rendered 16 MiB image
+// and its JSON check envelope without hitting Axum's 2 MiB extractor default.
+const RECEIVER_LIMIT: usize = 20 * 1024 * 1024;
+
 fn capabilities(limit: Value) -> Value {
     json!({"context_protection": {
         "check_versions": ["powercontext.context-check.v1"],
@@ -50,6 +54,14 @@ fn capabilities(limit: Value) -> Value {
         "limits": {"payload_bytes": limit, "binding_bytes": 8192, "prepared_contexts": 16,
             "dependencies": 256, "send_seconds": 60, "correlate_seconds": 300}
     }})
+}
+
+fn delegated_capabilities() -> Value {
+    let mut caps = capabilities(json!(1024 * 1024));
+    let protection = &mut caps["context_protection"];
+    protection["enforcing"] = json!(false);
+    protection["limits"]["gateway_managed_input"] = json!(true);
+    caps
 }
 
 struct Receiver {
@@ -181,7 +193,7 @@ impl Gateway {
     ) -> Self {
         Self::start_with_injection(
             caps,
-            deployment_limit,
+            Some(deployment_limit),
             Some(injection),
             steering,
             chunked_response,
@@ -192,7 +204,7 @@ impl Gateway {
 
     async fn start_with_injection(
         caps: Value,
-        deployment_limit: usize,
+        deployment_limit: Option<usize>,
         injection: Option<bool>,
         steering: bool,
         chunked_response: bool,
@@ -209,7 +221,7 @@ impl Gateway {
         });
         let app = Router::new()
             .route("/v1/capabilities", get(|State(s): State<Arc<Receiver>>| async move { (if s.caps.is_null() { StatusCode::SERVICE_UNAVAILABLE } else { StatusCode::OK }, Json(s.caps.clone())) }))
-            .route("/v1/context/check", post(check))
+            .route("/v1/context/check", post(check).layer(DefaultBodyLimit::max(RECEIVER_LIMIT)))
             .route("/v1/context/prepare", post(|| async { Json(json!({
                 "schema": "powercontext.prepared-context-with-reuse.v1",
                 "context": {"schema": "powercontext.prepared-context.v1", "status": "ready",
@@ -220,7 +232,8 @@ impl Gateway {
             .route("/echo", post(echo))
             .route("/sse", get(|| async { axum::response::Response::builder()
                 .header("content-type", "text/event-stream").body(Body::new(OpenSse(false))).unwrap() }))
-            .route("/provider", post(provider)).with_state(state.clone());
+            .route("/provider", post(provider).layer(DefaultBodyLimit::max(RECEIVER_LIMIT)))
+            .with_state(state.clone());
         let receiver = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let receiver_addr = receiver.local_addr().unwrap();
         let tcp_app = app.clone();
@@ -244,8 +257,10 @@ impl Gateway {
             .env(
                 "PC_GATEWAY_UPSTREAM_URL_RESPONSES",
                 format!("http://{receiver_addr}/provider"),
-            )
-            .env("PC_GATEWAY_MAX_BODY_BYTES", deployment_limit.to_string());
+            );
+        if let Some(limit) = deployment_limit {
+            command.env("PC_GATEWAY_MAX_BODY_BYTES", limit.to_string());
+        }
         if let Some(injection) = injection {
             command.env("PC_GATEWAY_INJECTION", if injection { "on" } else { "off" });
         }
@@ -332,6 +347,34 @@ impl Gateway {
         gateway.base = format!("http://{address}");
         gateway
     }
+    // Probe the actual pre-read limit without allocating or sending the oversized body.
+    async fn rejected_length_limit(&self, route: &str, length: usize) -> usize {
+        let mut socket = TcpStream::connect(self.base.trim_start_matches("http://"))
+            .await
+            .unwrap();
+        let headers = format!(
+            "POST {route} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n\
+             Content-Length: {length}\r\nConnection: close\r\n\r\n"
+        );
+        socket.write_all(headers.as_bytes()).await.unwrap();
+        let mut response = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut response))
+            .await
+            .unwrap()
+            .unwrap();
+        let response = String::from_utf8(response).unwrap();
+        assert!(response.starts_with("HTTP/1.1 413 "), "{response}");
+        let body: Value = serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(body["error"], "request_body_too_large");
+        body["detail"]
+            .as_str()
+            .unwrap()
+            .strip_prefix(&format!("body {length} bytes exceeds limit "))
+            .unwrap()
+            .parse()
+            .unwrap()
+    }
+
     async fn request(&self, route: &str, body: String, chunked: bool) -> (u16, String) {
         if !chunked {
             let response = reqwest::Client::new()
@@ -429,6 +472,12 @@ async fn capability_contract_and_positive_integer_capacity_are_required() {
     let mut wrong_payload = capabilities(json!(1024));
     wrong_payload["context_protection"]["payload_versions"] = json!([]);
     invalid.push(wrong_payload);
+    let mut zero = delegated_capabilities();
+    zero["context_protection"]["limits"]["payload_bytes"] = json!(0);
+    invalid.push(zero);
+    let mut malformed = delegated_capabilities();
+    malformed["context_protection"]["limits"]["gateway_managed_input"] = json!("true");
+    invalid.push(malformed);
     for caps in invalid {
         let gateway = Gateway::start(caps, 16 * 1024 * 1024, false, false, false, false).await;
         assert_eq!(gateway.request(CHAT, chat("hello"), false).await.0, 503);
@@ -462,7 +511,7 @@ async fn incomplete_capability_dto_pauses_even_when_capacity_fields_exist() {
 
 #[tokio::test]
 async fn zero_deployment_capacity_reports_configuration_instead_of_core_failure() {
-    let gateway = Gateway::start(capabilities(json!(1024)), 0, false, false, false, false).await;
+    let gateway = Gateway::start(delegated_capabilities(), 0, false, false, false, false).await;
     let (status, body) = gateway.request(CHAT, chat("hello"), false).await;
     assert_eq!(status, 503);
     assert!(body.contains("input_capacity_disabled"), "{body}");
@@ -542,9 +591,15 @@ async fn prepared_context_and_steering_cannot_bypass_final_capacity() {
 
 #[tokio::test]
 async fn combined_default_injects_headerless_history_and_diagnoses_missing_identity() {
-    let mut gateway =
-        Gateway::start_with_injection(capabilities(json!(8192)), 8192, None, false, false, true)
-            .await;
+    let mut gateway = Gateway::start_with_injection(
+        capabilities(json!(8192)),
+        Some(8192),
+        None,
+        false,
+        false,
+        true,
+    )
+    .await;
     let responses = "/gateway/v1/responses";
     for (route, payload, injected) in [
         (CHAT, chat("hello"), true),
@@ -574,52 +629,94 @@ async fn combined_default_injects_headerless_history_and_diagnoses_missing_ident
 }
 
 #[tokio::test]
-async fn responses_image_above_one_mib_reaches_the_provider_with_core_admission() {
-    let limit = 16 * 1024 * 1024;
-    let mut caps = capabilities(json!(limit));
-    caps["context_protection"]["enforcing"] = json!(false);
-    let gateway = Gateway::start(caps, limit, false, true, false, false).await;
-    gateway.state.check_limit.store(limit, Ordering::SeqCst);
-    let image = format!("data:image/png;base64,{}", "AAAA".repeat(256 * 1024));
+async fn delegated_responses_image_above_sixteen_mib_reaches_provider_after_steering() {
+    let gateway = Gateway::start_with_injection(
+        delegated_capabilities(),
+        None,
+        Some(false),
+        true,
+        false,
+        false,
+    )
+    .await;
+    gateway
+        .state
+        .check_limit
+        .store(RECEIVER_LIMIT, Ordering::SeqCst);
+    let image = format!("data:image/png;base64,{}", "AAAA".repeat(4 * 1024 * 1024));
     let body = json!({"model": "test", "input": [{"role": "user", "content": [
         {"type": "input_text", "text": "describe"},
         {"type": "input_image", "image_url": image}
     ]}]})
     .to_string();
-    let (status, result) = gateway.request("/gateway/v1/responses", body, false).await;
-    assert_eq!(status, 200, "{result}");
+    let (status, _) = gateway.request("/gateway/v1/responses", body, false).await;
+    assert_eq!(status, 200);
     assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 1);
     let checked = gateway.state.checked.lock().unwrap();
     assert_eq!(checked.len(), 1);
+    assert!(checked[0].len() > 16 * 1024 * 1024);
     assert!(checked[0].contains(&image));
     assert!(checked[0].contains("指令"));
 }
 
 #[tokio::test]
-async fn increased_configuration_cannot_bypass_core_or_protocol_input_ceiling() {
+async fn undelegated_and_enforcing_core_keep_their_caps() {
     const MIB: usize = 1024 * 1024;
-    for (core_limit, effective) in [(MIB, MIB), (32 * MIB, 16 * MIB)] {
-        let mut caps = capabilities(json!(core_limit));
-        caps["context_protection"]["enforcing"] = json!(false);
+    let mut contradictory = delegated_capabilities();
+    contradictory["context_protection"]["enforcing"] = json!(true);
+    let mut old = capabilities(json!(32 * MIB));
+    old["context_protection"]["enforcing"] = json!(false);
+    for (caps, effective) in [(contradictory, MIB), (old, 16 * MIB)] {
         let gateway = Gateway::start(caps, 32 * MIB, false, false, false, false).await;
-        // Check Content-Length before uploading. A racing body write can hit BrokenPipe
-        // after the server has already returned the expected 413 and closed.
-        let mut socket = TcpStream::connect(gateway.base.trim_start_matches("http://"))
-            .await
-            .unwrap();
-        socket.write_all(format!("POST {CHAT} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", effective + 1).as_bytes()).await.unwrap();
-        let mut response = Vec::new();
-        tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut response))
-            .await
-            .unwrap()
-            .unwrap();
-        let response = String::from_utf8(response).unwrap();
-        assert!(response.starts_with("HTTP/1.1 413 "), "{response}");
-        assert!(
-            response.contains(&format!("exceeds limit {effective}")),
-            "{response}"
+        assert_eq!(
+            gateway.rejected_length_limit(CHAT, effective + 1).await,
+            effective
         );
         assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 0);
+    }
+}
+
+#[tokio::test]
+async fn automatic_and_manual_delegated_limits_preserve_fallback_semantics() {
+    const MIB: usize = 1024 * 1024;
+    for configured in [None, Some(32 * MIB), Some(3072 * MIB)] {
+        let gateway = Gateway::start_with_injection(
+            delegated_capabilities(),
+            configured,
+            Some(false),
+            false,
+            false,
+            true,
+        )
+        .await;
+        let limit = gateway
+            .rejected_length_limit(CHAT, configured.unwrap_or(2048 * MIB) + 1)
+            .await;
+        if let Some(bytes) = configured {
+            assert_eq!(limit, bytes);
+        } else {
+            assert!((512 * MIB..=2048 * MIB).contains(&limit), "{limit}");
+        }
+        let fallback = configured.unwrap_or(16 * MIB);
+        assert_eq!(
+            gateway.rejected_length_limit("/echo", fallback + 1).await,
+            fallback
+        );
+        assert_eq!(gateway.state.sends.load(Ordering::SeqCst), 0);
+        assert!(gateway.state.fallback_seen.lock().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn invalid_body_limit_stops_startup() {
+    for value in ["", "-1", "1MiB", "18446744073709551616"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_pc-gateway"))
+            .env_clear()
+            .env("PC_GATEWAY_MAX_BODY_BYTES", value)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("PC_GATEWAY_MAX_BODY_BYTES"));
     }
 }
 

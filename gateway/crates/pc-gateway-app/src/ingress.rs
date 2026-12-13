@@ -592,26 +592,11 @@ async fn ingress_model(
         );
     }
 
-    // Applies the configured limit to the consumed body as well: chunked requests have no Content-Length,
-    // so the middleware precheck cannot limit them. Here we use the same configured value to prevent bypassing via framing.
-    let body = match axum::body::to_bytes(req.into_body(), state.max_body_bytes).await {
-        Ok(b) => b,
-        Err(e) => {
-            // 区分超限（413，与中间件预检语义一致）与其他读取错误（400）。
-            let over_limit = std::error::Error::source(&e)
-                .and_then(|s| s.downcast_ref::<http_body_util::LengthLimitError>())
-                .is_some();
-            let (status, code) = if over_limit {
-                (StatusCode::PAYLOAD_TOO_LARGE, "request_body_too_large")
-            } else {
-                (StatusCode::BAD_REQUEST, "invalid_body")
-            };
-            return (
-                status,
-                Json(serde_json::json!({ "error": code, "detail": e.to_string() })),
-            )
-                .into_response();
-        }
+    let body = match crate::middleware::resource_limits::read_model_body(req, state.max_body_bytes)
+        .await
+    {
+        Ok(body) => body,
+        Err(rejection) => return rejection,
     };
     let lifecycle = control.lifecycle();
     if let Err(reason) = lifecycle.checkpoint() {
@@ -758,17 +743,13 @@ async fn ingress_model(
         )
             .into_response();
     }
-    let Ok(channel) = upstream_channel(
-        &state,
-        &format,
-        // 只有 Codex 订阅端点用到它；其他上游不为它解析请求体。
-        (subscription_kind == Some(pc_gateway_auth::Subscription::Codex))
-            .then(|| upstream_session(&headers, &body))
-            .flatten()
-            .as_deref(),
-    )
-    .await
-    else {
+    // Only Codex needs the session key. Release the original body before any
+    // provider I/O or additional rendering of the canonical request.
+    let session = (subscription_kind == Some(pc_gateway_auth::Subscription::Codex))
+        .then(|| upstream_session(&headers, &body))
+        .flatten();
+    drop(body);
+    let Ok(channel) = upstream_channel(&state, &format, session.as_deref()).await else {
         return subscription_auth_failed();
     };
 
@@ -2225,9 +2206,9 @@ pub(crate) mod tests {
             degradation_allowed: false,
         });
         let router = crate::middleware::apply_chain(
-            crate::router(state, crate::proxy::ProxyState::from_env()),
+            crate::router(state, crate::proxy::ProxyState::from_env(16 * 1024 * 1024)),
             vec![
-                crate::middleware::ResourceLimits::new(1024 * 1024, 1024 * 1024, 1),
+                crate::middleware::ResourceLimits::new(1024 * 1024, 1024 * 1024, 1, 0),
                 Arc::new(crate::middleware::RequestId),
             ],
         );
@@ -2971,7 +2952,7 @@ pub(crate) mod tests {
         use tower::ServiceExt;
         let (state, path) = codex_subscription_state("limit");
         std::fs::remove_file(&path).unwrap();
-        let router = crate::router(state, crate::proxy::ProxyState::from_env());
+        let router = crate::router(state, crate::proxy::ProxyState::from_env(16 * 1024 * 1024));
         let response = router
             .oneshot(
                 Request::builder()

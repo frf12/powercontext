@@ -34,6 +34,7 @@ mod connection;
 mod evidence_body;
 mod evidence_diagnostics;
 mod ingress;
+mod input_capacity;
 mod link;
 mod metrics;
 mod middleware;
@@ -82,7 +83,7 @@ pub struct AppState {
     pub prefix_extraction: bool,
     /// 默认 Scope（启动时读一次，避免热路径读环境变量）。
     pub default_scope: String,
-    /// Confirmed model input intersection in bytes; zero pauses model routes.
+    /// Negotiated model input limit in bytes; zero pauses model routes.
     pub max_body_bytes: usize,
     /// 部署选择的目标绑定模式；`bound` 时 Core 是唯一目标来源。
     pub target_posture: TargetPosture,
@@ -221,7 +222,12 @@ async fn main() {
             std::process::exit(2);
         });
     }
-    let proxy_state = proxy::ProxyState::from_env();
+    let configured_body_bytes = input_capacity::configured_limit().unwrap_or_else(|reason| {
+        eprintln!("{reason}");
+        std::process::exit(2);
+    });
+    let fallback_body_bytes = configured_body_bytes.unwrap_or(16 * 1024 * 1024);
+    let proxy_state = proxy::ProxyState::from_env(fallback_body_bytes);
     let subscription = subscription_from_env().unwrap_or_else(|reason| {
         eprintln!("{reason}");
         std::process::exit(2);
@@ -255,10 +261,6 @@ async fn main() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(2);
-    let max_body_bytes: usize = std::env::var("PC_GATEWAY_MAX_BODY_BYTES")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(16 * 1024 * 1024);
     let max_concurrent: usize = std::env::var("PC_GATEWAY_MAX_CONCURRENT")
         .ok()
         .and_then(|v| v.parse().ok())
@@ -347,11 +349,8 @@ async fn main() {
             None
         }
     };
-    let model_body_bytes = capabilities
-        .as_ref()
-        .and_then(|caps| caps.input_payload_limit())
-        .map(|limit| limit.min(max_body_bytes))
-        .unwrap_or(0);
+    let (model_body_bytes, input_budget_bytes) =
+        input_capacity::model_limits(capabilities.as_ref(), configured_body_bytes);
     // Upgrading Core alone must not migrate existing model routes. Required mode
     // confirms capability and identity and stays required for every admission.
     let target_posture = if target_binding_required {
@@ -513,7 +512,12 @@ async fn main() {
 
     // 中间件链：按序注册，前者为外层。新增功能 = 实现 GatewayMiddleware + 此处一行。
     let chain: Vec<std::sync::Arc<dyn middleware::GatewayMiddleware>> = vec![
-        middleware::ResourceLimits::new(model_body_bytes, max_body_bytes, max_concurrent),
+        middleware::ResourceLimits::new(
+            model_body_bytes,
+            fallback_body_bytes,
+            max_concurrent,
+            input_budget_bytes,
+        ),
         std::sync::Arc::new(middleware::RequestId),
     ];
     for mw in &chain {

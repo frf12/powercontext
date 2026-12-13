@@ -96,27 +96,19 @@ class HttpRequestBodyLimitMiddleware:
         app: ASGIApp,
         *,
         max_request_body_bytes: int,
-        check_input_bytes: int | None = None,
+        gateway_managed_input: bool = False,
         plugin_api_max_body_bytes: int | None = None,
         dashboard_enabled: bool = False,
     ) -> None:
         self.app = app
         self._max_body = max_request_body_bytes
-        # The Gateway sends valid model JSON as a string. Escaping quotes and backslashes
-        # can double its size. Reserve another 2 MiB for 16 bindings, locations and headers.
-        self._check_max_body = (
-            max(max_request_body_bytes, 2 * check_input_bytes + 2 * 1024 * 1024)
-            if check_input_bytes is not None
-            else max_request_body_bytes
-        )
+        self._gateway_managed_input = gateway_managed_input
         # Plugin routes declare their own limits under a separate deployment ceiling.
         self._plugin_max_body = plugin_api_max_body_bytes or max_request_body_bytes
         self._dashboard_enabled = dashboard_enabled
 
     def _limit(self, scope: Scope) -> int:
         path = scope["path"]
-        if path == CHECK_CONTEXT.path and scope["method"] == CHECK_CONTEXT.method:
-            return self._check_max_body
         if path == ENROLL_REMOTE_SKILL_TARGET.path:
             return min(self._max_body, _REMOTE_ENROLLMENT_MAX_BODY_BYTES)
         if self._dashboard_enabled and scope["method"] == "POST" and path == "/dashboard/session":
@@ -124,7 +116,15 @@ class HttpRequestBodyLimitMiddleware:
         return self._plugin_max_body if _PLUGIN_API.match(path) else self._max_body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or is_internal_bridge():
+        if (
+            scope["type"] != "http"
+            or is_internal_bridge()
+            or (
+                self._gateway_managed_input
+                and scope["path"] == CHECK_CONTEXT.path
+                and scope["method"] == CHECK_CONTEXT.method
+            )
+        ):
             await self.app(scope, receive, send)
             return
         limit = self._limit(scope)

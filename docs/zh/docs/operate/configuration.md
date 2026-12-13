@@ -68,7 +68,7 @@ Server 环境变量统一使用 `POWERCONTEXT_SERVER_` 前缀。
 | `POWERCONTEXT_SERVER_HTTP_PORT` | `8000` | TCP 监听端口；设置 `POWERCONTEXT_SERVER_HTTP_UDS` 时忽略；向导首次配置建议使用 `17429` |
 | `POWERCONTEXT_SERVER_HTTP_UDS` | 未设置 | Linux/macOS 的 HTTP Unix socket 绝对路径（不含 `..` 或 NUL，按文件系统编码不超过 103 字节）；启用后不创建 TCP 监听器 |
 | `POWERCONTEXT_SERVER_HTTP_UDS_EXTERNAL_SCHEME` | 未设置 | 私有 UDS 上可信代理的外部协议（`http` 或 `https`），须与 `POWERCONTEXT_SERVER_HTTP_UDS` 同配 |
-| `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` | `16777216` | 解析前允许的外部 HTTP 请求体字节上限（含分块上传），正整数。下文说明 `POST /v1/context/check` 的默认例外。 |
+| `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` | `16777216` | 解析前允许的外部 HTTP 请求体字节上限（含分块上传），正整数。推理保护为 `disabled` 时不适用于 `POST /v1/context/check`。 |
 | `POWERCONTEXT_SERVER_HTTP_MAX_CONCURRENT_REQUESTS` | `64` | 每进程并发外部 HTTP 请求上限（含流式响应），正整数 |
 | `POWERCONTEXT_SERVER_PLUGINS_DIR` | 未设置 | 插件目录，每个子目录为一个插件；见[编写插件](../develop/plugins.md) |
 | `POWERCONTEXT_SERVER_PLUGINS_RESCAN_SECONDS` | `60` | 插件目录扫描间隔秒数；`0` 表示仅启动时加载 |
@@ -218,7 +218,7 @@ Server 环境变量统一使用 `POWERCONTEXT_SERVER_` 前缀。
 
 - **并发准入**：每进程默认接纳 64 个并发外部 HTTP 请求（含 REST、MCP、Dashboard、健康检查与流式响应），满载立即返回 `503`（`server_overloaded`）与 `Retry-After: 1`，不排队也不读请求体；进程内可信 MCP 转发不重复计数。
 - **请求体上限**：解析前按实际接收字节限流（默认 16 MiB，含分块上传），超限返回 `413`（`request_too_large`）并立即停止读取。默认值可容纳 5 MiB Skill archive 的 base64 编码及 JSON 封装；按内存评估配额（64 × 16 MiB 仅缓冲即占 1 GiB）。Dashboard 登录取配置值与 32 KiB 较小者；远端 Skill 注册仅允许 `POST`、要求 HTTPS 或回环地址（除非开启 `POWERCONTEXT_SERVER_ALLOW_INSECURE_HTTP`），请求体上限取配置值与 8 KiB 较小者；远端 Skill reconciliation、Receipt 与包下载在读请求体前校验 Receiver 凭据。来源速率配额与跨进程总额度由反向代理控制。
-- **上下文检查请求**需要为 JSON 转义和上下文绑定预留空间。推理保护为 `disabled` 且未设置 `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` 时，`POST /v1/context/check` 的 HTTP 上限为 `max(16 MiB, 2 × Core 模型输入上限 + 2 MiB)`，默认为 34 MiB。显式设置的 HTTP 上限始终优先，包括显式指定的 16 MiB。封装内的正文仍受[模型输入上限](deploy-server.md#gateway-字节容量)约束。
+- **上下文检查请求**在推理保护为 `disabled`（默认）时不受 HTTP 请求体大小限制。即使显式设置 `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES`，Core 也不对 `POST /v1/context/check` 应用该上限。请仅允许可信客户端访问 Core，或将其部署在 [Gateway](deploy-server.md#gateway-字节容量) 后方。JSON 校验、上下文绑定检查和 `before_release` 的响应正文合计 1 MiB 上限仍然生效。其他路由保留各自的 HTTP 限制。
 - **无状态 MCP**：MCP 采用 stateless Streamable HTTP，每次工具调用沿用当前请求认证身份，不发放传输 Session ID，也不保留跨请求 SSE 会话；从旧 stateful Server 升级后重新连接客户端即可。
 
 ### 召回权重、充分性门控与 Embedding 超时

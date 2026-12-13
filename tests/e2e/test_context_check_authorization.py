@@ -94,26 +94,35 @@ def test_non_enforcing_check_rejects_invalid_json_without_server_error(tmp_path,
     asyncio.run(scenario())
 
 
-def test_disabled_check_admits_the_advertised_utf8_limit_including_an_escaped_envelope(tmp_path):
+def test_disabled_delegates_large_input_even_with_an_escaped_envelope(tmp_path):
     async def scenario():
         async with _server(tmp_path, inference=_inference("disabled")) as (_, client, _):
             scope_id = await _scope(client)
             caps = await client.get("/v1/capabilities")
             assert caps.status_code == 200, caps.text
-            limit = caps.json()["context_protection"]["limits"]["payload_bytes"]
-            assert limit == 16 * 1024 * 1024
-            request = _send(scope_id, "")
-            # The inner model JSON is exactly at the limit. The outer check request
-            # is larger because the HTTP client must escape the nested JSON.
-            room = limit - len(request["payload"]["body"].encode())
-            request = _send(scope_id, '"' * (room // 2) + "x" * (room % 2))
-            body = request["payload"]["body"]
-            assert len(body.encode()) == limit
+            limits = caps.json()["context_protection"]["limits"]
+            assert limits["gateway_managed_input"] is True
+            assert limits["payload_bytes"] == 1_048_576  # Legacy clients still need a positive limit.
+            # Both the inner JSON and its escaped HTTP envelope exceed the previous ceilings.
+            request = _send(scope_id, '"' * (9 * 1024 * 1024))
+            assert len(request["payload"]["body"].encode()) > 16 * 1024 * 1024
             response = await client.post("/v1/context/check", json=request)
             assert response.status_code == 200, response.text
-            assert response.json()["decision"] == "allow"
-            # More UTF-8 bytes than allowed, even though the character count fits.
-            request["payload"]["body"] = body.replace('\\"\\"', "中中", 1)
+            assert response.json()["decision"] == "allow" and response.json()["binding"]
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("mode", ["shadow", "advisory", "enforcing"])
+def test_inspection_retains_core_input_limit(tmp_path, mode):
+    async def scenario():
+        async with _server(tmp_path, inference=_inference(mode)) as (_, client, _):
+            scope_id = await _scope(client)
+            caps = await client.get("/v1/capabilities")
+            limits = caps.json()["context_protection"]["limits"]
+            assert not limits.get("gateway_managed_input")
+            assert limits["payload_bytes"] == 1_048_576
+            request = _send(scope_id, "x" * 1_048_576)
             response = await client.post("/v1/context/check", json=request)
             assert response.status_code == 413, response.text
 

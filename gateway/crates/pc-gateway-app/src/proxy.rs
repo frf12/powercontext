@@ -31,17 +31,10 @@ use tokio::net::UnixStream;
 
 pub type SharedProxy = (Arc<AppState>, ProxyState);
 
-fn default_body_limit() -> usize {
-    std::env::var("PC_GATEWAY_MAX_BODY_BYTES")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(16 * 1024 * 1024)
-}
-
 #[derive(Clone)]
 pub struct ProxyState {
     inner: Option<Arc<ProxyInner>>,
-    /// 代理路径的 body 字节上限（与中间件/ingress 同一配置值）。
+    /// 与中间件的非模型路径共用同一限额。
     max_body_bytes: usize,
 }
 
@@ -55,7 +48,7 @@ impl ProxyState {
         self.inner.is_some()
     }
 
-    pub fn from_env() -> Self {
+    pub fn from_env(max_body_bytes: usize) -> Self {
         match std::env::var("PC_GATEWAY_CORE_UDS") {
             Ok(sock) => {
                 let client = Client::builder(TokioExecutor::new()).build(UnixConnector {
@@ -67,14 +60,14 @@ impl ProxyState {
                         socket: PathBuf::from(sock),
                         client,
                     })),
-                    max_body_bytes: default_body_limit(),
+                    max_body_bytes,
                 }
             }
             Err(_) => {
                 tracing::info!("proxy: no UDS configured; standalone mode");
                 Self {
                     inner: None,
-                    max_body_bytes: default_body_limit(),
+                    max_body_bytes,
                 }
             }
         }

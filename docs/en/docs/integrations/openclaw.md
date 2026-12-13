@@ -255,10 +255,11 @@ the gateway calls the model without streaming and replays the checked response a
 and is captured. With `api: "openai-completions"`, the gateway forwards a streamed request on the Chat Completions route
 and releases the stream unchanged; with `PC_GATEWAY_SEDIMENT=on`, it captures the completed turn from it.
 
-The gateway's [model input limit](../operate/deploy-server.md#gateway-byte-capacity) defaults to 16 MiB when Core
-inference protection is `disabled`. All other modes and older deployments cap input at 1 MiB. A lower configured
-limit takes precedence. Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large`
-if context injection or cost guidance puts the final body over the limit. In both cases the model receives no request.
+When Core inference protection is `disabled`, the gateway sets the [model input limit](../operate/deploy-server.md#gateway-byte-capacity)
+from system memory at startup (512 MiB to 2 GiB by default). Other modes cap input at 1 MiB. With an older Core,
+the lower of the gateway limit and Core's advertised limit applies.
+Oversized requests return HTTP 413 on arrival or HTTP 403 with `request_payload_too_large` if context injection or
+cost guidance puts the final body over the limit. In both cases the model receives no request.
 OpenClaw sends the session's full history on every request. Set `contextWindow` low enough that OpenClaw
 compacts the session well before a request reaches the effective limit.
 

@@ -14,6 +14,7 @@
 
 //! HTTP/1 connection ownership. Model permits outlive bodies and Hyper's pending writes.
 
+use crate::middleware::resource_limits::RequestPermit;
 use crate::shutdown::Deadlines;
 use axum::{body::Body, http::header, response::Response, Router};
 use pc_gateway_core::{
@@ -30,7 +31,7 @@ use std::{
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     net::TcpListener,
-    sync::{watch, Notify, OwnedSemaphorePermit},
+    sync::{watch, Notify},
     task::JoinSet,
 };
 use tower::ServiceExt;
@@ -61,7 +62,7 @@ struct ModelState {
     reply_complete: bool,
     control: Option<RequestControl>,
     lifecycle: Option<RequestLifecycle>,
-    permit: Option<OwnedSemaphorePermit>,
+    permit: Option<RequestPermit>,
 }
 
 /// Inserted before polling the Router. The connection driver clears resource
@@ -89,7 +90,7 @@ impl ModelConnection {
             .expect("one model request per closing connection")
     }
 
-    pub(crate) fn hold(&self, permit: OwnedSemaphorePermit) {
+    pub(crate) fn hold(&self, permit: RequestPermit) {
         self.state.lock().unwrap().permit = Some(permit);
     }
 

@@ -29,8 +29,7 @@ pub const CONTEXT_CHECK_SCHEMA: &str = "powercontext.context-check.v1";
 pub const CONTEXT_CHECK_COMPLETION: &str = "complete";
 /// Complete response ceiling and conservative input default before capability discovery.
 pub const CONTEXT_CHECK_BODY_LIMIT: usize = 1_048_576;
-/// Maximum v1 request size in UTF-8 bytes. Core advertises the effective input
-/// allowance for its current mode independently of response buffering.
+/// Compatibility ceiling for Core versions that own the model input limit.
 pub const CONTEXT_CHECK_INPUT_LIMIT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -166,6 +165,9 @@ pub struct ContextProtectionCapabilities {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContextProtectionLimits {
     pub payload_bytes: u64,
+    /// Only explicit delegation permits sizing input independently of payload_bytes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gateway_managed_input: bool,
     pub binding_bytes: u64,
     pub prepared_contexts: u64,
     pub dependencies: u64,
@@ -180,8 +182,8 @@ pub struct ContextProtectionLimits {
 }
 
 impl ContextProtectionCapabilities {
-    /// Confirm the v1 contracts and intersect the advertised input capacity with
-    /// the protocol input ceiling. An absent/invalid advertisement is not usable.
+    /// Confirm the v1 contract, including a positive legacy limit even when Core
+    /// delegates sizing. Return the limit for clients without delegated sizing.
     pub fn input_payload_limit(&self) -> Option<usize> {
         if !self
             .check_versions
