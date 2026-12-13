@@ -210,6 +210,8 @@ pub struct TransportObservation {
     pub anthropic_usage: Option<serde_json::Value>,
     /// Provider-reported counters survive discarding the optional capture copy of a live stream.
     pub forwarded_usage: Option<serde_json::Value>,
+    /// A complete upstream model stream is independent of capture and HTTP trailer handling.
+    pub stream_complete: bool,
 }
 
 /// 传输器抽象；实现保证只发送 `AdmittedSend`（类型上无法构造未准入的发送）。

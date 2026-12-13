@@ -214,7 +214,7 @@ impl Metrics {
             ),
             cache_responses: metric!(
                 "cache_responses",
-                "Complete adapter responses and cache observation populations",
+                "Complete responses including streams and cache observation populations",
                 Counters::default(),
             ),
             cache_reuse_tokens: metric!(
@@ -530,7 +530,7 @@ impl Collector for AttemptTokenCollector {
             .unwrap_or_else(|error| error.into_inner());
         let mut totals = encoder.encode_descriptor(
             "attempt_tokens",
-            "Provider-reported tokens on completed adapter responses",
+            "Provider-reported tokens on complete responses including streams",
             None,
             ConstCounter::<u64>::new(0).metric_type(),
         )?;
@@ -539,7 +539,7 @@ impl Collector for AttemptTokenCollector {
         }
         let mut observations = encoder.encode_descriptor(
             "attempt_token_observations",
-            "Known and missing token measurements on completed adapter responses",
+            "Known and missing token measurements on complete responses including streams",
             None,
             ConstCounter::<u64>::new(0).metric_type(),
         )?;

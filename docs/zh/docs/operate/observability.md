@@ -226,8 +226,9 @@ Rust 网关在 `/gateway/metrics` 导出进程级 OpenMetrics，独立运行时�
 - `tokens_total` 在调用完成时按完整性汇总已知及经对账的用量。此时 `tokens_missing_total` 统计缺失的用量。
   查看上游活动时，使用
   `attempt_tokens_total{direction}` 查看 Token 总量，使用
-  `attempt_token_observations_total{direction,observation}` 查看覆盖情况。两项指标均在尝试报告完整适配器
-  响应（`delivered` 或 `upstream_error`）时更新。适配器响应也可来自非 HTTP 传输。
+  `attempt_token_observations_total{direction,observation}` 查看覆盖情况。两项指标均在尝试报告完整响应时更新。
+  适配器返回 `delivered`、`upstream_error` 或 `stream_complete` 为 true 时，该尝试计入一次。
+  即使沉淀副本超限，或 HTTP 连接在收尾前断开，只要收到完整的 Responses 终止事件，仍计入统计。适配器也可使用非 HTTP 传输。
   四个方向为 `input`、`output`、`cache_read` 和 `cache_write`。每个方向分别统计服务商报告了该值的响应
   （`known`，含明确报告的零）和其他完整响应（`missing`）。OpenAI 协议报告的输入数量包含缓存读取，
   缓存写入数量可能未知。
@@ -243,7 +244,7 @@ Rust 网关在 `/gateway/metrics` 导出进程级 OpenMetrics，独立运行时�
   状态类别为 `1xx`、`2xx`、`3xx`、`4xx`、`5xx` 和 `other`。
   `upstream_http_rate_limited_total{route}` 统计 HTTP 429，属于 `4xx` 的子集。响应体未读完时，
   尝试仍可报告已收到的响应头。
-  `cache_responses_total{population}` 统计完整适配器响应（`complete`）、输入与缓存读取均已知的响应
+  `cache_responses_total{population}` 按上述规则统计完整响应（`complete`）、输入与缓存读取均已知的响应
   （`paired`）、缓存读取已知的响应（`read_known`）以及缓存读取大于零的响应（`hit`）。
   `cache_reuse_tokens_total` 按 `direction` 汇总同一批配对响应的输入与缓存读取 Token。
   `delivery_events_total` 按 `boundary` 统计观测到的本地交付节点。

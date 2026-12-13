@@ -758,7 +758,21 @@ async fn a_provider_error_is_returned_whole_even_when_early_release_is_permitted
 const DELTA: &str = "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"delta\":\"forwarded\"}\n\n";
 const TERMINAL: &str = "event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"r1\",\"model\":\"test-model\",\"object\":\"response\",\"status\":\"completed\",\"output\":[{\"id\":\"m1\",\"role\":\"assistant\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"forwarded\",\"annotations\":[]}]}],\"usage\":{\"input_tokens\":913,\"input_tokens_details\":{\"cached_tokens\":768},\"output_tokens\":25,\"output_tokens_details\":{\"reasoning_tokens\":2}}}}\n\n";
 
-fn assert_accounting(gateway: &Gateway) {
+async fn scrape(gateway: &Gateway) -> String {
+    gateway
+        .client
+        .get(format!("{}/metrics", gateway.base.trim_end_matches("/v1")))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap()
+}
+
+async fn assert_accounting(gateway: &Gateway) {
     let log = std::fs::read_to_string(gateway.files.path().join("stdout.jsonl")).unwrap();
     let records: Vec<_> = log
         .lines()
@@ -766,12 +780,37 @@ fn assert_accounting(gateway: &Gateway) {
         .collect();
     for event in ["call", "attempt"] {
         let mut selected = records.iter().filter(|record| record["event"] == event);
-        let usage = &selected.next().expect("evidence was exported")["evidence"]["usage"];
+        let evidence = &selected.next().expect("evidence was exported")["evidence"];
+        if evidence["outcome"] == "buffer_limit_exceeded"
+            || evidence["outcome"] == "lost_after_handoff"
+        {
+            assert_eq!(evidence["stream_complete"], true);
+        }
+        let usage = &evidence["usage"];
         assert_eq!(usage["input"]["tokens"], 913);
         assert_eq!(usage["cache_read"]["tokens"], 768);
         assert_eq!(usage["output"]["tokens"], 25);
         assert!(usage["cache_write"]["tokens"].is_null());
         assert!(selected.next().is_none());
+    }
+    let metrics = scrape(gateway).await;
+    for sample in [
+        r#"powercontext_gateway_tokens_total{direction="input",completeness="known"} 913"#,
+        r#"powercontext_gateway_tokens_total{direction="output",completeness="known"} 25"#,
+        r#"powercontext_gateway_tokens_total{direction="cache_read",completeness="known"} 768"#,
+        r#"powercontext_gateway_attempt_tokens_total{direction="input"} 913"#,
+        r#"powercontext_gateway_attempt_tokens_total{direction="output"} 25"#,
+        r#"powercontext_gateway_attempt_tokens_total{direction="cache_read"} 768"#,
+        r#"powercontext_gateway_cache_reuse_tokens_total{direction="input"} 913"#,
+        r#"powercontext_gateway_cache_reuse_tokens_total{direction="cache_read"} 768"#,
+        r#"powercontext_gateway_cache_responses_total{population="complete"} 1"#,
+        r#"powercontext_gateway_cache_responses_total{population="paired"} 1"#,
+        r#"powercontext_gateway_cache_responses_total{population="hit"} 1"#,
+    ] {
+        assert!(
+            metrics.lines().any(|line| line == sample),
+            "missing {sample}"
+        );
     }
 }
 
@@ -805,6 +844,7 @@ async fn responses_delivery_precedes_provider_completion_and_preserves_capture_a
     assert_eq!(call["terminal"], "release_authorized");
     assert!(call["interruption"].is_null());
     assert_eq!(gateway.release_checks(), 1);
+    assert_accounting(&gateway).await;
     let checks = gateway.core.checks.lock().unwrap();
     assert_eq!(checks[1]["upstream_payload"]["body"], received);
     let final_json: Value =
@@ -820,7 +860,6 @@ async fn responses_delivery_precedes_provider_completion_and_preserves_capture_a
     assert!(meta["prefix_handle"].is_string());
     assert_eq!(meta["prefix_input_tokens"], 913);
     assert_eq!(meta["prefix_output_tokens"], 25);
-    assert_accounting(&gateway);
 }
 
 #[tokio::test]
@@ -847,7 +886,7 @@ async fn responses_discarding_a_large_capture_copy_does_not_stop_delivery_or_acc
     assert!(call["interruption"].is_null());
     assert_eq!(gateway.release_checks(), 0);
     assert_eq!(gateway.captures(), 0);
-    assert_accounting(&gateway);
+    assert_accounting(&gateway).await;
 }
 
 #[tokio::test]
@@ -871,7 +910,7 @@ async fn responses_missing_per_send_permission_wait_for_the_complete_release() {
         .contains("response.completed"));
     assert_eq!(gateway.call().await["early_release"], false);
     assert_eq!(gateway.release_checks(), 1);
-    assert_accounting(&gateway);
+    assert_accounting(&gateway).await;
 }
 
 #[tokio::test]
@@ -888,6 +927,9 @@ async fn responses_eof_without_terminal_is_incomplete_and_never_captured() {
     assert_eq!(call["attempts"], 1);
     assert_eq!(gateway.release_checks(), 0);
     assert_eq!(gateway.captures(), 0);
+    assert!(scrape(&gateway).await.lines().any(
+        |line| line == r#"powercontext_gateway_cache_responses_total{population="complete"} 0"#
+    ));
 }
 
 #[tokio::test]
@@ -911,7 +953,7 @@ async fn disabled_nonstreaming_json_above_one_mib_is_released_whole_with_cache_u
     assert_eq!(response.bytes().await.unwrap().len(), size);
     assert_eq!(gateway.call().await["early_release"], false);
     assert_eq!(gateway.release_checks(), 1);
-    assert_accounting(&gateway);
+    assert_accounting(&gateway).await;
 }
 
 #[tokio::test]
@@ -931,5 +973,5 @@ async fn terminal_usage_survives_a_broken_http_trailer_without_resending_or_capt
     assert_eq!(call["attempts"], 1);
     assert_ne!(call["terminal"], "release_authorized");
     assert_eq!(gateway.captures(), 0);
-    assert_accounting(&gateway);
+    assert_accounting(&gateway).await;
 }

@@ -497,8 +497,9 @@ or `responses`.
   `tokens_missing_total` counts missing usage at that same boundary. For upstream activity, use
   `attempt_tokens_total{direction}` for the token sum and
   `attempt_token_observations_total{direction,observation}` for coverage. Both update when the attempt reports
-  a complete adapter response (`delivered` or `upstream_error`). Adapter responses can come from a non-HTTP
-  transport. Each direction (`input`, `output`, `cache_read`, `cache_write`) counts a response as
+  a complete response. An attempt counts once if the adapter reports `delivered` or `upstream_error`, or if
+  `stream_complete` is true. A completed Responses event still counts if the capture copy overflowed or
+  the HTTP connection closed before the trailer. Adapters can also use non-HTTP transports. Each direction (`input`, `output`, `cache_read`, `cache_write`) counts a response as
   `known` when the provider reported that value, including an explicit zero. Other complete responses count
   as `missing`.
   Input includes cache reads when reported under the OpenAI contract. Cache writes can remain unknown.
@@ -515,7 +516,7 @@ or `responses`.
   HTTP response headers. The classes are `1xx`, `2xx`, `3xx`, `4xx`, `5xx`, and `other`.
   `upstream_http_rate_limited_total{route}` counts HTTP 429 responses, a subset of `4xx`. An attempt can
   report headers even when the response body is incomplete.
-  `cache_responses_total{population}` counts complete adapter responses (`complete`), responses with paired
+  `cache_responses_total{population}` counts complete responses under the same rule (`complete`), responses with paired
   known input and cache reads (`paired`), responses with any known cache read (`read_known`), and responses
   with positive cache reads (`hit`).
   `cache_reuse_tokens_total` sums input and cache-read tokens from the same paired responses by `direction`.

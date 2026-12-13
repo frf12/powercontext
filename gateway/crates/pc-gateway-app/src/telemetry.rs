@@ -209,6 +209,16 @@ impl Drop for ModelCall {
     }
 }
 
+// A final model event is sufficient for accounting even if the retained
+// capture copy overflowed or the HTTP trailer never arrived.
+fn complete_response(attempt: &AttemptEvidence) -> bool {
+    attempt.stream_complete
+        || matches!(
+            attempt.outcome,
+            AttemptOutcome::Delivered | AttemptOutcome::UpstreamError
+        )
+}
+
 fn known_tokens(usage: &TokenUsage) -> Option<u64> {
     (usage.completeness == UsageCompleteness::Known)
         .then_some(usage.tokens)
@@ -350,7 +360,7 @@ impl EvidenceSink for ModelCall {
             metrics.send_indeterminate.inc();
         }
         // A call stopped before sending has no provider usage to report as missing.
-        if call.sending != Sending::ResponseReceived {
+        if call.sending != Sending::ResponseReceived && !call.stream_complete {
             return;
         }
         for (direction, usage) in [
@@ -413,10 +423,7 @@ impl EvidenceSink for ModelCall {
             .recall_aux_attempt_duration
             .get_or_create(&[("route", route)])
             .observe(attempt.duration_ms as f64);
-        if !matches!(
-            attempt.outcome,
-            AttemptOutcome::Delivered | AttemptOutcome::UpstreamError
-        ) {
+        if !complete_response(attempt) {
             return;
         }
         let paired = known_tokens(&attempt.usage.input)
@@ -581,10 +588,7 @@ impl EvidenceSink for ModelCall {
                     .inc();
             }
         }
-        if matches!(
-            attempt.outcome,
-            AttemptOutcome::Delivered | AttemptOutcome::UpstreamError
-        ) {
+        if complete_response(attempt) {
             metrics.attempt_tokens.record(&attempt.usage);
             let population = |name| {
                 metrics

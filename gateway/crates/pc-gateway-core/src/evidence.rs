@@ -174,6 +174,8 @@ impl<'a> CallRecorder<'a> {
                 self.call.usage = UsageEvidence::from_provider(Some(&usage), mapping);
                 attempt.usage = self.call.usage.clone();
             }
+            self.call.stream_complete = self.transport.stream_complete;
+            attempt.stream_complete = self.transport.stream_complete;
             attempt.request_body_bytes = self.transport.request_body_bytes;
             attempt.http_status = self.transport.http_status;
             attempt.response_first_byte_ms = self

@@ -166,7 +166,7 @@ pub struct CallEvidence {
     pub duration_ms: u64,
     pub release_decision_ms: Option<u64>,
     pub release_authorized_ms: Option<u64>,
-    /// Unavailable with the current fully buffered transport, including non-streaming Responses.
+    /// Local delivery timestamps do not establish provider time to first token.
     pub upstream_ttft_ms: Option<u64>,
     /// Canonical tail classification of the inbound request, when the executor classified it.
     pub turn_kind: Option<pc_gateway_types::TurnKind>,
@@ -181,6 +181,9 @@ pub struct CallEvidence {
     /// release timestamps then describe the release record made after delivery, not a gate before it.
     #[serde(default)]
     pub early_release: bool,
+    /// The provider stream reached its protocol end even if capture or HTTP framing failed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stream_complete: bool,
     /// HTTP status Core returned when it rejected the context check.
     #[serde(default)]
     pub core_status: Option<u16>,
@@ -215,6 +218,9 @@ pub struct AttemptEvidence {
     pub session_fingerprint: Option<String>,
     pub attempt: u32,
     pub outcome: AttemptOutcome,
+    /// The provider stream reached its protocol end even if capture or HTTP framing failed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stream_complete: bool,
     /// Milliseconds from request-control creation to the executor's transport handoff.
     pub started_ms: u64,
     /// Executor handoff to transport result or future destruction, in milliseconds.
@@ -228,7 +234,7 @@ pub struct AttemptEvidence {
     /// Transport's own send start (before awaiting headers) to first nonempty HTTP body chunk.
     /// Its origin differs from `started_ms`; adding them does not give an exact call-relative timestamp.
     pub response_first_byte_ms: Option<u64>,
-    /// Same transport send-start origin as `response_first_byte_ms`, to complete buffered response.
+    /// Same transport send-start origin as `response_first_byte_ms`, to HTTP body EOF.
     pub response_complete_ms: Option<u64>,
     pub upstream_status: Option<u16>,
     pub usage: UsageEvidence,

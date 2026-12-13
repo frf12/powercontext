@@ -30,14 +30,13 @@ const LIVE_CAPTURE_BYTES: usize = 8 * 1024 * 1024;
 /// 结果映射（对齐 RFC 失败语义）：
 /// - 连接失败/请求构造失败 → 确定性 NotSent（可重试）；
 /// - 发送后连接丢失、超时、解码中断 → Indeterminate（不自动重发）；
-/// - 流式接收：逐块读入（计量首字节延迟、字节数受 `max_buffer_bytes` 上限），
-///   strict 语义不变——完整缓冲后仍需过 before_release 才释放；
-/// - 发送带有 [`crate::LiveOutput`] 时，原样交付的 200 SSE 响应在逐块读入的同时交给它，并照常缓冲。
+/// - 受检查的响应在缓冲和 before_release 后交付，受 `max_buffer_bytes` 上限约束。
+/// - 已获提前放行的 200 SSE 可以通过 [`crate::LiveOutput`] 逐块交付，单独保留有限的沉淀副本。
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport {
     client: reqwest::Client,
     timeout: Duration,
-    /// 流式/非流式响应的缓冲字节上限（容量保护）。
+    /// 未获 Core 委托时的响应缓冲字节上限。
     max_buffer_bytes: usize,
     subscription_responses_sse: bool,
     codeassist_chat: bool,
@@ -257,7 +256,11 @@ impl Transport for ReqwestTransport {
                             parser.push(&chunk).await;
                             // A client may close immediately after the terminal event, before
                             // the HTTP trailer. Preserve confirmed counters across cancellation.
-                            if parser.terminal_seen() && observation.forwarded_usage.is_none() {
+                            if responses_sse
+                                && parser.terminal_seen()
+                                && !observation.stream_complete
+                            {
+                                observation.stream_complete = true;
                                 observation.forwarded_usage = parser.reported_usage().cloned();
                             }
                         }
@@ -279,14 +282,18 @@ impl Transport for ReqwestTransport {
                 Some(parser) => Some(parser.finish().await),
                 None => None,
             };
+            if responses_sse && summary.as_ref().is_some_and(|s| s.terminal_seen) {
+                observation.stream_complete = true;
+            }
             if let Some(live) = live {
-                if responses_sse && !summary.as_ref().is_some_and(|s| s.terminal_seen) {
+                if responses_sse && !observation.stream_complete {
                     return SendOutcome::IncompleteResponse {
                         reason: SendIndeterminateReason::LostAfterHandoff,
                         status,
                         response_first_byte_ms: first_byte,
                     };
                 }
+                observation.stream_complete = true;
                 live.complete();
             }
             let stream_usage = summary.and_then(|s| s.usage);

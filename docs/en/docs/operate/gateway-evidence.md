@@ -183,6 +183,10 @@ before delivery: a terminal other than `release_authorized` means the turn was n
 withheld from the client. `delivery` records show what was handed to the framework. The field is false for every
 call that was released only when complete.
 
+The optional `stream_complete` field on `attempt` and `call` is true when the gateway observes a Responses
+terminal event or reads a live Chat stream to HTTP EOF. Token and cache metrics count each complete
+response once, even when capture or HTTP finalization fails. This field does not confirm client receipt.
+
 Each `attempt` contains `attempt`, `outcome`, `started_ms`, `duration_ms`, `upstream_status`, normalized `usage`,
 `response_first_byte_ms`, and `response_complete_ms`. Outcomes are `possibly_sent` (interrupted pending send),
 `delivered`, `upstream_error` (complete HTTP response with status >= 400), `connect_refused`, `rejected_locally`,

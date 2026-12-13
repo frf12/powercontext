@@ -73,6 +73,28 @@ def test_packaged_dashboards_separate_main_and_advanced_folders():
     ]
 
 
+def test_gateway_session_usage_includes_terminal_streams_and_legacy_responses():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "src/powercontext/observability/resources/grafana/dashboards/main/pc-gateway.json"
+    )
+    dashboard = json.loads(path.read_text())
+    usage_panels = [
+        panel
+        for panel in dashboard["panels"]
+        if any("evidence.usage." in t.get("expr", "") and "_over_time(" in t["expr"] for t in panel.get("targets", []))
+    ]
+    assert usage_panels
+    for panel in usage_panels:
+        for target in panel["targets"]:
+            # Ratios and zero fallbacks must use the same population as their numerators.
+            attempts = target["expr"].split('`"unit":"attempt"`')[1:]
+            assert attempts
+            for attempt in attempts:
+                assert 'result="evidence.outcome", stream_complete="evidence.stream_complete"' in attempt
+                assert '| (result=~"delivered|upstream_error" or stream_complete="true")' in attempt
+
+
 def test_flow_dashboard_prioritizes_current_state_and_precise_failure_evidence():
     path = (
         Path(__file__).resolve().parents[1]
