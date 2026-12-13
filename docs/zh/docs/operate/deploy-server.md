@@ -178,7 +178,7 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 
 ### Gateway 请求 Scope
 
-向 `/gateway/v1/chat/completions` 或 `/gateway/v1/responses` 发送请求时，可通过 `X-PowerContext-Scope-ID` 请求头指定召回、Core 两阶段检查及采集所用的 Scope：
+向 `/gateway/v1/chat/completions` 或 `/gateway/v1/responses` 发送请求时，可通过 `X-PowerContext-Scope-ID` 请求头指定召回、Core 检查及采集所用的 Scope：
 
 - **格式校验**：1–256 个可见 ASCII 字符，不含逗号；非法或重复传值返回 HTTP `400 invalid_scope_id`。
 - **默认值与隔离**：未传时使用 `PC_GATEWAY_DEFAULT_SCOPE`（默认 `gateway:default`）。同一对话应使用一致 Scope，Gateway 按 Scope 与对话 ID 隔离已准备上下文重放。
@@ -216,7 +216,7 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 
 设置 `PC_GATEWAY_CONTEXT_DISAMBIGUATION=on` 并重启网关，可以在召回前用模型解析追问中的指代。此选项默认为 `off`，适用于连接 API 上游的 Chat 和 Responses 入口，且要求开启上下文注入。包含文本且未命中重放的新用户回合最多增加一次调用，使用同一上游和模型。工具续写、内部请求、命中重放的请求，以及引用上游托管历史的请求跳过消歧。
 
-辅助请求保留会话前缀，在末尾追加判断指令。输出可以给出检索 query，也可以跳过召回。Chat 辅助请求会要求上游返回 JSON 对象，网关校验决策后再使用。主请求保留用户原文。两次调用各自接受 Core 的发送与释放检查。辅助调用在主请求总时限内最多用八秒。调用失败或决策无法解析时，如果主请求仍有效，网关使用原 query。已交付给传输层且结果不确定的请求不会重发。缓存命中、延迟和成本取决于实际上游和请求。
+辅助请求保留会话前缀，在末尾追加判断指令。输出可以给出检索 query，也可以跳过召回。Chat 辅助请求会要求上游返回 JSON 对象，网关校验决策后再使用。主请求保留用户原文。Core 分别授权两次调用。需要检查响应时也分别执行。辅助调用在主请求总时限内最多用八秒。调用失败或决策无法解析时，如果主请求仍有效，网关使用原 query。已交付给传输层且结果不确定的请求不会重发。缓存命中、延迟和成本取决于实际上游和请求。
 
 ### 网关固定指令
 
@@ -231,9 +231,13 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 
 - **Responses** 还要求 Core 在启动时声明 `context_protection.limits.gateway_managed_response=true`。使用 API key 或 Codex、Kimi、Copilot 订阅时，Gateway 会为 `/gateway/v1/responses` 请求上游流式响应，并将原始事件转发给客户端。
 - **Chat Completions** 在 `/gateway/v1/chat/completions` 上支持 API key 上游实时转发，兼容已支持提前交付许可的旧版 Core。Core 同时声明 `gateway_managed_response=true` 时，Copilot、Grok、Qwen 和 Kimi 订阅也支持实时转发原生 Chat 回复。
-- **完整缓冲**适用于非流式请求、上游回退至 JSON、错误响应及需要转换的回复（例如 Grok 工具名还原）。未获提前交付许可或保护模式为 `shadow`、`advisory`、`enforcing` 时，Gateway 也会等收齐响应并通过 Core 检查后再交付。Responses 流式客户端会收到已获准 JSON 的 SSE 重放结果。升级 Core 或修改保护模式后需重启 Gateway。
+- **完整缓冲**适用于非流式请求、上游回退至 JSON、错误响应及需要转换的回复（例如 Grok 工具名还原）。未获提前交付许可或保护模式为 `shadow`、`advisory`、`enforcing` 时，Gateway 也会等收齐响应并通过 Core 检查后再交付。Responses 流式客户端会收到已缓冲 JSON 的 SSE 重放结果。升级 Core 或修改保护模式后需重启 Gateway。
 
-Core 委托响应处理并允许提前交付时，Gateway 逐个处理 Responses SSE 和实时 Chat 事件，只保留组装最终 JSON 所需的信息，不保存整条 SSE。Responses 使用终止事件中的响应。如果 `output` 为空，Gateway 尝试从已完成的条目或文本增量还原输出。Chat 根据增量组装各个候选回复。实时交付后，Gateway 将完整的最终 JSON 和请求绑定一并提交给 `before_release`，并可沉淀已完成的回合。如果最终回复缺失、无效、检查失败或 Core 不可用，该回合不会沉淀，已交付的内容不受影响。
+Core 委托响应处理并允许提前交付时，Gateway 逐个处理 Responses SSE 和实时 Chat 事件，只保留组装最终 JSON 所需的信息，不保存整条 SSE。Responses 使用终止事件中的响应。如果 `output` 为空，Gateway 尝试从已完成的条目或文本增量还原输出。Chat 根据增量组装各个候选回复。最终回复缺失或无效时，Gateway 不沉淀该回合。
+
+若 Gateway 启动时确认 Core 未启用强制检查且声明 `gateway_managed_response=true`，便会在 `before_send` 请求中发送 `X-PowerContext-Gateway-Finalization: true`。若 Core 准许发送且同时返回 `early_release: true` 和 `gateway_finalization: true`，Gateway 会跳过本次尝试的 `before_release` 检查。该授权也适用于完整缓冲的回复。Gateway 保留上游错误状态码，并按配置使用最终响应沉淀已完成的回合。Core 在写入时校验 `scope.contribute` 权限。沉淀失败不影响交付。
+
+未获此授权时，即使 Core 允许实时转发，Gateway 仍会将完整响应和请求绑定提交给 `before_release`。检查失败时，该回合不会沉淀，完整缓冲的回复无法交付，已实时转发的内容不受影响。
 
 [用量统计](gateway-evidence.md)独立解析 SSE，单个事件超过 32 MiB 时切换为增量 JSON 解析。即使沉淀失败，仍保留上游报告的输入、输出和缓存命中 token 数。无法获取的计数保持未知。
 
@@ -251,7 +255,7 @@ Core 委托响应处理并允许提前交付时，Gateway 逐个处理 Responses
 | 将分块写入实时转发队列 | 每次写入阻塞最多 180 秒 |
 | 调用 Core | 每次 HTTP 操作 10 秒，UDS 操作 30 秒，均受剩余本地时间预算约束 |
 
-Core 在 `disabled` 模式下允许在 1 小时内将响应与已获批的请求关联，其他模式为 5 分钟。关联窗口不会延长发送许可或已准备上下文的复用期限。如果窗口在实时交付期间过期，Gateway 继续转发，但最终检查会失败，该回合无法沉淀。详见[上下文保护](context-protection.md)。
+Gateway 获授权自行处理响应时没有响应关联期限。仍需 `before_release` 检查时，当前版本的 Core 允许在准许发送后 5 分钟内关联响应，旧版 Core 以其返回的期限为准。该期限不会延长发送许可或已准备上下文的复用期限。详见[上下文保护](context-protection.md)。
 
 ### Gateway 字节容量
 
@@ -286,7 +290,7 @@ Core 在 `disabled` 模式下允许在 1 小时内将响应与已获批的请求
 
 #### 成本评估、回退与单次整理行为
 
-- **成本比较与执行**：命中缓存的输入仍按供应商缓存价计费。当窗口恰好包含一个完整回合时，Server 对比“前缀复用成本（Core 指令 + 终止响应输出 Token 全价 + 缓存输入 Token × `POWERCONTEXT_SERVER_INFERENCE_PREFIX_EXTRACTION_CACHED_INPUT_RATIO` 默认 `0.1`）”与“普通抽取成本（指令 + Source 证据）”，仅当前者更低时向 `POST /gateway/v1/extract` 发起前缀抽取（网关在缓存请求/响应后追加一条用户消息发往 Agent 原目标，保留工具、`prompt_cache_key`、推理与格式设置并走正常 `before_send`/`before_release` 检查；指令明示跳过 `BEGIN_POWERCONTEXT_*` 注入块）。过长多段回合在首次超预算缩小窗口后会逐段走普通抽取。
+- **成本比较与执行**：命中缓存的输入仍按供应商缓存价计费。当窗口恰好包含一个完整回合时，Server 对比“前缀复用成本（Core 指令 + 终止响应输出 Token 全价 + 缓存输入 Token × `POWERCONTEXT_SERVER_INFERENCE_PREFIX_EXTRACTION_CACHED_INPUT_RATIO` 默认 `0.1`）”与“普通抽取成本（指令 + Source 证据）”，仅当前者更低时向 `POST /gateway/v1/extract` 发起前缀抽取（网关在缓存请求/响应后追加一条用户消息发往 Agent 原目标，保留工具、`prompt_cache_key`、推理与格式设置，独立获得 `before_send` 许可并在需要时执行 `before_release` 检查；指令明示跳过 `BEGIN_POWERCONTEXT_*` 注入块）。过长多段回合在首次超预算缩小窗口后会逐段走普通抽取。
 - **自动回退条件**：窗口非单完整回合、缺少句柄、复用不划算或规模未知、句柄过期、目标不一致、检查被暂扣/阻断（如 `enforcing` 下 Codex 加密推理）、上游/网关出错（超时阈值遵循 `POWERCONTEXT_SERVER_INFERENCE_GENERATION_TIMEOUT_SECONDS` 默认 30 秒，网关按[模型超时](#模型超时)和剩余本地时间预算执行）或输出校验失败，均自动回退到普通抽取（超时发出的前缀请求仍可能计费）。每次尝试记录 `atomic_memory.prefixed_extraction` 日志事件（见[日志、指标与追踪](observability.md#operational-fields-与关联)），缓存命中用量随正常生成上报。
 - **`one_pass` 整理模式**：开启 `one_pass` 时，整段单次整理对话直接接在前缀后执行，后续每步通过 `continuation` 携带历史回复与新消息按序重发，以充分利用提示缓存（实际命中与用量以供应商上报为准）。成本估算按前两步缓存读取计价（划算前缀阈值约为单步抽取的一半）。若任意一步失败或纠正后仍校验不通过，则整段丢弃并退回普通单次整理对话（仅当复核阶段对多发布身份记忆选择 `revise` 时保留新建记忆）。升级时请保持网关与 Server 同步升级以支持 `continuation`。
 

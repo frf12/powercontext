@@ -118,7 +118,7 @@ cargo build --locked --manifest-path gateway/Cargo.toml --release -p pc-gateway-
 
 ## 可选的 Core 目标绑定
 
-默认的 `PC_GATEWAY_TARGET_BINDING=compatible` 保留已配置的上游 URL 和现有两阶段检查。未配置订阅及任一 Chat URL 设置时，Chat 保留默认地址 `http://127.0.0.1:9000/v1/chat/completions`；显式设置空 Chat URL 会禁用该路由。不设置该项时行为相同。仅升级 Core 不会改变目标，也不会要求新增服务角色。启动告警会说明实际发送尚未与 Core 配置的目标绑定。该告警属于运行日志，不是逐次调用的 evidence 标记。
+默认的 `PC_GATEWAY_TARGET_BINDING=compatible` 使用已配置的上游 URL。[响应处理方式](deploy-server.md#流式回复)取决于 Core 对每次发送的授权。未配置订阅及任一 Chat URL 设置时，Chat 保留默认地址 `http://127.0.0.1:9000/v1/chat/completions`；显式设置空 Chat URL 会禁用该路由。不设置该项时行为相同。仅升级 Core 不会改变目标，也不会要求新增服务角色。启动告警会说明实际发送尚未与 Core 配置的目标绑定。该告警属于运行日志，不是逐次调用的 evidence 标记。
 
 发送目标来源由部署模式决定：
 

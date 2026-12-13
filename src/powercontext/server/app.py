@@ -1146,6 +1146,7 @@ class _ScopedContextApplication(Protocol):
         atomic_context=None,
         binding_identity: str = "local",
         resolve_target: bool = False,
+        gateway_finalization: bool = False,
     ) -> RuntimeContextCheckResult: ...
 
 
@@ -4838,6 +4839,7 @@ async def check_context(
     application: Annotated[ServerApplication, Depends(_require_application)],
     http_request: Request,
     x_powercontext_resolve_target: Annotated[bool, Header()] = False,
+    x_powercontext_gateway_finalization: Annotated[bool, Header()] = False,
 ) -> ContextCheckResult:
     value = request.root
     checked_request = CHECK_CONTEXT_REQUEST.validate_python(
@@ -4871,6 +4873,7 @@ async def check_context(
             checked_request,
             binding_identity=_context_binding_identity(),
             resolve_target=x_powercontext_resolve_target,
+            gateway_finalization=x_powercontext_gateway_finalization,
             atomic_context=_atomic_execution_context(http_request, CHECK_CONTEXT.operation_id),
             authorize_scopes=authorize_scopes,
         )

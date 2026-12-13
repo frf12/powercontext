@@ -446,7 +446,9 @@ async fn main() {
         .or_else(|| Some(chat_profile_name.clone()));
     // 只有 bound 部署请求 Core 解析批准目标；compatible/paused 保持 v1.6.0 的旧契约语义
     // （Core 不解析目标，也不在所有模式下校验 model 身份）。
-    let core_link = core_link.with_target_resolution(target_posture == TargetPosture::Bound);
+    let core_link = core_link
+        .with_target_resolution(target_posture == TargetPosture::Bound)
+        .with_gateway_finalization(gateway_managed_response);
 
     let state = Arc::new(AppState {
         gateway_managed_response,

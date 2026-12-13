@@ -14,10 +14,10 @@
 
 //! PR #2264 定义的 `POST /v1/context/check` 真实契约。
 //!
-//! 关键语义（openapi/powercontext.yaml 原文）：
-//! - HTTP success alone is not approval——只有完整覆盖的 allow 才许可对应阶段；
-//! - 执行器必须在 deadline（valid_until / limits.send_seconds）前
-//!   发送/释放**恰好获批的字节**；
+//! 关键语义见 openapi/powercontext.yaml。
+//! - 只有明确的 allow 才许可对应阶段，强制检查时还需完整覆盖；
+//! - 执行器必须在 valid_until 前发送获批的请求字节；
+//! - 只有本次发送获准 gateway_finalization 才能免去 before_release；
 //! - binding 是不透明字符串，绑定 phase、身份、目标、策略与精确载荷；
 //! - correlate_until 只是关联窗口，绝不许可新的发送。
 
@@ -135,9 +135,12 @@ pub struct ContextCheckResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binding: Option<String>,
     /// 仅保护模式为 disabled 时的 before_send allow 为 true：许可执行器在这次请求的响应到达时就把它转发给
-    /// 调用方。完整响应仍要用这次请求的 binding 过 before_release。
+    /// 调用方。单有此许可时，完整响应仍须通过 before_release。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub early_release: bool,
+    /// Explicit permission to finalize this send without a separate before_release.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gateway_finalization: bool,
     /// Present only for an authorized Gateway before_send allow. Never supplied by the caller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_endpoint: Option<String>,

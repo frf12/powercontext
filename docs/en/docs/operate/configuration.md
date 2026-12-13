@@ -114,7 +114,8 @@ parsing and application overhead; replay briefly copies each accepted body once 
 When inference protection is `disabled` (the default), Core applies no HTTP body limit to `POST /v1/context/check`,
 even if `POWERCONTEXT_SERVER_HTTP_MAX_REQUEST_BODY_BYTES` is set. Restrict Core access to trusted clients or place
 it behind the [gateway](deploy-server.md#gateway-byte-capacity). Core still validates the JSON and context bindings.
-Core also sets no response byte limit at `before_release` in this mode. With `shadow`, `advisory` or `enforcing`,
+The gateway skips `before_release` when Core grants it `gateway_finalization: true` for that send.
+Core sets no response byte limit for clients that still use `before_release` in this mode. With `shadow`, `advisory` or `enforcing`,
 the final and original responses together must fit 1 MiB or a lower `max_response_bytes`. Other routes retain
 their HTTP limits. See [streamed replies](deploy-server.md#streamed-replies) for delivery and capture limits.
 

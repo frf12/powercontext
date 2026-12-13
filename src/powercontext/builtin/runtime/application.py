@@ -1223,24 +1223,6 @@ class ScopedContextApplication:
         authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None = None,
     ) -> ValidatedContextReuse:
         """Reauthorize exact retained evidence without recall or model calls."""
-        return await self._validate_reuse(
-            binding,
-            binding_identity=binding_identity,
-            atomic_context=atomic_context,
-            authorize_scopes=authorize_scopes,
-            admitted_at=None,
-        )
-
-    async def _validate_reuse(
-        self,
-        binding: str,
-        /,
-        *,
-        binding_identity: str,
-        atomic_context: ArtifactSearchExecutionContext | None,
-        authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None,
-        admitted_at: datetime | None,
-    ) -> ValidatedContextReuse:
         async with self._runtime._scope_operation(self.scope_id) as scope:
             if authorize_scopes is not None:
                 await authorize_scopes((self.scope_id,))
@@ -1252,9 +1234,7 @@ class ScopedContextApplication:
                 binding,
                 codec=self._runtime.context_binding_codec,
                 binding_identity=binding_identity,
-                # Only the proof expiry can use the authenticated admission time.
-                # Scope authorization and all dependency reads use current state.
-                now=admitted_at or self._runtime._clock(),
+                now=self._runtime._clock(),
                 context=atomic_context,
                 code=self._runtime.code.for_scope(self.scope_id),
             )
@@ -1268,16 +1248,16 @@ class ScopedContextApplication:
         atomic_context: ArtifactSearchExecutionContext | None = None,
         authorize_scopes: Callable[[tuple[str, ...]], Awaitable[None]] | None = None,
         resolve_target: bool = False,
+        gateway_finalization: bool = False,
     ) -> ContextCheckResult:
         """Admit final bytes without retrieving or changing the current context."""
         async with self._runtime._scope_operation(self.scope_id):
             if authorize_scopes is not None:
                 await authorize_scopes((self.scope_id,))
 
-            async def validate(binding: str, admitted_at: datetime | None) -> ValidatedContextReuse:
-                return await self._validate_reuse(
+            async def validate(binding: str) -> ValidatedContextReuse:
+                return await self.validate_reuse(
                     binding,
-                    admitted_at=admitted_at,
                     binding_identity=binding_identity,
                     atomic_context=atomic_context,
                     authorize_scopes=authorize_scopes,
@@ -1292,6 +1272,7 @@ class ScopedContextApplication:
                 now=self._runtime._clock(),
                 validate_reuse=validate,
                 resolve_target=resolve_target,
+                gateway_finalization=gateway_finalization,
             )
 
     async def _prepare(

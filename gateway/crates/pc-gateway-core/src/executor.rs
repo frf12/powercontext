@@ -95,6 +95,7 @@ pub struct ManagedCall {
 #[derive(Debug)]
 pub enum ManagedOutcome {
     Released {
+        /// A separate release binding exists only when Core checked the response.
         binding: Option<String>,
         status: u16,
         content_type: String,
@@ -262,6 +263,8 @@ struct Admission {
     valid_until_ms: u64,
     /// Core 许可在响应到达时就把它交给调用方。
     early_release: bool,
+    /// The successful attempt must carry its own explicit finalization grant.
+    gateway_finalization: bool,
 }
 
 impl Admission {
@@ -309,7 +312,8 @@ impl Admission {
             binding,
             target_endpoint,
             valid_until_ms,
-            early_release: false,
+            early_release: result.early_release && !require_privacy_coverage,
+            gateway_finalization: result.gateway_finalization,
         })
     }
 }
@@ -460,11 +464,6 @@ where
     pub fn with_core_enforcement(mut self, enforcing: bool) -> Self {
         self.require_privacy_coverage = enforcing;
         self
-    }
-
-    /// Core 的许可只在本进程确认 Core 不强制检查响应时生效：强制模式下任何内容都要先过 before_release。
-    fn early_release(&self, result: &ContextCheckResult) -> bool {
-        result.early_release && !self.require_privacy_coverage
     }
 
     /// 进程内累计的回合类型判定与跳过准备次数。
@@ -681,10 +680,7 @@ where
                         self.require_privacy_coverage,
                         self.require_target_binding,
                     ) {
-                        Ok(admission) => Admission {
-                            early_release: self.early_release(&result),
-                            ..admission
-                        },
+                        Ok(admission) => admission,
                         Err(outcome) => return outcome,
                     },
                     CheckDecision::Block => {
@@ -768,7 +764,6 @@ where
                     responses: renderer.message_list_key() == "input",
                     gateway_managed: self.gateway_managed_response && current.early_release,
                 };
-                let sent_binding = current.binding.clone();
                 let outcome = match self
                     .send_attempt(
                         send,
@@ -786,7 +781,7 @@ where
                     SendOutcome::Delivered(raw) => {
                         recording.received(&raw);
                         execution.model_send(ModelSendState::ResponseReceived);
-                        break (raw, sent_binding, handling.gateway_managed);
+                        break (raw, current, handling.gateway_managed);
                     }
                     SendOutcome::IncompleteResponse {
                         reason,
@@ -833,10 +828,7 @@ where
                                     self.require_privacy_coverage,
                                     self.require_target_binding,
                                 ) {
-                                    Ok(admission) => Admission {
-                                        early_release: self.early_release(&r),
-                                        ..admission
-                                    },
+                                    Ok(admission) => admission,
                                     Err(outcome) => return outcome,
                                 };
                             }
@@ -861,66 +853,56 @@ where
         if let Err(stop) = execution.checkpoint() {
             return stop;
         }
-        let (raw, send_binding_for_release, gateway_managed) = raw;
+        let (raw, admitted, gateway_managed) = raw;
         let original_body = raw.body.clone();
         let raw = match restore_protocol_response(&call.request, renderer, raw, gateway_managed) {
             Ok(raw) => raw,
             Err(outcome) => return outcome,
         };
-        let release_body = match String::from_utf8(raw.body.clone().to_vec()) {
-            Ok(text) => text,
-            Err(_) => {
-                return ManagedOutcome::Withheld {
-                    reason_codes: vec!["invalid_response_encoding".into()],
-                    retryable: false,
-                }
-            }
+        let Ok(release_body) = std::str::from_utf8(&raw.body) else {
+            return ManagedOutcome::withheld(vec!["invalid_response_encoding".into()]);
         };
-        // Preserve raw evidence as well as the exact caller-facing response.
-        let original_text = match std::str::from_utf8(&original_body) {
-            Ok(text) => text,
-            Err(_) => {
-                return ManagedOutcome::Withheld {
-                    reason_codes: vec!["invalid_response_encoding".into()],
-                    retryable: false,
+        let mut release_binding = None;
+        let mut release_deadline: Option<u64> = None;
+        // Early streaming alone only allows delivery. Core must also delegate
+        // finalization on this exact send, including after any re-admission.
+        if !(gateway_managed && admitted.gateway_finalization) {
+            let original = (original_body != raw.body).then_some(original_body.as_ref());
+            for bytes in original.into_iter().chain([raw.body.as_ref()]) {
+                let Ok(text) = std::str::from_utf8(bytes) else {
+                    return ManagedOutcome::withheld(vec!["invalid_response_encoding".into()]);
+                };
+                let release_check = ContextCheckRequest::BeforeRelease {
+                    scope_id: call.scope_id.clone(),
+                    target_profile: call.target_profile.clone(),
+                    request_binding: admitted.binding.clone(),
+                    payload: ModelJsonPayload::new(
+                        BTreeMap::from([("content-type".to_string(), raw.content_type.clone())]),
+                        text.to_owned(),
+                    ),
+                    upstream_payload: raw.upstream_payload.clone(),
+                    completion: pc_gateway_types::CONTEXT_CHECK_COMPLETION.into(),
+                };
+                if let Err(stop) = execution.checkpoint() {
+                    return stop;
                 }
-            }
-        };
-        let mut inspect_original = original_body != raw.body;
-        let mut release_deadline = u64::MAX;
-        loop {
-            let release_check = ContextCheckRequest::BeforeRelease {
-                scope_id: call.scope_id.clone(),
-                target_profile: call.target_profile.clone(),
-                request_binding: send_binding_for_release.clone(),
-                payload: ModelJsonPayload::new(
-                    BTreeMap::from([("content-type".to_string(), raw.content_type.clone())]),
-                    if inspect_original {
-                        original_text.to_owned()
-                    } else {
-                        release_body.clone()
-                    },
-                ),
-                upstream_payload: raw.upstream_payload.clone(),
-                completion: pc_gateway_types::CONTEXT_CHECK_COMPLETION.into(),
-            };
-            if let Err(stop) = execution.checkpoint() {
-                return stop;
-            }
-            let verdict = {
-                let _timer = StageTimer::new(evidence, CallStage::BeforeRelease);
-                self.gate.check(release_check).await
-            };
-            recording.release_decision();
-            if let Err(stop) = execution.checkpoint() {
-                return stop;
-            }
-            return match verdict {
-                Err(e) => check_outcome(e, recording, "before_release", &call.target_profile),
-                Ok(result) => match result.decision {
+                let verdict = {
+                    let _timer = StageTimer::new(evidence, CallStage::BeforeRelease);
+                    self.gate.check(release_check).await
+                };
+                recording.release_decision();
+                if let Err(stop) = execution.checkpoint() {
+                    return stop;
+                }
+                let result = match verdict {
+                    Ok(result) => result,
+                    Err(e) => {
+                        return check_outcome(e, recording, "before_release", &call.target_profile)
+                    }
+                };
+                match result.decision {
                     CheckDecision::Allow => {
-                        // Release requires its own valid admission under the configured mode.
-                        let (_release_binding_used, _release_deadline_used) = match validate_allow(
+                        let (binding, deadline) = match validate_allow(
                             &result,
                             CheckPhase::BeforeRelease,
                             self.require_privacy_coverage,
@@ -928,142 +910,13 @@ where
                             Ok(v) => v,
                             Err(outcome) => return outcome,
                         };
-                        // P1-4：释放前验 release verdict 的 valid_until（fail-closed）。
-                        release_deadline = release_deadline
-                            .min(parse_rfc3339_ms(&result.valid_until).unwrap_or(0));
-                        if now_ms() >= release_deadline {
+                        let earliest =
+                            release_deadline.map_or(deadline, |prior| prior.min(deadline));
+                        if now_ms() >= earliest {
                             return ManagedOutcome::AdmissionExpired;
                         }
-                        if inspect_original {
-                            inspect_original = false;
-                            continue;
-                        }
-                        // 同一回合的不同终止记录各自沉淀；工具循环的中间响应不沉淀。
-                        // 记录取自注入前的请求，不含准备结果（防止旧记忆被当成新用户证据）。
-                        let transcript = (call.sediment && (200..300).contains(&raw.status))
-                            .then(|| {
-                                turn_transcript(
-                                    &pristine_request,
-                                    &release_body,
-                                    &raw.content_type,
-                                    renderer.message_list_key(),
-                                    self.source_tokens,
-                                )
-                            })
-                            .flatten();
-                        // 一个回合的各段在一次批量请求里沉淀，Core 在一个事务内全部入库或都不入库。
-                        let batch = match (transcript, self.capture_batch) {
-                            (None, _) => None,
-                            (Some(_), None) => {
-                                evidence.record_not_sent(0, "sediment_failed:batch_unsupported");
-                                None
-                            }
-                            (Some(transcript), Some(limit)) if transcript.parts.len() > limit => {
-                                evidence.record_not_sent(0, "sediment_failed:too_many_parts");
-                                None
-                            }
-                            (Some(transcript), Some(_)) => Some(transcript),
-                        };
-                        if let Some(transcript) = batch {
-                            let digest =
-                                turn_digest(&call, &pristine_request).unwrap_or_else(|| {
-                                    result
-                                        .binding
-                                        .as_deref()
-                                        .map(simple_digest)
-                                        .unwrap_or_else(|| simple_digest(&release_body))
-                                });
-                            // Use the entire ordered normalized batch, not only its first part, to
-                            // distinguish terminal captures without depending on provider metadata.
-                            let record_digest = simple_digest(
-                                &serde_json::to_string(&transcript.parts)
-                                    .expect("serializing normalized string parts cannot fail"),
-                            );
-                            let source_id = format!("gw-turn-{digest}-{record_digest}");
-                            // 保留前缀供 Core 复用缓存抽取：句柄写在这一回合最后一段 Source 的元数据里。注入的准备块在
-                            // 前缀里、不在 Source 里，Core 的抽取指令说明标记内的内容不是证据。
-                            let prefix = self.keep_prefix(
-                                &call,
-                                &pristine_request,
-                                &payload.bytes,
-                                &release_body,
-                                renderer.message_list_key(),
-                            );
-                            let count = transcript.parts.len();
-                            let coverage = transcript.coverage;
-                            let sources = transcript
-                                .parts
-                                .into_iter()
-                                .enumerate()
-                                .map(|(index, content)| {
-                                    let mut metadata = serde_json::json!({
-                                        "kind": "gateway_turn",
-                                        "turn_digest": digest,
-                                        "target_profile": call.target_profile,
-                                        "powercontext_capture_coverage": coverage,
-                                    });
-                                    if count > 1 {
-                                        metadata["turn"] = serde_json::json!({
-                                            "source_id": source_id,
-                                            "part": index + 1,
-                                            "parts": count,
-                                        });
-                                    }
-                                    // 第一段使用完整记录标识；相同内容重复写入保持幂等，
-                                    // 不同终止记录具有不同的批次 Source ID。
-                                    let part_id = if index == 0 {
-                                        source_id.clone()
-                                    } else {
-                                        format!("{source_id}-{}of{count}", index + 1)
-                                    };
-                                    if index + 1 == count {
-                                        for (key, value) in prefix.iter().flatten() {
-                                            metadata[*key] = value.clone();
-                                        }
-                                    }
-                                    CaptureContentSource {
-                                        source_id: part_id,
-                                        content,
-                                        metadata: Some(metadata),
-                                    }
-                                })
-                                .collect();
-                            let capture = CaptureContentSourcesRequest {
-                                scope_id: call.scope_id.clone(),
-                                sources,
-                            };
-                            if let Err(stop) = execution.checkpoint() {
-                                return stop;
-                            }
-                            let captured = self.gate.capture(capture).await;
-                            if let Err(stop) = execution.checkpoint() {
-                                return stop;
-                            }
-                            match captured {
-                                Ok(_) => {}
-                                // Core 拒绝不可变 Source 的真实冲突，并保持整批原子性。
-                                Err(GateError::GateRejected(rejection))
-                                    if rejection.status == 409 =>
-                                {
-                                    evidence.record_not_sent(0, "sediment_duplicate")
-                                }
-                                Err(_) => evidence.record_not_sent(0, "sediment_failed:gate_error"),
-                            }
-                            // P1-4 残留：capture 完成后复核——沉淀耗时可能跨越截止时间。
-                            if now_ms() >= release_deadline {
-                                return ManagedOutcome::AdmissionExpired;
-                            }
-                        }
-                        if let Err(stop) = execution.checkpoint() {
-                            return stop;
-                        }
-                        recording.authorized();
-                        ManagedOutcome::Released {
-                            binding: result.binding,
-                            status: raw.status,
-                            content_type: raw.content_type.clone(),
-                            body: raw.body,
-                        }
+                        release_deadline = Some(earliest);
+                        release_binding = Some(binding);
                     }
                     CheckDecision::Block => {
                         self.transport
@@ -1076,13 +929,141 @@ where
                                 stream: call.request.stream,
                             })
                             .await;
-                        ManagedOutcome::Blocked {
+                        return ManagedOutcome::Blocked {
                             reason_codes: result.reason_codes,
+                        };
+                    }
+                    CheckDecision::Withhold => {
+                        return ManagedOutcome::withheld(result.reason_codes)
+                    }
+                }
+            }
+        }
+
+        // 同一回合的不同终止记录各自沉淀；工具循环的中间响应不沉淀。
+        // 记录取自注入前的请求，不含准备结果（防止旧记忆被当成新用户证据）。
+        let transcript = (call.sediment && (200..300).contains(&raw.status))
+            .then(|| {
+                turn_transcript(
+                    &pristine_request,
+                    release_body,
+                    &raw.content_type,
+                    renderer.message_list_key(),
+                    self.source_tokens,
+                )
+            })
+            .flatten();
+        // 一个回合的各段在一次批量请求里沉淀，Core 在一个事务内全部入库或都不入库。
+        let batch = match (transcript, self.capture_batch) {
+            (None, _) => None,
+            (Some(_), None) => {
+                evidence.record_not_sent(0, "sediment_failed:batch_unsupported");
+                None
+            }
+            (Some(transcript), Some(limit)) if transcript.parts.len() > limit => {
+                evidence.record_not_sent(0, "sediment_failed:too_many_parts");
+                None
+            }
+            (Some(transcript), Some(_)) => Some(transcript),
+        };
+        if let Some(transcript) = batch {
+            // A delegated call has no release binding. Keep distinct captures
+            // distinct when the caller supplied no conversation identity.
+            let digest = turn_digest(&call, &pristine_request).unwrap_or_else(|| {
+                simple_digest(
+                    release_binding
+                        .as_deref()
+                        .unwrap_or_else(|| recording.call_id()),
+                )
+            });
+            // Use the entire ordered normalized batch, not only its first part, to
+            // distinguish terminal captures without depending on provider metadata.
+            let record_digest = simple_digest(
+                &serde_json::to_string(&transcript.parts)
+                    .expect("serializing normalized string parts cannot fail"),
+            );
+            let source_id = format!("gw-turn-{digest}-{record_digest}");
+            // 保留前缀供 Core 复用缓存抽取：句柄写在这一回合最后一段 Source 的元数据里。注入的准备块在
+            // 前缀里、不在 Source 里，Core 的抽取指令说明标记内的内容不是证据。
+            let prefix = self.keep_prefix(
+                &call,
+                &pristine_request,
+                &payload.bytes,
+                release_body,
+                renderer.message_list_key(),
+            );
+            let count = transcript.parts.len();
+            let coverage = transcript.coverage;
+            let sources = transcript
+                .parts
+                .into_iter()
+                .enumerate()
+                .map(|(index, content)| {
+                    let mut metadata = serde_json::json!({
+                        "kind": "gateway_turn",
+                        "turn_digest": digest,
+                        "target_profile": call.target_profile,
+                        "powercontext_capture_coverage": coverage,
+                    });
+                    if count > 1 {
+                        metadata["turn"] = serde_json::json!({
+                            "source_id": source_id,
+                            "part": index + 1,
+                            "parts": count,
+                        });
+                    }
+                    // 第一段使用完整记录标识；相同内容重复写入保持幂等，
+                    // 不同终止记录具有不同的批次 Source ID。
+                    let part_id = if index == 0 {
+                        source_id.clone()
+                    } else {
+                        format!("{source_id}-{}of{count}", index + 1)
+                    };
+                    if index + 1 == count {
+                        for (key, value) in prefix.iter().flatten() {
+                            metadata[*key] = value.clone();
                         }
                     }
-                    CheckDecision::Withhold => ManagedOutcome::withheld(result.reason_codes),
-                },
+                    CaptureContentSource {
+                        source_id: part_id,
+                        content,
+                        metadata: Some(metadata),
+                    }
+                })
+                .collect();
+            let capture = CaptureContentSourcesRequest {
+                scope_id: call.scope_id.clone(),
+                sources,
             };
+            if let Err(stop) = execution.checkpoint() {
+                return stop;
+            }
+            let captured = self.gate.capture(capture).await;
+            if let Err(stop) = execution.checkpoint() {
+                return stop;
+            }
+            match captured {
+                Ok(_) => {}
+                // Core 拒绝不可变 Source 的真实冲突，并保持整批原子性。
+                Err(GateError::GateRejected(rejection)) if rejection.status == 409 => {
+                    evidence.record_not_sent(0, "sediment_duplicate")
+                }
+                Err(_) => evidence.record_not_sent(0, "sediment_failed:gate_error"),
+            }
+            // P1-4 残留：capture 完成后复核——沉淀耗时可能跨越截止时间。
+            if release_deadline.is_some_and(|deadline| now_ms() >= deadline) {
+                return ManagedOutcome::AdmissionExpired;
+            }
+        }
+        if let Err(stop) = execution.checkpoint() {
+            return stop;
+        }
+        recording.authorized();
+        ManagedOutcome::Released {
+            binding: release_binding,
+            status: raw.status,
+            content_type: raw.content_type,
+            body: raw.body,
         }
     }
 

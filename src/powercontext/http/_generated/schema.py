@@ -1449,11 +1449,13 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 "context-reuse admission. This operation "
                 "does not retrieve, rewrite, call a "
                 "model, or grant model execution "
-                "authority. Only allow with complete "
-                "coverage permits the corresponding "
-                "phase. The execution adapter must send "
-                "or release exactly the approved bytes "
-                "before their deadline.",
+                "authority. Enforcement requires an allow "
+                "with complete coverage. A gateway may "
+                "finalize the response without a separate "
+                "before_release only when Core grants "
+                "gateway_finalization for this send. The "
+                "send deadline still applies to the exact "
+                "approved request.",
                 "operationId": "check_context",
                 "x-powercontext-access": {
                     "action": "scope.read",
@@ -1475,7 +1477,26 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                         "scope.read nor "
                         "server.admin implies "
                         "invocation.",
-                    }
+                    },
+                    {
+                        "name": "X-PowerContext-Gateway-Finalization",
+                        "in": "header",
+                        "required": False,
+                        "schema": {"type": "boolean", "default": False},
+                        "description": "On before_send, request "
+                        "permission to finalize "
+                        "this response in the "
+                        "gateway. Only an "
+                        "explicit "
+                        "gateway_finalization "
+                        "grant allows skipping "
+                        "before_release. The "
+                        "header grants no model, "
+                        "target resolution or "
+                        "capture privileges. It "
+                        "has no effect on "
+                        "before_release.",
+                    },
                 ],
                 "requestBody": {
                     "required": True,
@@ -12243,7 +12264,26 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "correlate_until": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "Present only for a before_send allow; this deadline never permits a new send.",
+                        "description": "Returned "
+                        "for "
+                        "a "
+                        "before_send "
+                        "allow "
+                        "that "
+                        "requires "
+                        "before_release. "
+                        "This "
+                        "deadline "
+                        "never "
+                        "permits "
+                        "a "
+                        "new "
+                        "send. "
+                        "Omitted "
+                        "when "
+                        "gateway_finalization "
+                        "is "
+                        "granted.",
                     },
                     "binding": {
                         "type": "string",
@@ -12297,13 +12337,73 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                         "The "
                         "completed "
                         "response "
-                        "still "
                         "requires "
                         "before_release "
+                        "unless "
+                        "gateway_finalization "
+                        "is "
+                        "also "
+                        "granted.",
+                    },
+                    "gateway_finalization": {
+                        "type": "boolean",
+                        "description": "Present "
+                        "and "
+                        "true "
+                        "only "
+                        "on "
+                        "a "
+                        "before_send "
+                        "allow "
                         "with "
-                        "this "
-                        "request's "
-                        "binding.",
+                        "protection "
+                        "disabled, "
+                        "early_release "
+                        "true "
+                        "and "
+                        "X-PowerContext-Gateway-Finalization "
+                        "requested. "
+                        "The "
+                        "gateway "
+                        "may "
+                        "deliver "
+                        "the "
+                        "response "
+                        "and "
+                        "submit "
+                        "the "
+                        "completed "
+                        "turn "
+                        "for "
+                        "independently "
+                        "authorized "
+                        "capture "
+                        "without "
+                        "before_release. "
+                        "No "
+                        "response "
+                        "correlation "
+                        "deadline "
+                        "applies. "
+                        "This "
+                        "send "
+                        "binding "
+                        "cannot "
+                        "be "
+                        "used "
+                        "for "
+                        "before_release "
+                        "or "
+                        "a "
+                        "later "
+                        "request. "
+                        "Absent "
+                        "or "
+                        "false "
+                        "means "
+                        "before_release "
+                        "is "
+                        "required.",
                     },
                     "target_endpoint": {
                         "type": "string",
@@ -12470,7 +12570,30 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "prepared_contexts": {"type": "integer", "minimum": 1.0},
                     "dependencies": {"type": "integer", "minimum": 1.0},
                     "send_seconds": {"type": "integer", "minimum": 1.0},
-                    "correlate_seconds": {"type": "integer", "minimum": 1.0},
+                    "correlate_seconds": {
+                        "type": "integer",
+                        "minimum": 1.0,
+                        "description": "Response "
+                        "correlation "
+                        "window "
+                        "in "
+                        "seconds "
+                        "for "
+                        "two-phase "
+                        "checks, "
+                        "including "
+                        "older "
+                        "clients. "
+                        "It "
+                        "does "
+                        "not "
+                        "apply "
+                        "to "
+                        "a "
+                        "send "
+                        "granted "
+                        "gateway_finalization.",
+                    },
                     "atomic_memory_input_tokens": {
                         "type": "integer",
                         "minimum": 1.0,

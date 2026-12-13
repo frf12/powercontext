@@ -119,7 +119,7 @@ for operational rollback; replacing a Gateway binary does not roll back Core's d
 
 ## Optional Core target binding
 
-The default `PC_GATEWAY_TARGET_BINDING=compatible` preserves configured upstream URLs and the existing two-phase checks. Without a subscription or either Chat URL setting, Chat retains its default `http://127.0.0.1:9000/v1/chat/completions`; an explicitly empty Chat URL disables that route. Omitting the setting has the same behavior. Upgrading Core alone does not change destinations or require a new service role. The startup warning states that actual sends are not bound to Core's configured target. This warning is an operational log, not a per-call evidence marker.
+The default `PC_GATEWAY_TARGET_BINDING=compatible` uses the configured upstream URLs. [Response handling](deploy-server.md#streamed-replies) depends on Core's permissions for each send. Without a subscription or either Chat URL setting, Chat retains its default `http://127.0.0.1:9000/v1/chat/completions`; an explicitly empty Chat URL disables that route. Omitting the setting has the same behavior. Upgrading Core alone does not change destinations or require a new service role. The startup warning states that actual sends are not bound to Core's configured target. This warning is an operational log, not a per-call evidence marker.
 
 The selected mode determines the deployment's destination source:
 

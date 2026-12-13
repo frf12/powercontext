@@ -39,7 +39,7 @@ def _payload(value):
     return ModelJsonPayload(headers={"content-type": "application/json"}, body=json.dumps(value))
 
 
-async def _no_reuse(_binding, _admitted_at):
+async def _no_reuse(_binding):
     pytest.fail("a request without prepared context must not validate context reuse")
 
 

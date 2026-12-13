@@ -436,7 +436,8 @@ from system memory at startup (512 MiB to 2 GiB by default). Long threads and in
 The `advisory` example waits for the complete reply. With both components updated and protection `disabled`,
 the gateway can [forward native Responses SSE as it arrives](../operate/deploy-server.md#streamed-replies)
 when Core grants early delivery for that request. Otherwise, the gateway replays approved JSON as SSE for
-streaming clients. During live delivery, the gateway uses the final response for checks and optional capture.
+streaming clients. When Core also grants `gateway_finalization: true`, the gateway uses the final response
+for optional capture without a `before_release` check or response correlation deadline.
 It processes events as they arrive and records token and cache usage independently. Each nonempty upstream
 body chunk restarts the 30-minute idle timer. Continuous output has no fixed total duration.
 

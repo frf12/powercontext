@@ -2212,7 +2212,9 @@ class ContextCheckResult(BaseModel):
     valid_until: AwareDatetime
     correlate_until: Annotated[
         AwareDatetime | None,
-        Field(description="Present only for a before_send allow; this deadline never permits a new send."),
+        Field(
+            description="Returned for a before_send allow that requires before_release. This deadline never permits a new send. Omitted when gateway_finalization is granted."
+        ),
     ] = None
     binding: Annotated[
         StrictStr | None,
@@ -2225,7 +2227,13 @@ class ContextCheckResult(BaseModel):
     early_release: Annotated[
         StrictBool | None,
         Field(
-            description="Present and true only on a before_send allow issued while protection is disabled. The executor may forward the response of this request to its caller while it arrives. The completed response still requires before_release with this request's binding."
+            description="Present and true only on a before_send allow issued while protection is disabled. The executor may forward the response of this request to its caller while it arrives. The completed response requires before_release unless gateway_finalization is also granted."
+        ),
+    ] = None
+    gateway_finalization: Annotated[
+        StrictBool | None,
+        Field(
+            description="Present and true only on a before_send allow with protection disabled, early_release true and X-PowerContext-Gateway-Finalization requested. The gateway may deliver the response and submit the completed turn for independently authorized capture without before_release. No response correlation deadline applies. This send binding cannot be used for before_release or a later request. Absent or false means before_release is required."
         ),
     ] = None
     target_endpoint: Annotated[
@@ -2264,7 +2272,13 @@ class ContextProtectionCapabilitiesLimits(BaseModel):
     prepared_contexts: Annotated[StrictInt, Field(ge=1)]
     dependencies: Annotated[StrictInt, Field(ge=1)]
     send_seconds: Annotated[StrictInt, Field(ge=1)]
-    correlate_seconds: Annotated[StrictInt, Field(ge=1)]
+    correlate_seconds: Annotated[
+        StrictInt,
+        Field(
+            description="Response correlation window in seconds for two-phase checks, including older clients. It does not apply to a send granted gateway_finalization.",
+            ge=1,
+        ),
+    ]
     atomic_memory_input_tokens: Annotated[
         StrictInt | None,
         Field(

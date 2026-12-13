@@ -49,6 +49,7 @@ pub struct HttpGateClient {
     /// Server 认证令牌（POWERCONTEXT_SERVER_AUTH_TOKEN）；None 时不带认证头。
     token: Option<String>,
     target_resolution: bool,
+    gateway_finalization: bool,
 }
 
 impl HttpGateClient {
@@ -74,6 +75,7 @@ impl HttpGateClient {
                 .expect("reqwest client build"),
             token: token.filter(|t| !t.is_empty()),
             target_resolution: false,
+            gateway_finalization: false,
         }
     }
 
@@ -101,6 +103,13 @@ impl HttpGateClient {
         self
     }
 
+    /// Offer to finalize a reply locally. Core must grant this for each send.
+    /// Direct clients using the two-phase contract do not opt in by default.
+    pub fn with_gateway_finalization(mut self, enabled: bool) -> Self {
+        self.gateway_finalization = enabled;
+        self
+    }
+
     /// Serialize once before entering recovery. The operation budget includes both
     /// attempts and full response consumption; the managed-call deadline may stop it earlier.
     async fn request<R: DeserializeOwned>(
@@ -109,7 +118,7 @@ impl HttpGateClient {
         path: &str,
         body: Option<Vec<u8>>,
         replay_safe: bool,
-        resolve_target: bool,
+        before_send: bool,
     ) -> Result<R, GateError> {
         let url = format!("{}{}", self.base_url, path);
         tokio::time::timeout(Duration::from_secs(10), async {
@@ -126,8 +135,11 @@ impl HttpGateClient {
                 if let Some(token) = &self.token {
                     request = request.bearer_auth(token);
                 }
-                if resolve_target {
+                if before_send && self.target_resolution {
                     request = request.header("x-powercontext-resolve-target", "true");
+                }
+                if before_send && self.gateway_finalization {
+                    request = request.header("x-powercontext-gateway-finalization", "true");
                 }
                 if let Some(body) = &body {
                     request = request
@@ -188,9 +200,8 @@ impl HttpGateClient {
 
 impl GateClient for HttpGateClient {
     async fn check(&self, request: ContextCheckRequest) -> Result<ContextCheckResult, GateError> {
-        let resolve_target =
-            self.target_resolution && matches!(request, ContextCheckRequest::BeforeSend { .. });
-        if resolve_target {
+        let before_send = matches!(request, ContextCheckRequest::BeforeSend { .. });
+        if before_send && self.target_resolution {
             self.validate_target_resolution_transport()?;
         }
         self.request(
@@ -198,7 +209,7 @@ impl GateClient for HttpGateClient {
             "/v1/context/check",
             Some(serde_json::to_vec(&request).expect("serialize check")),
             true,
-            resolve_target,
+            before_send,
         )
         .await
     }
@@ -313,6 +324,7 @@ mod target_security_tests {
                     |headers: HeaderMap, Json(request): Json<ContextCheckRequest>| async move {
                         assert_eq!(headers["authorization"], "Bearer private-token");
                         assert_eq!(headers["x-powercontext-resolve-target"], "true");
+                        assert_eq!(headers["x-powercontext-gateway-finalization"], "true");
                         assert!(matches!(request, ContextCheckRequest::BeforeSend { .. }));
                         Json(serde_json::json!({
                             "schema": "powercontext.context-check.v1",
@@ -331,7 +343,8 @@ mod target_security_tests {
             );
             let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
             let client = HttpGateClient::with_token(&base, Some("private-token".into()))
-                .with_target_resolution(true);
+                .with_target_resolution(true)
+                .with_gateway_finalization(true);
             let result = client.check(before_send()).await;
             server.abort();
             let result = result.unwrap_or_else(|error| panic!("{base}: {error:?}"));

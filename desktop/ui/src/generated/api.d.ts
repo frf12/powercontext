@@ -652,7 +652,7 @@ export interface paths {
         put?: never;
         /**
          * Check a final model request or complete raw response
-         * @description Read-only privacy and current context-reuse admission. This operation does not retrieve, rewrite, call a model, or grant model execution authority. Only allow with complete coverage permits the corresponding phase. The execution adapter must send or release exactly the approved bytes before their deadline.
+         * @description Read-only privacy and current context-reuse admission. This operation does not retrieve, rewrite, call a model, or grant model execution authority. Enforcement requires an allow with complete coverage. A gateway may finalize the response without a separate before_release only when Core grants gateway_finalization for this send. The send deadline still applies to the exact approved request.
          */
         post: operations["check_context"];
         delete?: never;
@@ -4791,13 +4791,15 @@ export interface components {
             valid_until: string;
             /**
              * Format: date-time
-             * @description Present only for a before_send allow; this deadline never permits a new send.
+             * @description Returned for a before_send allow that requires before_release. This deadline never permits a new send. Omitted when gateway_finalization is granted.
              */
             correlate_until?: string;
             /** @description Present only for allow, bound to this phase, identity, target, policy, and exact payload. */
             binding?: string;
-            /** @description Present and true only on a before_send allow issued while protection is disabled. The executor may forward the response of this request to its caller while it arrives. The completed response still requires before_release with this request's binding. */
+            /** @description Present and true only on a before_send allow issued while protection is disabled. The executor may forward the response of this request to its caller while it arrives. The completed response requires before_release unless gateway_finalization is also granted. */
             early_release?: boolean;
+            /** @description Present and true only on a before_send allow with protection disabled, early_release true and X-PowerContext-Gateway-Finalization requested. The gateway may deliver the response and submit the completed turn for independently authorized capture without before_release. No response correlation deadline applies. This send binding cannot be used for before_release or a later request. Absent or false means before_release is required. */
+            gateway_finalization?: boolean;
             /** @description Exact Core-configured endpoint, present only on an allow for before_send when X-PowerContext-Resolve-Target was authorized for a service principal. */
             target_endpoint?: string;
             /**
@@ -4824,6 +4826,7 @@ export interface components {
             prepared_contexts: number;
             dependencies: number;
             send_seconds: number;
+            /** @description Response correlation window in seconds for two-phase checks, including older clients. It does not apply to a send granted gateway_finalization. */
             correlate_seconds: number;
             /** @description The effective estimated-token limit of one Atomic Memory model input, including a deployment override. A gateway sizes each captured Source against it. Absent when the runtime does not report the limit. */
             atomic_memory_input_tokens?: number;
@@ -7933,6 +7936,8 @@ export interface operations {
             header?: {
                 /** @description Only for before_send by an authenticated service principal authorized for gateway.invoke on this Scope as well as scope.read. Neither scope.read nor server.admin implies invocation. */
                 "X-PowerContext-Resolve-Target"?: boolean;
+                /** @description On before_send, request permission to finalize this response in the gateway. Only an explicit gateway_finalization grant allows skipping before_release. The header grants no model, target resolution or capture privileges. It has no effect on before_release. */
+                "X-PowerContext-Gateway-Finalization"?: boolean;
             };
             path?: never;
             cookie?: never;

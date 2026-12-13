@@ -50,12 +50,24 @@ async fn request(stream: &mut (impl AsyncRead + Unpin + ?Sized)) -> Vec<u8> {
 async fn invoke(client: &impl GateClient, operation: &str) -> Result<Value, GateError> {
     match operation {
         "capabilities" => client.capabilities().await,
-        "check" => client
+        "principal" => client.access_principal().await,
+        "check" | "default_check" => client
             .check(ContextCheckRequest::BeforeSend {
                 scope_id: "scope".into(),
                 target_profile: "model".into(),
                 payload: ModelJsonPayload::new(Default::default(), "{}".into()),
                 prepared_contexts: vec![],
+            })
+            .await
+            .map(|v| serde_json::to_value(v).unwrap()),
+        "release" => client
+            .check(ContextCheckRequest::BeforeRelease {
+                scope_id: "scope".into(),
+                target_profile: "model".into(),
+                request_binding: "received-binding".into(),
+                payload: ModelJsonPayload::new(Default::default(), "{}".into()),
+                upstream_payload: None,
+                completion: "complete".into(),
             })
             .await
             .map(|v| serde_json::to_value(v).unwrap()),
@@ -113,6 +125,18 @@ async fn scenario(uds: bool, operation: &str, failure: &[u8], retry: bool) {
         };
         let mut first = accept().await;
         let original = request(&mut first).await;
+        let wire = String::from_utf8_lossy(&original);
+        let (headers, _) = wire.split_once("\r\n\r\n").unwrap();
+        let requested = headers.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            name.eq_ignore_ascii_case("x-powercontext-gateway-finalization")
+                .then(|| value.trim())
+        });
+        assert_eq!(
+            requested,
+            (operation_owned == "check").then_some("true"),
+            "{operation_owned}"
+        );
         first.write_all(&failure).await.unwrap();
         first.shutdown().await.unwrap();
         drop(first);
@@ -131,8 +155,9 @@ async fn scenario(uds: bool, operation: &str, failure: &[u8], retry: bool) {
             original, repeated,
             "recovery must replay identical bytes including full metadata"
         );
-        let body = if operation_owned == "check" {
-            json!({"schema":"powercontext.context-check.v1", "phase":"before_send", "decision":"allow",
+        let body = if matches!(operation_owned.as_str(), "check" | "default_check" | "release") {
+            let phase = if operation_owned == "release" { "before_release" } else { "before_send" };
+            json!({"schema":"powercontext.context-check.v1", "phase":phase, "decision":"allow",
                 "reason_codes":[], "coverage":{"profile":"test", "complete":true},
                 "policy_version":"test", "binding":"received-binding", "valid_until":"2999-01-01T00:00:00Z"})
         } else { json!({"record":"original", "journal_position":7}) }.to_string();
@@ -155,13 +180,21 @@ async fn scenario(uds: bool, operation: &str, failure: &[u8], retry: bool) {
         );
     });
     let result = if uds {
-        invoke(&UdsGateClient::with_token(&socket_path, None), operation).await
+        let mut client = UdsGateClient::with_token(&socket_path, None);
+        if operation != "default_check" {
+            client = client.with_gateway_finalization(true);
+        }
+        invoke(&client, operation).await
     } else {
-        invoke(&HttpGateClient::with_token(base, None), operation).await
+        let mut client = HttpGateClient::with_token(base, None);
+        if operation != "default_check" {
+            client = client.with_gateway_finalization(true);
+        }
+        invoke(&client, operation).await
     };
     if retry {
         let result = result.unwrap();
-        if operation == "check" {
+        if matches!(operation, "check" | "default_check" | "release") {
             assert_eq!(result["binding"], "received-binding");
         } else {
             assert_eq!(result["journal_position"], 7);
@@ -181,7 +214,14 @@ async fn scenario(uds: bool, operation: &str, failure: &[u8], retry: bool) {
 #[tokio::test]
 async fn readonly_and_exact_capture_recover_from_response_loss_over_http_and_uds() {
     for uds in [false, true] {
-        for operation in ["capabilities", "check", "capture"] {
+        for operation in [
+            "capabilities",
+            "principal",
+            "check",
+            "default_check",
+            "release",
+            "capture",
+        ] {
             scenario(uds, operation, b"", true).await;
             scenario(
                 uds,

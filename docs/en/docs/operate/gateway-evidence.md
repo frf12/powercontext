@@ -176,23 +176,24 @@ observations at destruction; the shared execution terminal identifies a confirme
 cancellation authority or timer. Cancellation during transport remains `possibly_sent`, with unknown usage,
 never `not_sent`.
 
-`early_release` is true when the gateway, with Core's permission, forwarded the reply to the client while it arrived
-(see [Streamed replies](deploy-server.md#streamed-replies)). For such a call, `terminal`, `release_decision_ms` and
-`release_authorized_ms` describe the release record and capture made after the client had the reply, not a gate
-before delivery: a terminal other than `release_authorized` means the turn was not captured, not that the reply was
-withheld from the client. `delivery` records show what was handed to the framework. The field is false for every
-call that was released only when complete.
+`early_release` is true only if the gateway forwarded the reply as it arrived with Core's permission
+(see [streamed replies](deploy-server.md#streamed-replies)). It stays false for buffered delivery.
+If Core delegates finalization, the gateway skips `before_release` and `release_decision_ms` is `null`.
+Both paths record `terminal: release_authorized` and `release_authorized_ms` on successful finalization,
+after any optional capture attempt. This does not prove that capture succeeded. Use `delivery` records
+to see what the gateway handed to the framework.
 
 The optional `stream_complete` field on `attempt` and `call` is true when the gateway observes a Responses
-terminal event or reads a live Chat stream to HTTP EOF. Token and cache metrics count each complete
-response once, even when capture or HTTP finalization fails. This field does not confirm client receipt.
+terminal event, receives a live Chat `data: [DONE]` event or reads a live Chat stream to HTTP EOF.
+Token and cache metrics count each complete response once, even when capture or HTTP finalization fails.
+This field does not confirm client receipt.
 
 Each `attempt` contains `attempt`, `outcome`, `started_ms`, `duration_ms`, `upstream_status`, normalized `usage`,
 `response_first_byte_ms`, and `response_complete_ms`. Outcomes are `possibly_sent` (interrupted pending send),
 `delivered`, `upstream_error` (complete HTTP response with status >= 400), `connect_refused`, `rejected_locally`,
 `lost_after_handoff`, `timeout_awaiting_response`, and `buffer_limit_exceeded`. A partial-response failure preserves
 its observed status and first-byte timing. HTTP completion time remains unknown. If a complete Responses
-terminal event arrived before the interruption, the gateway preserves its reported usage. Otherwise
+terminal event or live Chat `data: [DONE]` arrived before the interruption, the gateway preserves reported usage. Otherwise
 usage remains unknown. `timeout_awaiting_response` covers
 both waiting for response headers and timing out while reading the body, including after a partial body;
 `lost_after_handoff` covers other transport/body failures. Neither permits automatic retry. Once the transport reports delivery,
@@ -203,8 +204,8 @@ Without response delegation or early-release permission, a response buffer overf
 gateway releases no prefix and cannot report complete usage or completion time. An older Core can permit
 [early Chat delivery](deploy-server.md#streamed-replies) without delegation. If its buffer overflows,
 delivery and usage accounting continue, but the final release record and capture are skipped.
-With both permissions, the gateway uses the final JSON for checks and capture without retaining the
-entire SSE stream. Reported usage remains available even if capture fails.
+With both permissions, the gateway uses the final JSON for optional capture and any required
+release check without retaining the entire SSE stream. Reported usage remains available even if capture fails.
 
 The optional `request_body_bytes` field records the final HTTP entity body offered to the HTTP client after
 enrichment, rendering and provider translation. It excludes HTTP headers and framing. A connection refusal can
@@ -273,8 +274,8 @@ All durations are monotonic milliseconds, truncated to integers. Null means unav
 | `response_first_byte_ms` | Transport send start, **before** awaiting headers, to first nonempty HTTP body chunk |
 | `response_complete_ms` | Same transport origin to the end of the provider body, including a live stream read to EOF |
 | `upstream_ttft_ms` | Always null: HTTP JSON/SSE bytes do not establish a model's first token |
-| `release_decision_ms` | Request-control creation to before-release check result, including error/refusal |
-| `release_authorized_ms` | Request-control creation to validated, unexpired release after optional capture |
+| `release_decision_ms` | Request-control creation to `before_release` result, including error or refusal. Null when skipped |
+| `release_authorized_ms` | Request-control creation to authorized completion after any optional capture attempt, including gateway finalization |
 | Delivery `elapsed_ms` | Request-control creation to the named framework observation |
 
 The executor handoff and the transport's own send start are separate origins. Their exact offset is not recorded;

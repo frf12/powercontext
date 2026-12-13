@@ -70,7 +70,7 @@ async fn read_request_headers(conn: &mut UnixStream) -> String {
 }
 
 #[tokio::test]
-async fn resolve_target_header_only_on_before_send() {
+async fn binding_and_finalization_headers_only_on_before_send() {
     let dir = std::env::temp_dir().join(format!("pc-uds-target-header-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let socket = dir.join("core.sock");
@@ -90,6 +90,11 @@ async fn resolve_target_header_only_on_before_send() {
                 resolve_target
             );
             assert!(!head.contains("x-powercontext-resolve-target: false"));
+            assert_eq!(
+                head.lines()
+                    .any(|line| line == "x-powercontext-gateway-finalization: true"),
+                resolve_target
+            );
             conn.write_all(
                 format!(
                     "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -102,7 +107,9 @@ async fn resolve_target_header_only_on_before_send() {
         }
     });
 
-    let client = UdsGateClient::with_token(&socket, None).with_target_resolution(true);
+    let client = UdsGateClient::with_token(&socket, None)
+        .with_target_resolution(true)
+        .with_gateway_finalization(true);
     client.capabilities().await.unwrap();
     assert_eq!(
         client.check(check_request()).await.unwrap().decision,

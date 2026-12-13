@@ -69,9 +69,9 @@ from powercontext.builtin.runtime.context_bindings import BindingCodec
 from powercontext.builtin.runtime.context_check import (
     MAX_CHECK_BODY_BYTES,
     MAX_PREPARED_CONTEXTS,
+    RESPONSE_CORRELATION,
     SEND_VALIDITY,
     check_body_limit,
-    response_correlation,
 )
 from powercontext.builtin.runtime.context_reuse import MAX_REUSE_DEPENDENCIES
 from powercontext.builtin.runtime.processing_registry import processing_capabilities
@@ -857,7 +857,7 @@ async def _server_capabilities(
                 "prepared_contexts": MAX_PREPARED_CONTEXTS,
                 "dependencies": MAX_REUSE_DEPENDENCIES,
                 "send_seconds": int(SEND_VALIDITY.total_seconds()),
-                "correlate_seconds": int(response_correlation(runtime.inference_protection).total_seconds()),
+                "correlate_seconds": int(RESPONSE_CORRELATION.total_seconds()),
                 "capture_batch_sources": MAX_CAPTURE_BATCH_SOURCES,
                 **(
                     {}

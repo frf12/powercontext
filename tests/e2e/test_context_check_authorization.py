@@ -103,7 +103,7 @@ def test_disabled_delegates_large_input_even_with_an_escaped_envelope(tmp_path):
             assert caps.status_code == 200, caps.text
             limits = caps.json()["context_protection"]["limits"]
             assert limits["send_seconds"] == 60
-            assert limits["correlate_seconds"] == 3600
+            assert limits["correlate_seconds"] == 300
             assert limits["gateway_managed_input"] is True
             assert limits["payload_bytes"] == 1_048_576  # Legacy clients still need a positive limit.
             # Both the inner JSON and its escaped HTTP envelope exceed the previous ceilings.
@@ -168,6 +168,7 @@ def test_disabled_release_accepts_large_responses_sse_and_terminal_json_with_a_v
             send["payload"]["body"] = json.dumps({"model": "test", "input": "safe", "store": False, "stream": True})
             admitted = await client.post("/v1/context/check", json=send)
             assert admitted.status_code == 200 and admitted.json()["early_release"] is True
+            assert "gateway_finalization" not in admitted.json() and admitted.json()["correlate_until"]
             item = {
                 "type": "message",
                 "role": "assistant",
@@ -579,13 +580,14 @@ def _release(scope_id, binding):
 
 
 @pytest.mark.parametrize("mode", ["disabled", "shadow", "advisory", "enforcing"])
-def test_long_stream_revalidates_admitted_context_without_extending_reuse(tmp_path, monkeypatch, mode):
+def test_gateway_finalization_requires_opt_in_and_preserves_send_checks(tmp_path, monkeypatch, mode):
     async def scenario():
         async with _server(tmp_path, inference=_inference(mode)) as (app, client, _):
             scope_id = await _scope(client)
-            record = await _remember(client, scope_id, "Alpha deployment uses port 8123.")
+            await _remember(client, scope_id, "Alpha deployment uses port 8123.")
             grant = await _grant(client, scope_id, "alice", "scope.viewer")
             alice = {"Authorization": "Bearer alice"}
+            gateway = {**alice, "X-PowerContext-Gateway-Finalization": "true"}
             runtime = app.state.application
             now = runtime._clock()
             monkeypatch.setattr(runtime, "_clock", lambda: now)
@@ -594,42 +596,37 @@ def test_long_stream_revalidates_admitted_context_without_extending_reuse(tmp_pa
             envelope = prepared.json()
             request = _send(scope_id, envelope["context"]["content"], envelope["reuse"]["binding"])
 
-            # A near-expiry prepared context shortens the send permission in every mode.
+            # Prepared context nearing expiry still shortens the send window.
             now += timedelta(minutes=4, seconds=30)
-            sent = await client.post("/v1/context/check", headers=alice, json=request)
+            sent = await client.post("/v1/context/check", headers=gateway, json=request)
             assert sent.status_code == 200 and sent.json()["decision"] == "allow", sent.text
             assert sent.json()["valid_until"] == envelope["reuse"]["expires_at"]
+            assert "target_endpoint" not in sent.json()
+            if mode == "disabled":
+                assert sent.json()["gateway_finalization"] is True and sent.json()["early_release"] is True
+                assert "correlate_until" not in sent.json()
+            else:
+                assert "gateway_finalization" not in sent.json() and sent.json()["correlate_until"]
             release = _release(scope_id, sent.json()["binding"])
+            response = await client.post("/v1/context/check", headers=gateway, json=release)
+            assert response.status_code == 200, response.text
+            assert response.json()["decision"] == ("withhold" if mode == "disabled" else "allow")
+            assert "gateway_finalization" not in response.json()
 
+            legacy = await client.post("/v1/context/check", headers=alice, json=request)
+            assert legacy.status_code == 200 and legacy.json()["decision"] == "allow", legacy.text
+            assert "gateway_finalization" not in legacy.json() and legacy.json()["correlate_until"]
             now += timedelta(seconds=30)
-            stale = await client.post("/v1/context/check", headers=alice, json=request)
+            stale = await client.post("/v1/context/check", headers=gateway, json=request)
             assert stale.status_code == 200 and stale.json()["decision"] == "withhold", stale.text
-            if mode != "disabled":
-                expired = await client.post("/v1/context/check", headers=alice, json=release)
-                assert expired.status_code == 200 and expired.json()["decision"] == "withhold", expired.text
-                return
-
-            # Older disabled-mode grants carry no attestation of preparation time.
-            codec = runtime.context_binding_codec
-            purpose = "context-check.before_send"
-            legacy = codec.open(sent.json()["binding"], purpose=purpose, now=now)
-            legacy.pop("prepared_validated_at")
-            old = codec.seal(legacy, purpose=purpose, expires_at=now + timedelta(minutes=4, seconds=30))
-            expired = await client.post("/v1/context/check", headers=alice, json=_release(scope_id, old))
+            assert "gateway_finalization" not in stale.json()
+            expired = await client.post(
+                "/v1/context/check", headers=alice, json=_release(scope_id, legacy.json()["binding"])
+            )
             assert expired.status_code == 200 and expired.json()["decision"] == "withhold", expired.text
 
-            now += timedelta(minutes=45)
-            other_identity = await client.post("/v1/context/check", json=release)
-            assert other_identity.status_code == 200 and other_identity.json()["decision"] == "withhold"
-            response = await client.post("/v1/context/check", headers=alice, json=release)
-            assert response.status_code == 200 and response.json()["decision"] == "allow", response.text
-
-            await _change(client, scope_id, record, "revise")
-            changed = await client.post("/v1/context/check", headers=alice, json=release)
-            assert changed.status_code == 200 and changed.json()["decision"] == "withhold", changed.text
-            assert changed.json()["reason_codes"] == ["context-refresh-required"]
             await _revoke(client, grant)
-            revoked = await client.post("/v1/context/check", headers=alice, json=release)
+            revoked = await client.post("/v1/context/check", headers=gateway, json=_send(scope_id, "safe"))
             assert revoked.status_code == 403, revoked.text
 
     asyncio.run(scenario())

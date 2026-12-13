@@ -331,6 +331,81 @@ async fn real_core_capture_commit_loss_recovers_same_record_and_prepare_is_not_r
 }
 
 #[tokio::test]
+async fn real_core_negotiates_finalization_per_send_on_a_shared_uds_pool() {
+    use pc_gateway_types::{CheckDecision, ContextCheckRequest, ModelJsonPayload};
+
+    let inference = json!({"protection": {
+        "mode": "disabled",
+        "targets": {"chat": {
+            "endpoint": "https://model.example/v1/chat/completions",
+            "model": "test",
+            "protocol": "openai-chat"
+        }}
+    }});
+    let (_process, admin, socket) = start_core(Some(inference)).await;
+    let scope = post(
+        &admin,
+        "/v1/scopes",
+        json!({
+            "title":"Finalization", "summary":"UDS negotiation", "idempotency_key":"uds-scope"
+        }),
+    )
+    .await["scope_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    post(&admin, "/v1/access/bindings/create", json!({
+        "subject":{"type":"service","id":"server-token"}, "resource":{"type":"scope","scope_id":scope},
+        "role":"scope.viewer", "idempotency_key":"uds-grant"
+    })).await;
+    let payload = |body: Value| {
+        ModelJsonPayload::new(
+            [("content-type".into(), "application/json".into())].into(),
+            body.to_string(),
+        )
+    };
+    let send = ContextCheckRequest::BeforeSend {
+        scope_id: scope.clone(),
+        target_profile: "chat".into(),
+        payload: payload(json!({"model":"test","messages":[{"role":"user","content":"hello"}]})),
+        prepared_contexts: vec![],
+    };
+    let client = UdsGateClient::with_token(socket, Some(TOKEN.into()));
+    let gateway = client.clone().with_gateway_finalization(true);
+    // An old client sharing the same connection must still receive a usable release binding.
+    for (rpc, delegated) in [(&gateway, true), (&client, false)] {
+        let grant = rpc.check(send.clone()).await.unwrap();
+        assert_eq!(grant.decision, CheckDecision::Allow);
+        assert!(grant.early_release);
+        assert_eq!(grant.gateway_finalization, delegated);
+        assert_eq!(grant.correlate_until.is_none(), delegated);
+        // A delegated binding must not double as a legacy release permit.
+        let reply = json!({"model":"test", "choices":[{
+            "message":{"role":"assistant","content":"hi"}, "finish_reason":"stop"
+        }]});
+        let release = rpc
+            .check(ContextCheckRequest::BeforeRelease {
+                scope_id: scope.clone(),
+                target_profile: "chat".into(),
+                request_binding: grant.binding.unwrap(),
+                payload: payload(reply),
+                upstream_payload: None,
+                completion: "complete".into(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            release.decision,
+            if delegated {
+                CheckDecision::Withhold
+            } else {
+                CheckDecision::Allow
+            }
+        );
+    }
+}
+
+#[tokio::test]
 async fn subscription_wire_evidence_blocks_release_through_real_core_and_http() {
     use axum::{http::Uri, routing::post as route_post, Router};
     use pc_gateway_core::{DegradePolicy, Executor, ManagedCall, ManagedOutcome, RequestControl};

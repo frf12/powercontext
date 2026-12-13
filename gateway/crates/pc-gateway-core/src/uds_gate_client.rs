@@ -45,6 +45,7 @@ pub struct UdsGateClient {
     socket: PathBuf,
     token: Option<String>,
     target_resolution: bool,
+    gateway_finalization: bool,
     pool: Arc<Mutex<Vec<UnixStream>>>,
 }
 
@@ -68,6 +69,7 @@ impl UdsGateClient {
             socket: socket.into(),
             token: token.filter(|t| !t.is_empty()),
             target_resolution: false,
+            gateway_finalization: false,
             pool: Arc::new(Mutex::new(Vec::new())),
         }
     }
@@ -75,6 +77,13 @@ impl UdsGateClient {
     /// 只在 bound 部署请求 Core 解析批准目标。
     pub fn with_target_resolution(mut self, enabled: bool) -> Self {
         self.target_resolution = enabled;
+        self
+    }
+
+    /// Offer to finalize a reply locally. Core must grant this for each send.
+    /// Direct clients using the two-phase contract do not opt in by default.
+    pub fn with_gateway_finalization(mut self, enabled: bool) -> Self {
+        self.gateway_finalization = enabled;
         self
     }
 
@@ -98,7 +107,7 @@ impl UdsGateClient {
         path: &str,
         body: Option<&[u8]>,
         replay_safe: bool,
-        resolve_target: bool,
+        before_send: bool,
     ) -> Result<(u16, Vec<u8>), GateError> {
         tokio::time::timeout(READ_TIMEOUT, async {
             for attempt in 0..2 {
@@ -108,7 +117,7 @@ impl UdsGateClient {
                     tokio::task::yield_now().await;
                 }
                 match self
-                    .request_once(method, path, body, attempt == 0, resolve_target)
+                    .request_once(method, path, body, attempt == 0, before_send)
                     .await
                 {
                     Ok(response) => return Ok(response),
@@ -135,7 +144,7 @@ impl UdsGateClient {
         path: &str,
         body: Option<&[u8]>,
         prefer_pool: bool,
-        resolve_target: bool,
+        before_send: bool,
     ) -> Result<(u16, Vec<u8>), RpcFailure> {
         if self.token.as_ref().is_some_and(|token| {
             reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")).is_err()
@@ -158,8 +167,11 @@ impl UdsGateClient {
              x-powercontext-scope-mode: current\r\nContent-Length: {}\r\n",
             body.len()
         );
-        if resolve_target {
+        if before_send && self.target_resolution {
             head.push_str("x-powercontext-resolve-target: true\r\n");
+        }
+        if before_send && self.gateway_finalization {
+            head.push_str("x-powercontext-gateway-finalization: true\r\n");
         }
         if let Some(t) = &self.token {
             head.push_str(&format!("Authorization: Bearer {t}\r\n"));
@@ -482,8 +494,7 @@ impl GateClient for UdsGateClient {
                     "/v1/context/check",
                     Some(&body),
                     true,
-                    self.target_resolution
-                        && matches!(request, ContextCheckRequest::BeforeSend { .. }),
+                    matches!(request, ContextCheckRequest::BeforeSend { .. }),
                 )
                 .await?;
             if !(200..300).contains(&status) {

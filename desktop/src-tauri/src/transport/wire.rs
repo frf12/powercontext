@@ -1063,6 +1063,7 @@ pub struct ContextProtectionCapabilitiesLimits {
     pub dependencies: i64,
     #[serde(rename = "send_seconds")]
     pub send_seconds: i64,
+    /// Response correlation window in seconds for two-phase checks, including older clients. It does not apply to a send granted gateway_finalization.
     #[serde(rename = "correlate_seconds")]
     pub correlate_seconds: i64,
     /// The effective estimated-token limit of one Atomic Memory model input, including a deployment override. A gateway sizes each captured Source against it. Absent when the runtime does not report the limit.

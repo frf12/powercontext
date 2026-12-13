@@ -256,6 +256,7 @@ fn raw_response() -> SendOutcome {
 fn result(phase: CheckPhase, decision: CheckDecision, reasons: &[&str]) -> ContextCheckResult {
     ContextCheckResult {
         early_release: false,
+        gateway_finalization: false,
         schema: pc_gateway_types::CONTEXT_CHECK_SCHEMA.into(),
         phase,
         decision,
@@ -1181,6 +1182,69 @@ async fn definite_not_sent_retry_uses_the_newly_approved_destination() {
 }
 
 #[tokio::test]
+async fn only_the_successful_send_can_delegate_finalization() {
+    for (managed, enforcing, early, granted, delegated) in [
+        (true, false, true, true, true),
+        (true, false, true, false, false),
+        (true, false, false, true, false),
+        (false, false, true, true, false),
+        (true, true, true, true, false),
+    ] {
+        let mut first = result(CheckPhase::BeforeSend, CheckDecision::Allow, &[]);
+        first.early_release = true;
+        first.gateway_finalization = !granted;
+        let mut second = result(CheckPhase::BeforeSend, CheckDecision::Allow, &[]);
+        second.binding = Some("retry-binding".into());
+        second.early_release = early;
+        second.gateway_finalization = granted;
+        let refusal = result(
+            CheckPhase::BeforeRelease,
+            CheckDecision::Withhold,
+            &["refused"],
+        );
+        let (executor, renderer, _, gate) = harness(
+            vec![Ok(first), Ok(second), Ok(refusal)],
+            vec![
+                SendOutcome::NotSent(pc_gateway_transport::NotSentReason::ConnectRefused),
+                chat_final_response("answer"),
+            ],
+            2,
+        );
+        let executor = executor
+            .with_core_enforcement(enforcing)
+            .with_gateway_managed_response(managed);
+        let mut request = call();
+        request.sediment = true;
+        let outcome = executor
+            .run(
+                request_control(),
+                request,
+                &RendererRef(renderer),
+                &NoopEvidenceSink,
+            )
+            .await;
+        let checks = gate.seen.lock().unwrap();
+        assert_eq!(checks[0].0, CheckPhase::BeforeSend);
+        assert_eq!(checks[1].0, CheckPhase::BeforeSend);
+        if delegated {
+            assert!(matches!(
+                outcome,
+                ManagedOutcome::Released { binding: None, .. }
+            ));
+            assert_eq!(checks.len(), 2);
+            assert_eq!(gate.captured.lock().unwrap().len(), 1);
+        } else {
+            assert!(matches!(outcome, ManagedOutcome::Withheld { .. }));
+            assert_eq!(
+                checks[2],
+                (CheckPhase::BeforeRelease, "retry-binding".into())
+            );
+            assert!(gate.captured.lock().unwrap().is_empty());
+        }
+    }
+}
+
+#[tokio::test]
 async fn retry_without_a_valid_target_never_reuses_the_previous_admission() {
     for missing_target in [true, false] {
         let mut retry = result(CheckPhase::BeforeSend, CheckDecision::Allow, &[]);
@@ -1960,6 +2024,7 @@ async fn expired_send_verdict_never_sends() {
     let (executor, renderer, transport, _gate) = harness(
         vec![Ok(ContextCheckResult {
             early_release: false,
+            gateway_finalization: false,
             valid_until: "2000-01-01T00:00:00Z".into(), // 已过期
             ..result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])
         })],
@@ -2029,6 +2094,7 @@ async fn release_expired_after_capture_withholds() {
             Ok(result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])),
             Ok(ContextCheckResult {
                 early_release: false,
+                gateway_finalization: false,
                 valid_until: "2000-01-01T00:00:00Z".into(), // release 过期
                 ..result(CheckPhase::BeforeRelease, CheckDecision::Allow, &[])
             }),
@@ -2061,6 +2127,7 @@ async fn empty_valid_until_never_sends() {
     let (executor, renderer, transport, _gate) = harness(
         vec![Ok(ContextCheckResult {
             early_release: false,
+            gateway_finalization: false,
             valid_until: "".into(), // 空字符串 = Core 侧字段缺失或被中间层改写
             ..result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])
         })],
@@ -2089,6 +2156,7 @@ async fn malformed_valid_until_never_sends() {
         let (executor, renderer, transport, _gate) = harness(
             vec![Ok(ContextCheckResult {
                 early_release: false,
+                gateway_finalization: false,
                 valid_until: bad.into(),
                 ..result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])
             })],
@@ -2129,6 +2197,7 @@ async fn capture_duration_expires_deadline_withholds_release() {
             // capture 后 now >= deadline 为 true——由于时间流逝）。
             Ok(ContextCheckResult {
                 early_release: false,
+                gateway_finalization: false,
                 valid_until: chrono_now_rfc3339_plus_ms(0), // 立即过期
                 ..result(CheckPhase::BeforeRelease, CheckDecision::Allow, &[])
             }),
@@ -2321,6 +2390,7 @@ async fn allow_with_incomplete_coverage_pauses() {
     let (executor, renderer, transport, _gate) = harness(
         vec![Ok(ContextCheckResult {
             early_release: false,
+            gateway_finalization: false,
             coverage: pc_gateway_types::ContextCheckCoverage {
                 profile: "text-and-tools.v1".into(),
                 complete: false, // ← 不完整覆盖
@@ -2351,6 +2421,7 @@ async fn allow_without_binding_pauses() {
     let (executor, renderer, transport, _gate) = harness(
         vec![Ok(ContextCheckResult {
             early_release: false,
+            gateway_finalization: false,
             binding: None, // ← 缺失许可凭证
             ..result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])
         })],
@@ -2405,6 +2476,7 @@ async fn allow_with_wrong_schema_pauses() {
     let (executor, renderer, transport, _gate) = harness(
         vec![Ok(ContextCheckResult {
             early_release: false,
+            gateway_finalization: false,
             schema: "evil-schema-v99".into(),
             ..result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])
         })],
@@ -2434,6 +2506,7 @@ async fn release_allow_with_incomplete_coverage_pauses() {
             Ok(result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])),
             Ok(ContextCheckResult {
                 early_release: false,
+                gateway_finalization: false,
                 coverage: pc_gateway_types::ContextCheckCoverage {
                     profile: "text-and-tools.v1".into(),
                     complete: false,
@@ -3698,6 +3771,7 @@ fn allow_runs_with_fresh_release_bindings(n: usize) -> Vec<Result<ContextCheckRe
                 Ok(result(CheckPhase::BeforeSend, CheckDecision::Allow, &[])),
                 Ok(ContextCheckResult {
                     early_release: false,
+                    gateway_finalization: false,
                     binding: Some(format!("release-{i}")),
                     ..result(CheckPhase::BeforeRelease, CheckDecision::Allow, &[])
                 }),
@@ -3889,6 +3963,41 @@ async fn without_a_conversation_identical_turns_are_never_merged() {
                 &NoopEvidenceSink,
             )
             .await;
+    }
+    let ids = captured_ids(&gate);
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+}
+
+#[tokio::test]
+async fn delegated_captures_without_a_conversation_do_not_merge_identical_turns() {
+    let mut send = result(CheckPhase::BeforeSend, CheckDecision::Allow, &[]);
+    send.early_release = true;
+    send.gateway_finalization = true;
+    let (executor, renderer, _, gate) = harness(
+        vec![Ok(send.clone()), Ok(send)],
+        vec![chat_final_response("done"), chat_final_response("done")],
+        1,
+    );
+    let executor = executor
+        .with_core_enforcement(false)
+        .with_gateway_managed_response(true);
+    for _ in 0..2 {
+        let mut request = call();
+        request.sediment = true;
+        request.conversation_id = None;
+        let outcome = executor
+            .run(
+                request_control(),
+                request,
+                &RendererRef(renderer.clone()),
+                &NoopEvidenceSink,
+            )
+            .await;
+        assert!(matches!(
+            outcome,
+            ManagedOutcome::Released { binding: None, .. }
+        ));
     }
     let ids = captured_ids(&gate);
     assert_eq!(ids.len(), 2);

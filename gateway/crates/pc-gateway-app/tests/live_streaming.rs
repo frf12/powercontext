@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use std::{
     process::{Child, Command, Stdio},
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, LazyLock, Mutex,
     },
     time::Duration,
@@ -53,6 +53,7 @@ const RECALL_QUERY: &str = "what the earlier turn settled";
 
 struct Core {
     early_release: bool,
+    delegate: AtomicBool,
     capture_delay: Duration,
     /// The provider endpoint this Core approves, when it is the one that names the destination.
     target: Option<String>,
@@ -61,7 +62,11 @@ struct Core {
     captures: Mutex<Vec<Value>>,
 }
 
-async fn check(State(core): State<Arc<Core>>, Json(request): Json<Value>) -> Json<Value> {
+async fn check(
+    State(core): State<Arc<Core>>,
+    headers: axum::http::HeaderMap,
+    Json(request): Json<Value>,
+) -> Json<Value> {
     let phase = request["phase"].as_str().unwrap().to_owned();
     core.checks.lock().unwrap().push(request);
     let mut verdict = json!({
@@ -73,6 +78,10 @@ async fn check(State(core): State<Arc<Core>>, Json(request): Json<Value>) -> Jso
     if phase == "before_send" {
         if core.early_release {
             verdict["early_release"] = json!(true);
+            if core.delegate.load(Ordering::SeqCst) {
+                assert_eq!(headers["x-powercontext-gateway-finalization"], "true");
+                verdict["gateway_finalization"] = json!(true);
+            }
         }
         if let Some(target) = &core.target {
             verdict["target_endpoint"] = json!(target);
@@ -173,6 +182,7 @@ impl Gateway {
         );
         let core = Arc::new(Core {
             early_release,
+            delegate: AtomicBool::new(false),
             capture_delay,
             target: follow_up_on_bound_target.then(|| provider_url.clone()),
             checks: Mutex::default(),
@@ -1048,4 +1058,62 @@ async fn terminal_usage_survives_a_broken_http_trailer_without_resending_or_capt
     assert_ne!(call["terminal"], "release_authorized");
     assert_eq!(gateway.captures(), 0);
     assert_accounting(&gateway).await;
+}
+
+#[tokio::test]
+async fn delegated_streams_and_json_finalize_without_a_release_rpc_and_keep_cache_usage() {
+    const USAGE: &str = "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":913,\"completion_tokens\":25,\"prompt_tokens_details\":{\"cached_tokens\":768}}}\n\n";
+    static JSON: LazyLock<String> = LazyLock::new(|| {
+        let terminal: Value =
+            serde_json::from_str(TERMINAL.split_once("data: ").unwrap().1).unwrap();
+        terminal["response"].to_string()
+    });
+    for (chat, stream, chunks) in [
+        (true, true, vec![ROLE, TEXT, STOP, USAGE, DONE]),
+        (false, true, vec![DELTA, TERMINAL]),
+        (false, false, vec![JSON.as_str()]),
+    ] {
+        let gateway = Gateway::start_as(true, false, Duration::ZERO, false, true).await;
+        gateway.core.delegate.store(true, Ordering::SeqCst);
+        let turn = if chat {
+            gateway.turn()
+        } else {
+            gateway.responses(stream)
+        };
+        let mime = if stream {
+            "text/event-stream"
+        } else {
+            "application/json"
+        };
+        gateway.provide([Step::Head(200, mime)]);
+        if stream {
+            gateway.provide((0..COMMENT_COUNT).map(|_| Step::Chunk(&COMMENT)));
+        }
+        gateway.provide(chunks.iter().copied().map(Step::Chunk));
+        gateway.provide([Step::End]);
+        let response = turn.await.unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["content-type"], mime);
+        let actual = response.bytes().await.unwrap();
+        let tail = chunks.concat();
+        assert!(actual.ends_with(tail.as_bytes()));
+        assert_eq!(
+            actual.len(),
+            tail.len()
+                + if stream {
+                    COMMENT_COUNT * COMMENT.len()
+                } else {
+                    0
+                }
+        );
+        let call = gateway.call().await;
+        assert_eq!(call["terminal"], "release_authorized");
+        assert!(call["release_decision_ms"].is_null());
+        assert!(call["release_authorized_ms"].is_number());
+        assert_eq!(gateway.release_checks(), 0);
+        assert_eq!(gateway.core.checks.lock().unwrap().len(), 1);
+        assert_eq!(gateway.sent.lock().unwrap().len(), 1);
+        assert_prefix_capture(&gateway, "forwarded");
+        assert_accounting(&gateway).await;
+    }
 }

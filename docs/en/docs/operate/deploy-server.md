@@ -187,7 +187,7 @@ Do not route Core's own generation through automatic Gateway recall or capture w
 
 ### Gateway request Scope
 
-Send `X-PowerContext-Scope-ID` on `/gateway/v1/chat/completions` or `/gateway/v1/responses` to select the Scope for recall, both Core checks, and turn capture. Send one Scope ID of 1–256 visible ASCII characters, excluding commas. An invalid or repeated value returns HTTP 400 with `invalid_scope_id`. When the header is absent, the Gateway uses `PC_GATEWAY_DEFAULT_SCOPE` (defaults to `gateway:default`). Clients should send the same Scope on every request in a conversation. The Gateway partitions prepared context replay by Scope and conversation ID.
+Send `X-PowerContext-Scope-ID` on `/gateway/v1/chat/completions` or `/gateway/v1/responses` to select the Scope for recall, Core checks and turn capture. Send one Scope ID of 1–256 visible ASCII characters, excluding commas. An invalid or repeated value returns HTTP 400 with `invalid_scope_id`. When the header is absent, the Gateway uses `PC_GATEWAY_DEFAULT_SCOPE` (defaults to `gateway:default`). Clients should send the same Scope on every request in a conversation. The Gateway partitions prepared context replay by Scope and conversation ID.
 
 Use a Gateway with clients trusted to select the Scopes available to its Core credential. Core checks access under that credential according to its configured access mode. A client or a trusted proxy can set the header on each request.
 
@@ -218,7 +218,7 @@ Set `PC_GATEWAY_INJECTION_CODE=on` to include code evidence from the Scope's cod
 
 Set `PC_GATEWAY_CONTEXT_DISAMBIGUATION=on` and restart the Gateway to let a model resolve follow-up references before recall. This option defaults to `off` and applies to the Chat and Responses routes using API upstreams. It requires context injection. A new user turn with text and no replay entry adds up to one call to the same upstream and model. Tool continuations, internal requests, replay hits, and requests that reference provider-managed history bypass disambiguation.
 
-The auxiliary request retains the conversation prefix and appends a decision instruction. Its output can select a retrieval query or skip recall. Chat auxiliary requests ask the provider for a JSON object, and the Gateway validates the decision before using it. The main request keeps the user's original wording. Both calls receive independent Core send and release checks. The auxiliary call has up to eight seconds within the parent deadline. If it fails or the decision cannot be parsed, the Gateway uses the original query while the parent request is still active. A handoff with an uncertain outcome is never repeated. Actual cache reuse, latency and cost depend on the provider and the request.
+The auxiliary request retains the conversation prefix and appends a decision instruction. Its output can select a retrieval query or skip recall. Chat auxiliary requests ask the provider for a JSON object, and the Gateway validates the decision before using it. The main request keeps the user's original wording. Core authorizes each call independently. Any required release checks also run separately. The auxiliary call has up to eight seconds within the parent deadline. If it fails or the decision cannot be parsed, the Gateway uses the original query while the parent request is still active. A handoff with an uncertain outcome is never repeated. Actual cache reuse, latency and cost depend on the provider and the request.
 
 ### Gateway instruction
 
@@ -234,9 +234,13 @@ With protection `disabled`, Core grants `early_release: true` on each allowed `b
 
 - **Responses** requires `context_protection.limits.gateway_managed_response=true` at startup. The gateway requests a stream and forwards the provider's original events on `/gateway/v1/responses` for API-key upstreams and Codex, Kimi and Copilot subscriptions.
 - **Chat Completions** supports live delivery on `/gateway/v1/chat/completions` for API-key upstreams, including with older Core versions that grant early release. When Core also advertises `gateway_managed_response=true`, Copilot, Grok, Qwen and Kimi subscriptions can stream native Chat replies.
-- **Buffered delivery** applies to non-streaming requests, upstream JSON fallback, errors and conversions such as Grok tool-name restoration. Without permission or in `shadow`, `advisory` or `enforcing` mode, the gateway also waits for the full response and Core approval. Streaming Responses clients receive approved JSON as replayed SSE. Restart the gateway after changing Core's mode or upgrading Core.
+- **Buffered delivery** applies to non-streaming requests, upstream JSON fallback, errors and conversions such as Grok tool-name restoration. With no early-release permission or in `shadow`, `advisory` or `enforcing` mode, the gateway waits for the complete reply and Core approval before delivery. Streaming Responses clients receive the buffered JSON as replayed SSE. Restart the gateway after changing Core's mode or upgrading Core.
 
-When Core delegates response handling and grants early release, the gateway processes Responses SSE and live Chat one event at a time. It keeps the information needed for the final JSON without retaining the whole SSE stream. For Responses it uses the terminal response, reconstructing an empty `output` from completed items or text deltas when possible. For Chat it assembles the choices from their deltas. After live delivery the gateway submits the complete final JSON and request binding to `before_release` and can capture the completed turn. A missing or invalid final reply, a failed check or an unavailable Core prevents capture without undoing delivery.
+When Core delegates response handling and grants early release, the gateway processes Responses SSE and live Chat one event at a time. It keeps the information needed for the final JSON without retaining the whole SSE stream. For Responses it uses the terminal response, reconstructing an empty `output` from completed items or text deltas when possible. For Chat it assembles the choices from their deltas. The gateway never captures a missing or invalid final reply.
+
+When startup discovery confirms a non-enforcing Core with `gateway_managed_response=true`, the gateway sends `X-PowerContext-Gateway-Finalization: true` on `before_send`. If the allow returns both `early_release: true` and `gateway_finalization: true`, the gateway skips `before_release` for that attempt. This also applies to buffered replies. The gateway preserves upstream error statuses and uses the final response for optional capture of completed turns. Core checks `scope.contribute` on write. Capture failure does not prevent delivery.
+
+Without this grant, the gateway submits the complete response and request binding to `before_release`, even if Core allowed live delivery. A failed check prevents capture and blocks buffered delivery. It cannot undo content already forwarded.
 
 [Usage accounting](gateway-evidence.md) reads SSE events independently and switches to incremental JSON decoding for individual events over 32 MiB. Reported input, output and cached input remain available even if capture fails. Unavailable counts stay unknown.
 
@@ -254,7 +258,7 @@ Continuous model output has no fixed total duration. The gateway applies separat
 | Enqueue a chunk for live delivery | 180 seconds per blocked write |
 | Call Core | 10 seconds per HTTP operation or 30 seconds per UDS operation, within the remaining local budget |
 
-Core can correlate a response with the approved request for one hour in `disabled` mode and five minutes in other modes. This window does not extend send or prepared-context permissions. If the window expires during live delivery, forwarding continues but the final check fails and the turn cannot be captured. See [context protection](context-protection.md).
+Gateway finalization has no response correlation deadline. When `before_release` is required, this Core allows five minutes from send approval for correlation. Older Core versions use their own deadlines. This window does not extend send or prepared-context permissions. See [context protection](context-protection.md).
 
 ### Gateway byte capacity
 
@@ -328,7 +332,7 @@ holds for turns with substantial tool output, and stops holding as a long conver
 and the Source's provenance to `POST /gateway/v1/extract`. The gateway appends them as one user message after the
 kept request and response, disables tool selection for the extraction, and sends it to the agent's own target and account.
 The request preserves cache-related fields such as tools, `prompt_cache_key`, reasoning settings, and response format.
-The request passes the Server's normal `before_send` and `before_release` checks. The prefix holds the
+The extraction request needs its own `before_send` approval and any required `before_release` check. The prefix holds the
 memory blocks the gateway injected; the extraction instruction states that content between `BEGIN_POWERCONTEXT_*` and
 `END_POWERCONTEXT_*` markers is not evidence for the turn. An enforcing Server withholds a
 request that replays the provider's encrypted reasoning, so with Codex and similar clients extraction then falls back

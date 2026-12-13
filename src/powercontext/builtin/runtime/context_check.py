@@ -42,9 +42,11 @@ from powercontext.builtin.runtime.errors import InvalidRuntimeRequestError
 from powercontext.errors import PowerContextError
 
 SEND_VALIDITY = timedelta(seconds=60)
+RESPONSE_CORRELATION = timedelta(minutes=5)
 MAX_CHECK_BODY_BYTES = 1_048_576
 MAX_PREPARED_CONTEXTS = 16
 _SEND_PURPOSE = "context-check.before_send"
+_GATEWAY_SEND_PURPOSE = "context-check.gateway_send"
 _RELEASE_PURPOSE = "context-check.before_release"
 _MARKERS = ("BEGIN_POWERCONTEXT_PREPARED_CONTEXT_V1", "BEGIN_POWERCONTEXT_PREPARED_TEXT_V1")
 _ALLOWED_HEADERS = frozenset({"content-type", "anthropic-version", "anthropic-beta"})
@@ -52,12 +54,7 @@ _GOOGLE_LOCATION = re.compile(r"^/request/contents/(0|[1-9][0-9]*)/parts/(0|[1-9
 _MESSAGE_LOCATION = re.compile(r"^/(messages|input)/(0|[1-9][0-9]*)/content(?:/(0|[1-9][0-9]*)/text)?$")
 
 
-_ReuseValidator: TypeAlias = Callable[[str, datetime | None], Awaitable[ValidatedContextReuse]]
-
-
-def response_correlation(config: InferenceProtectionConfig) -> timedelta:
-    """Bound final response correlation independently of permission to send or reuse."""
-    return timedelta(hours=1) if config.mode == "disabled" else timedelta(minutes=5)
+_ReuseValidator: TypeAlias = Callable[[str], Awaitable[ValidatedContextReuse]]
 
 
 def check_body_limit(config: InferenceProtectionConfig, phase: PrivacyPhase) -> int | None:
@@ -156,6 +153,7 @@ class ContextCheckResult(_CheckModel):
     correlate_until: datetime | None = None
     binding: str | None = None
     early_release: bool | None = None
+    gateway_finalization: bool | None = None
     target_endpoint: str | None = None
     target_protocol: str | None = None
 
@@ -355,7 +353,7 @@ async def _validate_prepared(
         if bounds and item.location.start_byte < bounds[-1][1]:
             raise InvalidRuntimeRequestError("context-location-overlap")
         actual = _located_bytes(text, item.location)
-        verified = await validate_reuse(item.binding, None)
+        verified = await validate_reuse(item.binding)
         if len(actual) != verified.content_bytes or sha256(actual).hexdigest() != verified.content_digest:
             raise InvalidRuntimeRequestError("context-location-content")
         if verified.trust != "historical-data":
@@ -375,7 +373,6 @@ async def _correlate(
     scope_id: str,
     binding_identity: str,
     fingerprint: str,
-    config: InferenceProtectionConfig,
     now: datetime,
     validate_reuse: _ReuseValidator,
 ) -> None:
@@ -391,20 +388,10 @@ async def _correlate(
     retained = granted.get("prepared_bindings")
     if not isinstance(retained, list) or len(retained) > MAX_PREPARED_CONTEXTS:
         raise ContextBindingError("context-binding-invalid")
-    # Only a fresh, authenticated send binding can attest that these exact proofs
-    # were valid at admission. Legacy bindings still require unexpired reuse proofs.
-    admitted_at = None
-    if config.mode == "disabled" and "prepared_validated_at" in granted:
-        try:
-            admitted_at = datetime.fromisoformat(granted["prepared_validated_at"])
-        except (TypeError, ValueError):
-            raise ContextBindingError("context-binding-invalid") from None
-        if admitted_at.tzinfo is None or admitted_at > now:
-            raise ContextBindingError("context-binding-invalid")
     for binding in retained:
         if not isinstance(binding, str):
             raise ContextBindingError("context-binding-invalid")
-        await validate_reuse(binding, admitted_at)
+        await validate_reuse(binding)
 
 
 def _target_rejection(
@@ -451,6 +438,7 @@ async def check_context(
     now: datetime,
     validate_reuse: _ReuseValidator,
     resolve_target: bool = False,
+    gateway_finalization: bool = False,
 ) -> ContextCheckResult:
     """Check complete final bytes under current authorization supplied by the owner."""
     now = now.astimezone(UTC)
@@ -496,13 +484,14 @@ async def check_context(
                 scope_id=scope_id,
                 binding_identity=binding_identity,
                 fingerprint=fingerprint,
-                config=config,
                 now=now,
                 validate_reuse=validate_reuse,
             )
     except (ContextBindingError, ContextReuseError):
         return _withheld(request, config, now, "context-refresh-required")
-    correlate_until = now + response_correlation(config) if request.phase == "before_send" else None
+    early_release = request.phase == "before_send" and config.mode == "disabled"
+    delegated = early_release and gateway_finalization
+    correlate_until = None
     granted: dict[str, object] = {
         "phase": request.phase,
         "identity": binding_identity,
@@ -514,19 +503,20 @@ async def check_context(
     }
     if isinstance(request, CheckContextBeforeSend):
         target = config.targets[request.target_profile]
-        granted["prepared_bindings"] = [item.binding for item in request.prepared_contexts]
-        if config.mode == "disabled" and request.prepared_contexts:
-            granted["prepared_validated_at"] = now.isoformat()
         granted["endpoint"] = target.endpoint
+        if delegated:
+            # A send-only binding cannot open as a two-phase approval, even before its send deadline.
+            purpose = _GATEWAY_SEND_PURPOSE
+        else:
+            purpose = _SEND_PURPOSE
+            correlate_until = now + RESPONSE_CORRELATION
+            granted["prepared_bindings"] = [item.binding for item in request.prepared_contexts]
     else:
+        purpose = _RELEASE_PURPOSE
         target = None
         granted["request_digest"] = sha256(request.request_binding.encode()).hexdigest()
     try:
-        binding = codec.seal(
-            granted,
-            purpose=_SEND_PURPOSE if request.phase == "before_send" else _RELEASE_PURPOSE,
-            expires_at=correlate_until or deadline,
-        )
+        binding = codec.seal(granted, purpose=purpose, expires_at=correlate_until or deadline)
     except ContextBindingError:
         return _withheld(request, config, now, "binding-capacity-exceeded")
     return ContextCheckResult(
@@ -538,8 +528,8 @@ async def check_context(
         valid_until=deadline,
         correlate_until=correlate_until,
         binding=binding,
-        # Only the mode that inspects no response may let the executor forward one before it is complete.
-        early_release=True if request.phase == "before_send" and config.mode == "disabled" else None,
+        early_release=True if early_release else None,
+        gateway_finalization=True if delegated else None,
         target_endpoint=target.endpoint if resolve_target and target is not None else None,
         target_protocol=target.protocol if resolve_target and target is not None else None,
     )

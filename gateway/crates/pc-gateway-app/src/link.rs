@@ -49,6 +49,13 @@ impl CoreLink {
         }
     }
 
+    pub fn with_gateway_finalization(self, enabled: bool) -> Self {
+        match self {
+            Self::Uds(client) => Self::Uds(client.with_gateway_finalization(enabled)),
+            Self::Http(client) => Self::Http(client.with_gateway_finalization(enabled)),
+        }
+    }
+
     /// 只在 bound 部署请求 Core 解析批准目标。
     pub fn with_target_resolution(self, enabled: bool) -> Self {
         match self {

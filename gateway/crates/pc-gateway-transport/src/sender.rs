@@ -124,7 +124,7 @@ impl LiveResponse {
 /// 一次已获准的发送。
 #[derive(Debug, Clone)]
 pub struct AdmittedSend {
-    /// before_send allow 返回的不透明绑定字符串；必须原样用于 before_release。
+    /// before_send allow 返回的不透明绑定字符串。需要 before_release 时必须原样使用。
     pub binding: String,
     /// 最终获准字节（渲染产物，binding 绑定的就是这些字节）。
     pub payload: Bytes,

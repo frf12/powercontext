@@ -209,8 +209,8 @@ fn valid_continuation(messages: &[ContinuationMessage]) -> bool {
         })
 }
 
-/// 在保留的前缀后追加 Core 的抽取指令并发送。请求照常经过 before_send/before_release 检查，沿用原请求里注入块的
-/// 绑定与位置；不再注入、不沉淀、不保留前缀。前缀不可用时返回 404，由 Core 回退到普通抽取。
+/// 在保留的前缀后追加 Core 的抽取指令，沿用原请求中注入块的绑定与位置，重新取得发送与响应处理许可。
+/// 抽取请求不再注入、不沉淀、不保留前缀。前缀不可用时返回 404，由 Core 回退到普通抽取。
 pub async fn extract(
     State((state, _)): State<SharedProxy>,
     headers: HeaderMap,
