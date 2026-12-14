@@ -1,0 +1,31 @@
+gateway/crates/pc-gateway-transport/tests/codex_websocket.rs
+  s_a5cc5d31255792::t_ba1d74400debd5 25,61-72,296,460-463,469-503,509-555,560-565,576
+  s_a5cc5d31255792::t_bec357537a8162 456-459,464-468,504-508,556-559
+gateway/SUBSCRIPTIONS.md
+  s_a5cc5d31255792::t_dc956802d15f7b 87
+gateway/crates/pc-gateway-transport/src/codex_socket.rs
+  s_a5cc5d31255792::t_dc956802d15f7b 272,274
+  s_a5cc5d31255792::t_46daf75bfc3e33 234-236,242,255-258,260,263,265-266,270-271,273,275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b81c01f4f360670febf3606480e65b4eb7a7329c",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_46daf75bfc3e33": 27,
+    "t_ba1d74400debd5": 1,
+    "t_bec357537a8162": 1,
+    "t_dc956802d15f7b": 27
+  }
+}
