@@ -326,3 +326,134 @@ async fn ws_sse_delivers_content_before_completion_and_accounts_once() {
     let expected: Value = serde_json::from_str(END).unwrap();
     assert_eq!(resp.usage.as_ref(), expected["response"].get("usage"));
 }
+
+// Advance only while the peer is known to be waiting. Keep real time enabled
+// for loopback I/O so Tokio cannot auto-advance past an unread network packet.
+async fn quiet_period() {
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(35)).await;
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn quiet_codex_stream_keeps_its_tunnel_and_reuses_the_completed_response() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = ReqwestTransport::default()
+        .with_proxy(None)
+        .with_subscription_responses_sse(true)
+        .with_codex_websocket(true);
+    let (live, mut reader) = pc_gateway_transport::LiveOutput::channel();
+    let mut req = request(&listener, "t");
+    req.live = Some(live);
+    let mut next = request(&listener, "t");
+    let mut body: Value = serde_json::from_slice(&next.payload).unwrap();
+    let end: Value = serde_json::from_str(END).unwrap();
+    body["input"].as_array_mut().unwrap().extend([
+        end["response"]["output"][0].clone(),
+        json!({"role":"user","content":"again"}),
+    ]);
+    next.payload = body.to_string().into();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let provider = async {
+        let (socket, _) = listener.accept().await.unwrap();
+        let mut ws = accept_async(socket).await.unwrap();
+        assert!(ws.next().await.unwrap().unwrap().is_text());
+        ws.send(Message::text(r#"{"type":"response.created"}"#))
+            .await
+            .unwrap();
+        rx.await.unwrap();
+        // A quiet tunnel must see control traffic even while the model is silent.
+        for _ in 0..6 {
+            quiet_period().await;
+            let frame = tokio::time::timeout(Duration::from_secs(2), ws.next())
+                .await
+                .expect("idle tunnel expired without a keepalive")
+                .unwrap()
+                .unwrap();
+            assert!(
+                frame.is_ping(),
+                "a keepalive must not resend the model request"
+            );
+            ws.flush().await.unwrap();
+            // Synchronize with the reader before simulating another quiet interval.
+            ws.send(Message::Ping(bytes::Bytes::from_static(b"probe")))
+                .await
+                .unwrap();
+            assert!(ws.next().await.unwrap().unwrap().is_pong());
+        }
+        ws.send(Message::text(END)).await.unwrap();
+        let follow: Value =
+            serde_json::from_slice(&ws.next().await.unwrap().unwrap().into_data()).unwrap();
+        assert_eq!(follow["previous_response_id"], "resp_1");
+        assert_eq!(follow["input"].as_array().unwrap().len(), 1);
+        ws.send(Message::text(END)).await.unwrap();
+    };
+    let downstream = async {
+        let first = reader.next().await.unwrap();
+        assert!(String::from_utf8_lossy(&first).contains("response.created"));
+        tx.send(()).unwrap();
+        let last = reader.next().await.unwrap();
+        assert!(String::from_utf8_lossy(&last).contains("response.completed"));
+        assert!(reader.next().await.is_none());
+    };
+    let calls = async {
+        for turn in [req, next] {
+            let SendOutcome::Delivered(resp) = send(&client, turn, "scope").await else {
+                panic!("lost response on quiet connection")
+            };
+            assert_eq!(resp.usage.as_ref(), end["response"].get("usage"));
+        }
+    };
+    tokio::join!(provider, downstream, calls);
+}
+
+#[tokio::test]
+async fn websocket_control_frames_neither_extend_the_model_deadline_nor_trigger_replay() {
+    use pc_gateway_transport::SendIndeterminateReason;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = ReqwestTransport::new(Duration::from_secs(60))
+        .with_proxy(None)
+        .with_subscription_responses_sse(true)
+        .with_codex_websocket(true);
+    let (live, mut reader) = pc_gateway_transport::LiveOutput::channel();
+    let mut req = request(&listener, "t");
+    req.live = Some(live);
+    let provider = async {
+        let (socket, _) = listener.accept().await.unwrap();
+        let mut ws = accept_async(socket).await.unwrap();
+        assert!(ws.next().await.unwrap().unwrap().is_text());
+        ws.send(Message::text(r#"{"type":"response.created"}"#))
+            .await
+            .unwrap();
+        assert!(reader.next().await.is_some());
+        quiet_period().await;
+        assert!(ws.next().await.unwrap().unwrap().is_ping());
+        ws.flush().await.unwrap();
+        ws.send(Message::Ping(bytes::Bytes::from_static(b"probe")))
+            .await
+            .unwrap();
+        assert!(ws.next().await.unwrap().unwrap().is_pong());
+        quiet_period().await;
+        ws // Keep the connection open until the response deadline fires.
+    };
+    let combined = async { tokio::join!(provider, send(&client, req, "scope")) };
+    let (_ws, result) = tokio::time::timeout(Duration::from_secs(75), combined)
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            result,
+            SendOutcome::IncompleteResponse {
+                reason: SendIndeterminateReason::TimeoutAwaitingResponse,
+                response_first_byte_ms: Some(_),
+                ..
+            }
+        ),
+        "{result:?}"
+    );
+    assert!(
+        tokio::time::timeout(Duration::from_millis(40), listener.accept())
+            .await
+            .is_err()
+    );
+}

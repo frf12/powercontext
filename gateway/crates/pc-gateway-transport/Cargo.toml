@@ -38,3 +38,4 @@ libc = "0.2"
 
 [dev-dependencies]
 pc-gateway-evidence = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }

@@ -40,6 +40,7 @@ use tokio_tungstenite::{
 const STATE: &str = "x-codex-turn-state";
 const TASK: &str = "x-codex-turn-metadata";
 const MAX_IDLE: usize = 32;
+const QUIET: Duration = Duration::from_secs(30);
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const MAX_AGE: Duration = Duration::from_secs(55 * 60);
 const ROUTE_AGE: Duration = Duration::from_secs(2 * 60 * 60);
@@ -78,6 +79,26 @@ struct Connection {
     socket: Socket,
     opened: Instant,
     previous: Option<Previous>,
+}
+
+impl Connection {
+    // TCP keepalives can end at a local proxy. A WebSocket ping crosses the
+    // tunnel, but neither a ping nor a pong counts as a model event. The
+    // caller still owns the first-event, read-idle and pool expiry deadlines.
+    async fn read_frame(&mut self) -> Result<Message, SendIndeterminateReason> {
+        use SendIndeterminateReason::LostAfterHandoff;
+        loop {
+            match tokio::time::timeout(QUIET, self.socket.next()).await {
+                Ok(Some(Ok(frame))) => return Ok(frame),
+                Ok(_) => return Err(LostAfterHandoff),
+                Err(_) => self
+                    .socket
+                    .send(Message::Ping(Bytes::new()))
+                    .await
+                    .map_err(|_| LostAfterHandoff)?,
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -219,9 +240,9 @@ impl Route {
                 tokio::select! {
                     biased;
                     _ = tokio::time::sleep_until(expires) => break,
-                    frame = conn.socket.next() => match frame {
-                        Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
-                        Some(Ok(Message::Text(text))) if is_trailing_control(&text) => continue,
+                    frame = conn.read_frame() => match frame {
+                        Ok(Message::Ping(_) | Message::Pong(_)) => continue,
+                        Ok(Message::Text(text)) if is_trailing_control(&text) => continue,
                         _ => break,
                     },
                     result = &mut requested => {
@@ -393,14 +414,7 @@ impl Exchange {
     async fn event(&mut self) -> Result<Value, SendIndeterminateReason> {
         use SendIndeterminateReason::LostAfterHandoff;
         loop {
-            let msg = self
-                .conn
-                .socket
-                .next()
-                .await
-                .ok_or(LostAfterHandoff)?
-                .map_err(|_| LostAfterHandoff)?;
-            let text = match msg {
+            let text = match self.conn.read_frame().await? {
                 Message::Text(text) => text,
                 Message::Ping(_) | Message::Pong(_) => continue,
                 _ => return Err(LostAfterHandoff),
