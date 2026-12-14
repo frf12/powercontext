@@ -85,6 +85,76 @@ async fn read_headers(listener: &TcpListener) -> (String, BufReader<TcpStream>) 
 const END: &str = r#"{"type":"response.completed","response":{"id":"resp_1","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}],"usage":{"input_tokens":28,"output_tokens":3,"input_tokens_details":{"cached_tokens":12}}}}"#;
 
 #[tokio::test]
+async fn broken_upgrade_recovers_before_the_only_create() {
+    for stall in [true, false] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let client = ReqwestTransport::default()
+            .with_proxy(None)
+            .with_subscription_responses_sse(true)
+            .with_codex_websocket(true);
+        let provider = async {
+            let (head, mut peer) = read_headers(&listener).await;
+            assert!(head.starts_with("GET "));
+            assert!(!head.to_ascii_lowercase().contains("content-length:"));
+            if stall {
+                tokio::time::pause();
+                tokio::time::advance(Duration::from_secs(16)).await;
+                tokio::time::resume();
+                assert_eq!(peer.read(&mut [0u8; 1]).await.unwrap(), 0);
+            }
+            drop(peer);
+            // A transport break before the upgrade response must not force a
+            // full POST on the new connection. Only a valid upgrade gets input.
+            let (peer, _) = listener.accept().await.unwrap();
+            let mut ws = accept_async(peer).await.unwrap();
+            let frame = ws.next().await.unwrap().unwrap();
+            let body: Value = serde_json::from_slice(&frame.into_data()).unwrap();
+            assert_eq!(body["type"], "response.create");
+            assert_eq!(body["input"][0]["content"], "hello");
+            ws.send(Message::text(END)).await.unwrap();
+        };
+        let (_, result) = tokio::time::timeout(Duration::from_secs(40), async {
+            tokio::join!(provider, send(&client, request(&listener, "one"), "scope"))
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, SendOutcome::Delivered(_)));
+    }
+}
+
+#[tokio::test]
+async fn repeated_upgrade_transport_failure_uses_one_http_post() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = transport();
+    let provider = async {
+        for _ in 0..2 {
+            let (head, peer) = read_headers(&listener).await;
+            assert!(head.starts_with("GET "));
+            drop(peer);
+        }
+        let (head, mut peer) = read_headers(&listener).await;
+        assert!(head.starts_with("POST "));
+        let expected = request(&listener, "one").payload;
+        let mut body = vec![0; expected.len()];
+        peer.read_exact(&mut body).await.unwrap();
+        assert_eq!(body, expected);
+        // Losing the POST after the upload must never start a new handshake.
+        drop(peer);
+    };
+    let (_, result) = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::join!(provider, send(&client, request(&listener, "one"), "scope"))
+    })
+    .await
+    .unwrap();
+    assert!(matches!(result, SendOutcome::Indeterminate(_)));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(40), listener.accept())
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
 async fn upgrade_refusal_uses_full_http_and_routes_only_the_same_task() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let client = transport();

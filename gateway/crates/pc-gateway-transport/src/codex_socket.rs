@@ -40,6 +40,7 @@ use tokio_tungstenite::{
 const STATE: &str = "x-codex-turn-state";
 const TASK: &str = "x-codex-turn-metadata";
 const MAX_IDLE: usize = 32;
+const UPGRADE_WAIT: Duration = Duration::from_secs(15);
 const QUIET: Duration = Duration::from_secs(30);
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const MAX_AGE: Duration = Duration::from_secs(55 * 60);
@@ -263,11 +264,7 @@ impl Route {
 
     /// Reuse the real HTTP client for CONNECT, TLS, target and proxy selection.
     /// No prompt bytes accompany this GET. Only a verified 101 can carry a model frame.
-    async fn open(
-        &self,
-        client: &Client,
-        req: &Request,
-    ) -> Option<(Connection, Option<header::HeaderValue>)> {
+    async fn probe(client: &Client, req: &Request) -> Option<(Response, String)> {
         let key = generate_key();
         let mut upgrade = client
             .get(req.url().clone())
@@ -286,7 +283,25 @@ impl Route {
                 upgrade = upgrade.header(name, value);
             }
         }
-        let response = upgrade.send().await.ok()?;
+        let response = tokio::time::timeout(UPGRADE_WAIT, upgrade.send())
+            .await
+            .ok()?
+            .ok()?;
+        Some((response, key))
+    }
+
+    async fn open(
+        &self,
+        client: &Client,
+        req: &Request,
+    ) -> Option<(Connection, Option<header::HeaderValue>)> {
+        // If the body-free GET never received headers, try one fresh connection
+        // before falling back to a full POST. A refusal or invalid 101 is final.
+        // This path cannot be entered again after writing a model frame.
+        let (response, key) = match Self::probe(client, req).await {
+            Some(upgrade) => upgrade,
+            None => Self::probe(client, req).await?,
+        };
         if response.status() != 101 {
             if matches!(
                 response.status().as_u16(),
@@ -362,12 +377,10 @@ impl Route {
         };
         let (mut conn, handshake_state) = match self.take().await {
             Some(kept) => (kept, None),
-            None => {
-                match tokio::time::timeout(Duration::from_secs(10), self.open(client, req)).await {
-                    Ok(Some(opened)) => opened,
-                    _ => return Ok(None),
-                }
-            }
+            None => match tokio::time::timeout(UPGRADE_WAIT * 2, self.open(client, req)).await {
+                Ok(Some(opened)) => opened,
+                _ => return Ok(None),
+            },
         };
         // The handshake itself may establish the turn state for the first create.
         // A previously issued state for this turn still takes precedence.
