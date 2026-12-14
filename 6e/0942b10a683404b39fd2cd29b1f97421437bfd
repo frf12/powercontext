@@ -1,0 +1,40 @@
+integrations/dsh/plugins/powercontext/src/errors.ts
+  s_dd718a55552956::t_acec9afde8cba3 24-35
+integrations/dsh/plugins/powercontext/src/recall.ts
+  s_dd718a55552956::t_acec9afde8cba3 92-99,101
+integrations/dsh/plugins/powercontext/tests/registry.spec.ts
+  s_dd718a55552956::t_acec9afde8cba3 1-15
+integrations/dsh/plugins/powercontext/tests/e2e/call-through.spec.ts
+  s_dd718a55552956::t_9812c2044ee1ae 40,51,56,115-124,126,154-155,195
+  s_dd718a55552956::t_5c8cddf34d2bde 291,297,304-308,349
+integrations/dsh/plugins/powercontext/tests/recall-query.spec.ts
+  s_dd718a55552956::t_9812c2044ee1ae 57-66
+integrations/dsh/plugins/powercontext/src/index.ts
+  s_dd718a55552956::t_acec9afde8cba3 18,31,39,236-237,240-243,246-249,255
+integrations/dsh/plugins/powercontext/scripts/check-registry.mjs
+  s_dd718a55552956::t_acec9afde8cba3 1-15
+integrations/dsh/plugins/powercontext/tests/pack-release.test.mjs
+  s_dd718a55552956::t_3db752117228a3 22,56-59
+  s_dd718a55552956::t_acec9afde8cba3 1-15
+  s_dd718a55552956::t_26cdffe05f4aa3 28
+integrations/cindy/plugins/powercontext-hooks/node/worker.cjs
+  s_dd718a55552956::t_b8200d6e375492 18,26-34
+integrations/dsh/plugins/powercontext/lib/index.js
+  s_dd718a55552956::t_4daf80518a2adf 34-42,4325-4331,4333,5757,5914-5915,5918-5921,5927-5929,5935
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6e0942b10a683404b39fd2cd29b1f97421437bfd",
+  "prompts": {},
+  "sessions": {
+    "s_dd718a55552956": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ab78-7a60-76c2-b2ed-ff4f3e121e7c",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

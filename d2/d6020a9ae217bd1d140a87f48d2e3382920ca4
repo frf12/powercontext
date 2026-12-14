@@ -1,0 +1,83 @@
+integrations/dsh/plugins/powercontext/tests/runtime/acceptance/2026-11-05.md
+  s_dd718a55552956::t_cc13c93b301be6 4-6
+  s_dd718a55552956::t_3e58145e9fe652 1-3,7-45
+integrations/dsh/plugins/powercontext/scripts/pack-release.mjs
+  s_dd718a55552956::t_cc13c93b301be6 36
+  s_dd718a55552956::t_0380cc0a51e04f 17,19-20,25,27-29,32-35,37-39,42-44,46
+  s_dd718a55552956::t_01d0e7c07f97b3 18,40-41
+docs/en/development/releasing.md
+  s_dd718a55552956::t_138538a97feb30 130-186,130-132,134-186
+  s_dd718a55552956::t_e8cb9e5b4693b1 78,100
+docs/zh/docs/integrations/dsh.md
+  s_dd718a55552956::t_e8cb9e5b4693b1 12,14,27-28,55
+integrations/dsh/plugins/powercontext/tests/runtime/context-observer.mjs
+  s_dd718a55552956::t_755692d5a69b4e 23-24
+integrations/dsh/plugins/powercontext/tests/runtime/fixture.mjs
+  s_dd718a55552956::t_3e58145e9fe652 418-419
+.github/workflows/master.yml
+  s_dd718a55552956::t_fab87bf7119da7 1119-1121
+integrations/dsh/plugins/powercontext/src/index.ts
+  s_dd718a55552956::t_755692d5a69b4e 64,147,154
+.github/workflows/release.yml
+  s_dd718a55552956::t_fab87bf7119da7 31,88,120-134,136-165,167-171,177-236,240,302-312
+  s_dd718a55552956::t_cc13c93b301be6 166,176
+  s_dd718a55552956::t_7a6f66587f081c 313-314
+integrations/dsh/plugins/powercontext/README.md
+  s_dd718a55552956::t_e8cb9e5b4693b1 27-39,41-45,65,155,166
+  s_dd718a55552956::t_9164f5ff60f05d 40
+integrations/dsh/plugins/powercontext/tests/pack-release.test.mjs
+  s_dd718a55552956::t_cc13c93b301be6 19,62-68
+  s_dd718a55552956::t_01d0e7c07f97b3 24,29,41-42
+  s_dd718a55552956::t_739e4fd0af6d36 16-18,20-21,23,25-27,30-31,35,43-44,47-48,47-48,60-61,60-62,69-84,70-84
+  s_dd718a55552956::t_ba18ec33f18383 32-34,45-46
+integrations/dsh/plugins/powercontext/src/dsh-shims.d.ts
+  s_dd718a55552956::t_755692d5a69b4e 45
+integrations/dsh/plugins/powercontext/pnpm-lock.yaml
+  s_dd718a55552956::t_8218818cddcb25 20-22,254,337,344,351,358,365,372,379,386,393,400,494,500,506,512,518,524,530,536,542,548,554,560,566,682-685,754-756,783-786,854-861,1030-1034,1467-1472,1537-1538,1555-1556,1672-1677,1827-1830
+docs/en/docs/integrations/dsh.md
+  s_dd718a55552956::t_e8cb9e5b4693b1 11-23,30-33
+integrations/dsh/plugins/powercontext/lib/index.js
+  s_dd718a55552956::t_f9afa7b293ae82 5690,5704
+integrations/dsh/plugins/powercontext/tests/stamp-version.spec.ts
+  s_dd718a55552956::t_8058e7ce0ee05f 18,66-87
+integrations/dsh/plugins/powercontext/package.json
+  s_dd718a55552956::t_01d0e7c07f97b3 119
+  s_dd718a55552956::t_9164f5ff60f05d 13-24
+  s_dd718a55552956::t_0380cc0a51e04f 6-12,76
+integrations/dsh/plugins/powercontext/scripts/check-registry.mjs
+  s_dd718a55552956::t_fab87bf7119da7 16-43
+integrations/dsh/plugins/powercontext/tests/automatic-path.spec.ts
+  s_dd718a55552956::t_9905a86760f7c7 383,393,395-399,396-399
+  s_dd718a55552956::t_e87c24e54a0ae6 387
+  s_dd718a55552956::t_7f69d8e3dc041e 400
+tests/test_ci_release_verification.py
+  s_dd718a55552956::t_74d41390e64904 266-267
+  s_dd718a55552956::t_138538a97feb30 217-223,258,262-265
+integrations/dsh/plugins/powercontext/tests/registry.spec.ts
+  s_dd718a55552956::t_ba18ec33f18383 16-35
+docs/zh/development/releasing.md
+  s_dd718a55552956::t_138538a97feb30 123-173,123-125,127-173
+  s_dd718a55552956::t_e8cb9e5b4693b1 74,96
+integrations/dsh/plugins/powercontext/tests/runtime/README.md
+  s_dd718a55552956::t_3e58145e9fe652 3-5
+integrations/dsh/plugins/powercontext/src/errors.ts
+  s_dd718a55552956::t_0380cc0a51e04f 17-18
+integrations/dsh/plugins/powercontext/scripts/stamp-version.mjs
+  s_dd718a55552956::t_0380cc0a51e04f 21-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d2d6020a9ae217bd1d140a87f48d2e3382920ca4",
+  "prompts": {},
+  "sessions": {
+    "s_dd718a55552956": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ab78-7a60-76c2-b2ed-ff4f3e121e7c",
+        "model": "gpt-6-astra"
+      },
+      "human_author": null
+    }
+  }
+}
