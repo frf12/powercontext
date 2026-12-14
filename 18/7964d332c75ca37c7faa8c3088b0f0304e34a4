@@ -1,0 +1,23 @@
+gateway/README.md
+  s_a5cc5d31255792::t_5b8aca9f0a4f2d 152
+gateway/crates/pc-gateway-transport/src/codex_socket.rs
+  s_a5cc5d31255792::t_1a5017ff56168e 43,267,286-304,380-383
+gateway/crates/pc-gateway-transport/tests/codex_websocket.rs
+  s_a5cc5d31255792::t_3a90c7a92faf8e 87-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "187964d332c75ca37c7faa8c3088b0f0304e34a4",
+  "prompts": {},
+  "sessions": {
+    "s_a5cc5d31255792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e48-761a-7c13-944d-454ffc833498",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
