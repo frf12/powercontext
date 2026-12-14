@@ -1,21 +1,21 @@
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_33563d31d6a350 6-7
+  s_2ef0feea0a110d::t_cbbc4d23051554 6-7
 src/powercontext/builtin/persistence/experience_index.py
-  s_a05a808798ebb7::t_5e0772efde865c 378,396-402,414-420,446-449,482,493-494,519,545-547
+  s_a05a808798ebb7::t_e8757573aa5963 378,396-402,414-420,446-449,482,493-494,519,545-547
 src/powercontext/builtin/persistence/recurrence.py
-  s_a05a808798ebb7::t_386c5c581aba1b 228-254
+  s_a05a808798ebb7::t_53b4a1099484c0 228-254
 src/powercontext/builtin/runtime/recurrence.py
-  s_a05a808798ebb7::t_a2cb8ea35c1973 26,119-120,122-131,134,176,188-189,322-329,337,343-347,365-366,376,387-388,391,393,396
+  s_a05a808798ebb7::t_bdb15392d15097 26,119-120,122-131,134,176,188-189,322-329,337,343-347,365-366,376,387-388,391,393,396
 tests/builtin/persistence/test_experience_index.py
-  s_a05a808798ebb7::t_2061bec42e3b09 251-259
+  s_a05a808798ebb7::t_b0300ee9f41e57 251-259
 tests/builtin/persistence/test_recurrence_repository.py
-  s_a05a808798ebb7::t_7bf6f5078b075c 84-88,91,157-161,168,174-180,186,189-190,199,202,208,475-523
+  s_a05a808798ebb7::t_8cd8ada5183907 84-88,91,157-161,168,174-180,186,189-190,199,202,208,475-523
 tests/builtin/runtime/test_recurrence_ledger.py
-  s_a05a808798ebb7::t_b63bf4504da2b9 27,646-694
+  s_a05a808798ebb7::t_6965160d1fbafa 27,646-694
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.8",
+  "git_ai_version": "1.7.9",
   "base_commit_sha": "69c28d450eace895e0ddb53eb6935e80176e0577",
   "prompts": {},
   "sessions": {
