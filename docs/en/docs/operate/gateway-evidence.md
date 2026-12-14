@@ -208,7 +208,7 @@ With both permissions, the gateway uses the final JSON for optional capture and 
 release check without retaining the entire SSE stream. Reported usage remains available even if capture fails.
 
 The optional `request_body_bytes` field records the final HTTP entity or Codex WebSocket model message after
-enrichment, rendering and provider translation. It excludes headers and framing. A continuation counts the actual
+enrichment, rendering and provider translation. It excludes headers and framing. For a continuation it counts the serialized
 `response.create` message, including its input suffix. A WebSocket exchange has no per-message `http_status`.
 Its terminal event ends the response and its reported usage counts toward token and cache metrics. An HTTP connection refusal can
 have known size because the HTTP client had the body, even though the provider received zero bytes. If request
@@ -218,6 +218,27 @@ HTTP response headers. Transport facts already observed survive cancellation. HT
 and can be known even if later adapter conversion fails. A CLI attempt can carry its execution duration in
 `response_complete_ms` but has no `http_status` and contributes no HTTP latency sample.
 In a sampled trace, the `upstream.send` span carries the corresponding `attempt` number.
+
+### Transport diagnostics
+
+An `attempt` using reqwest can include `evidence.transport`. Read its last observed `stage` alongside the attempt
+`outcome` and call `terminal`, especially after cancellation. Other fields are optional. Omitted values are unknown
+or inapplicable. These observations never authorize a resend.
+
+| Field | Meaning |
+| --- | --- |
+| `protocol` | Model request protocol, `http` or `websocket`. It can be unknown during upgrade. |
+| `stage` | `upgrade`, `writing_request`, `awaiting_first_event`, `awaiting_headers`, `streaming` or `complete`. The last value means upstream body EOF. It does not establish client receipt. |
+| `upgrade_attempts`, `fallback` | Count of body-free upgrade requests and reason for using HTTP, if observed. Reasons are `upgrade_no_headers`, `upgrade_refused`, `invalid_upgrade`, `upgrade_timeout`, `upgrade_failed`, `recent_refusal` or `not_eligible`. |
+| `reused`, `incremental` | Separate booleans indicating reuse of a WebSocket and use of a previous response ID. A reused socket can carry full input. |
+| `write_completed_ms`, `first_event_ms` | Milliseconds from the same transport start as `response_first_byte_ms` to local WebSocket write completion and to the first model event, respectively. An `error` event counts. Control and routing frames do not. Neither `request_body_bytes` nor a completed local write proves provider receipt. |
+| `pings_sent`, `pongs_received`, `close_code` | WebSocket Ping and Pong counts for this attempt and the peer's numeric close code in the range 1000–1015. The close reason is never recorded. |
+| `failure` | Observed failure category, one of `write_failed`, `ping_failed`, `peer_close`, `unexpected_eof`, `read_io`, `protocol_error`, `unexpected_frame`, `invalid_json`, `invalid_event`, `write_timeout`, `first_event_timeout`, `header_timeout`, `idle_timeout`, `http_connect`, `http_request`, `http_body` or `forward_timeout`. |
+
+For a WebSocket with `HttpInfo`, `socket_tag` helps match local TCP samples from the same process and time window.
+Hash the ASCII string `pc-gateway-v1:<pid>:<port>` with SHA-256, substituting the decimal Gateway PID and local TCP
+port. Interpret the first four digest bytes as a big-endian unsigned 32-bit integer. Port reuse and hash collisions
+can produce the same tag. The tag offers no cryptographic anonymity.
 
 ### Session fingerprint
 

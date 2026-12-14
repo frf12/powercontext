@@ -17,7 +17,9 @@ use crate::sender::{
     SendOutcome, Transport, TransportObservation,
 };
 use crate::stream_usage::StreamUsage;
+use crate::TransportProgress;
 use bytes::Bytes;
+use pc_gateway_types::{ModelProtocol, TransportFailure, TransportStage};
 use std::future::Future;
 use std::time::{Duration, Instant};
 
@@ -167,6 +169,8 @@ impl Transport for ReqwestTransport {
                 return SendOutcome::NotSent(NotSentReason::RejectedLocally);
             };
             let start = Instant::now();
+            let progress = TransportProgress::new(start);
+            observation.progress = Some(progress.clone());
             let waiting = observation.begin_upstream_wait();
             let route = self
                 .codex
@@ -175,14 +179,31 @@ impl Transport for ReqwestTransport {
                 .and_then(|codex| codex.route(&mut req, handling.continuation_scope.as_deref()?));
             let start_request = async {
                 if let Some(route) = &route {
-                    match route.start(&self.client, &req, observation).await {
+                    match route
+                        .start(&self.client, &req, observation, &progress)
+                        .await
+                    {
                         Ok(Some(response)) => return Ok(response),
                         Err(why) => return Err(SendOutcome::Indeterminate(why)),
                         Ok(None) => {}
                     }
                 }
                 observation.request_body_bytes = Some(body_bytes);
-                let response = self.client.execute(req).await.map_err(http_error)?;
+                progress.update(|info| {
+                    info.protocol = Some(ModelProtocol::Http);
+                    info.stage = TransportStage::AwaitingHeaders;
+                });
+                let response = self.client.execute(req).await.map_err(|error| {
+                    progress.fail(if error.is_connect() {
+                        TransportFailure::HttpConnect
+                    } else if error.is_timeout() {
+                        TransportFailure::HeaderTimeout
+                    } else {
+                        TransportFailure::HttpRequest
+                    });
+                    http_error(error)
+                })?;
+                progress.update(|info| info.stage = TransportStage::Streaming);
                 observation.http_status = Some(response.status().as_u16());
                 if response.status().is_success() {
                     if let Some(route) = route {
@@ -193,9 +214,18 @@ impl Transport for ReqwestTransport {
             };
             let resp = match tokio::time::timeout(self.header_wait, start_request).await {
                 Err(_) => {
+                    progress.update(|facts| {
+                        facts.failure = Some(match facts.stage {
+                            TransportStage::WritingRequest => TransportFailure::WriteTimeout,
+                            TransportStage::AwaitingFirstEvent => {
+                                TransportFailure::FirstEventTimeout
+                            }
+                            _ => TransportFailure::HeaderTimeout,
+                        });
+                    });
                     return SendOutcome::Indeterminate(
                         SendIndeterminateReason::TimeoutAwaitingResponse,
-                    )
+                    );
                 }
                 Ok(Err(outcome)) => return outcome,
                 Ok(Ok(resp)) => resp,
@@ -253,11 +283,17 @@ impl Transport for ReqwestTransport {
                 match next_chunk(&mut stream, self.read_idle).await {
                     None => break,
                     Some(Err(reason)) => {
+                        progress.fail(match reason {
+                            SendIndeterminateReason::TimeoutAwaitingResponse => {
+                                TransportFailure::IdleTimeout
+                            }
+                            _ => TransportFailure::HttpBody,
+                        });
                         return SendOutcome::IncompleteResponse {
                             reason,
                             status,
                             response_first_byte_ms: first_byte,
-                        }
+                        };
                     }
                     Some(Ok(chunk)) => {
                         if first_byte.is_none() {
@@ -310,6 +346,7 @@ impl Transport for ReqwestTransport {
                             .await
                             .is_err()
                             {
+                                progress.fail(TransportFailure::ForwardTimeout);
                                 return SendOutcome::IncompleteResponse {
                                     reason: SendIndeterminateReason::LostAfterHandoff,
                                     status,
@@ -320,6 +357,7 @@ impl Transport for ReqwestTransport {
                     }
                 }
             }
+            progress.update(|info| info.stage = TransportStage::Complete);
             drop(waiting);
             let complete_ms = start.elapsed().as_millis() as u64;
             observation.response_complete_ms = Some(complete_ms);

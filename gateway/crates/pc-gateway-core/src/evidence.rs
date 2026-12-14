@@ -176,6 +176,7 @@ impl<'a> CallRecorder<'a> {
             }
             self.call.stream_complete = self.transport.stream_complete;
             attempt.stream_complete = self.transport.stream_complete;
+            attempt.transport = self.transport.transport();
             attempt.request_body_bytes = self.transport.request_body_bytes;
             attempt.http_status = self.transport.http_status;
             attempt.response_first_byte_ms = self

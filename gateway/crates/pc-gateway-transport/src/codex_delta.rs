@@ -71,7 +71,7 @@ pub(crate) fn prepare(
     mut fields: BTreeMap<&str, &RawValue>,
     previous: Option<&Previous>,
     turn_state: Option<&str>,
-) -> Option<(String, Shape)> {
+) -> Option<(String, Shape, bool)> {
     let items: Vec<&RawValue> = serde_json::from_str(fields.remove("input")?.get()).ok()?;
     if items.iter().any(|item| !item.get().starts_with('{')) {
         return None;
@@ -111,7 +111,11 @@ pub(crate) fn prepare(
             frame.input = &items[offset..];
         }
     }
-    Some((serde_json::to_string(&frame).ok()?, shape))
+    Some((
+        serde_json::to_string(&frame).ok()?,
+        shape,
+        frame.previous_response_id.is_some(),
+    ))
 }
 
 impl Shape {
@@ -282,7 +286,7 @@ mod tests {
     }
 
     fn create(body: &Value, prior: Option<&Previous>) -> (Value, Shape) {
-        let (frame, shape) = prepare(
+        let (frame, shape, _) = prepare(
             fields(&serde_json::to_vec(body).unwrap()).unwrap(),
             prior,
             Some("state"),

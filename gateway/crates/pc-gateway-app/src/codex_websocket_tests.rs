@@ -341,7 +341,22 @@ async fn codex_websocket_continuation_preserves_admission_steering_capture_and_u
         })
         .collect();
     assert_eq!(attempts.len(), 3);
+    let mut socket_tag = None;
     for (i, (call, attempt)) in calls.iter().zip(attempts).enumerate() {
+        let encoded = serde_json::to_value(&attempt).unwrap();
+        let trace = &encoded["transport"];
+        assert_eq!(trace["protocol"], "websocket");
+        assert_eq!(trace["stage"], "complete");
+        assert_eq!(trace["reused"], i != 0);
+        assert_eq!(trace["incremental"], i == 1);
+        assert_eq!(trace["upgrade_attempts"], u64::from(i == 0));
+        assert!(trace.get("failure").is_none());
+        let tag = trace["socket_tag"].as_u64().unwrap();
+        assert_eq!(*socket_tag.get_or_insert(tag), tag);
+        assert!(
+            trace["write_completed_ms"].as_u64().unwrap()
+                <= trace["first_event_ms"].as_u64().unwrap()
+        );
         assert_eq!(attempt.http_status, None);
         assert_eq!(
             attempt.request_body_bytes,

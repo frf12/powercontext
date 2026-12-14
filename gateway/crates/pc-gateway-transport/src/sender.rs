@@ -13,10 +13,12 @@
 // limitations under the License.
 
 use bytes::Bytes;
+use pc_gateway_types::{TransportEvidence, TransportFailure, TransportStage};
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::task::{Context, Poll};
+use std::time::Instant;
 use tokio::sync::mpsc;
 
 /// 一次发送里最多有这么多块响应正文在等调用方取走；取走之前传输器不再读上游。
@@ -203,9 +205,60 @@ pub struct ResponseHandling {
     pub continuation_scope: Option<String>,
 }
 
+/// The WebSocket adapter outlives response headers inside a streaming HTTP body.
+/// Preserve the first specific failure before the body wrapper erases its cause.
+#[derive(Clone)]
+pub struct TransportProgress {
+    start: Instant,
+    facts: Arc<Mutex<TransportEvidence>>,
+}
+
+impl TransportProgress {
+    pub(crate) fn new(start: Instant) -> Self {
+        Self {
+            start,
+            facts: Arc::new(Mutex::new(TransportEvidence {
+                stage: TransportStage::Upgrade,
+                protocol: None,
+                failure: None,
+                fallback: None,
+                upgrade_attempts: 0,
+                reused: None,
+                incremental: None,
+                socket_tag: None,
+                write_completed_ms: None,
+                first_event_ms: None,
+                pings_sent: 0,
+                pongs_received: 0,
+                close_code: None,
+            })),
+        }
+    }
+
+    fn snapshot(&self) -> TransportEvidence {
+        *self.facts.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(crate) fn update(&self, f: impl FnOnce(&mut TransportEvidence)) {
+        f(&mut self.facts.lock().unwrap_or_else(|e| e.into_inner()));
+    }
+
+    pub(crate) fn elapsed_ms(&self) -> u64 {
+        self.start.elapsed().as_millis() as u64
+    }
+
+    pub(crate) fn fail(&self, failure: TransportFailure) {
+        self.update(|info| {
+            info.failure.get_or_insert(failure);
+        });
+    }
+}
+
 /// Facts from the actual transport, retained even when its future is cancelled.
 #[derive(Default)]
 pub struct TransportObservation {
+    /// Shared only with this attempt's response stream, never with the idle pool.
+    pub progress: Option<TransportProgress>,
     /// Marks the part of a model attempt governed by upstream inactivity deadlines.
     pub upstream_wait: Option<Arc<dyn Fn(bool) + Send + Sync>>,
     pub request_body_bytes: Option<u64>,
@@ -226,6 +279,10 @@ pub(crate) const READ_IDLE: std::time::Duration = std::time::Duration::from_secs
 pub(crate) struct UpstreamWait(Option<Arc<dyn Fn(bool) + Send + Sync>>);
 
 impl TransportObservation {
+    pub fn transport(&self) -> Option<pc_gateway_types::TransportEvidence> {
+        self.progress.as_ref().map(TransportProgress::snapshot)
+    }
+
     pub(crate) fn begin_upstream_wait(&self) -> UpstreamWait {
         if let Some(mark) = &self.upstream_wait {
             mark(true);

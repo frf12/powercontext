@@ -59,10 +59,19 @@ fn request(listener: &TcpListener, turn: &str) -> AdmittedSend {
 }
 
 async fn send(client: &ReqwestTransport, req: AdmittedSend, scope: &str) -> SendOutcome {
+    observed(client, req, scope, &mut TransportObservation::default()).await
+}
+
+async fn observed(
+    client: &ReqwestTransport,
+    req: AdmittedSend,
+    scope: &str,
+    observation: &mut TransportObservation,
+) -> SendOutcome {
     client
         .send_admitted(
             req,
-            &mut TransportObservation::default(),
+            observation,
             ResponseHandling {
                 responses: true,
                 gateway_managed: true,
@@ -113,12 +122,20 @@ async fn broken_upgrade_recovers_before_the_only_create() {
             assert_eq!(body["input"][0]["content"], "hello");
             ws.send(Message::text(END)).await.unwrap();
         };
+        let mut record = TransportObservation::default();
         let (_, result) = tokio::time::timeout(Duration::from_secs(40), async {
-            tokio::join!(provider, send(&client, request(&listener, "one"), "scope"))
+            tokio::join!(
+                provider,
+                observed(&client, request(&listener, "one"), "scope", &mut record)
+            )
         })
         .await
         .unwrap();
         assert!(matches!(result, SendOutcome::Delivered(_)));
+        let trace = serde_json::to_value(record.transport()).unwrap();
+        assert_eq!(trace["upgrade_attempts"], 2);
+        assert_eq!(trace["protocol"], "websocket");
+        assert!(trace.get("fallback").is_none());
     }
 }
 
@@ -141,12 +158,24 @@ async fn repeated_upgrade_transport_failure_uses_one_http_post() {
         // Losing the POST after the upload must never start a new handshake.
         drop(peer);
     };
+    let mut record = TransportObservation::default();
     let (_, result) = tokio::time::timeout(Duration::from_secs(5), async {
-        tokio::join!(provider, send(&client, request(&listener, "one"), "scope"))
+        tokio::join!(
+            provider,
+            observed(&client, request(&listener, "one"), "scope", &mut record)
+        )
     })
     .await
     .unwrap();
     assert!(matches!(result, SendOutcome::Indeterminate(_)));
+    let trace = serde_json::to_value(record.transport()).unwrap();
+    assert_eq!(trace["protocol"], "http");
+    assert_eq!(trace["stage"], "awaiting_headers");
+    assert_eq!(trace["failure"], "http_request");
+    assert_eq!(trace["fallback"], "upgrade_no_headers");
+    assert_eq!(trace["upgrade_attempts"], 2);
+    assert!(trace.get("write_completed_ms").is_none());
+    assert!(trace.get("reused").is_none());
     assert!(
         tokio::time::timeout(Duration::from_millis(40), listener.accept())
             .await
@@ -210,8 +239,17 @@ async fn after_create_disconnect_never_resends_and_error_status_is_preserved() {
                 ws.send(Message::text(r#"{"type":"error","status":429,"headers":{"x-codex-turn-state":"private"},"error":{"code":"rate_limit_exceeded","headers":{"X-Codex-Turn-State":"secret"}}}"#)).await.unwrap();
             }
         };
-        let (_, result) = tokio::join!(provider, send(&client, request(&listener, "one"), "scope"));
+        let mut record = TransportObservation::default();
+        let (_, result) = tokio::join!(
+            provider,
+            observed(&client, request(&listener, "one"), "scope", &mut record)
+        );
+        let trace = serde_json::to_value(record.transport()).unwrap();
+        assert!(trace["write_completed_ms"].is_u64());
+        assert!(record.http_status.is_none());
         if error {
+            assert!(trace["first_event_ms"].is_u64());
+            assert!(trace.get("failure").is_none());
             let SendOutcome::Delivered(resp) = result else {
                 panic!("missing upstream error")
             };
@@ -221,6 +259,11 @@ async fn after_create_disconnect_never_resends_and_error_status_is_preserved() {
                 json!({"error":{"code":"rate_limit_exceeded"}})
             );
         } else {
+            assert_eq!(trace["stage"], "awaiting_first_event");
+            assert!(matches!(
+                trace["failure"].as_str(),
+                Some("unexpected_eof" | "read_io")
+            ));
             assert!(matches!(
                 result,
                 SendOutcome::Indeterminate(_) | SendOutcome::IncompleteResponse { .. }
@@ -506,7 +549,8 @@ async fn websocket_control_frames_neither_extend_the_model_deadline_nor_trigger_
         quiet_period().await;
         ws // Keep the connection open until the response deadline fires.
     };
-    let combined = async { tokio::join!(provider, send(&client, req, "scope")) };
+    let mut record = TransportObservation::default();
+    let combined = async { tokio::join!(provider, observed(&client, req, "scope", &mut record)) };
     let (_ws, result) = tokio::time::timeout(Duration::from_secs(75), combined)
         .await
         .unwrap();
@@ -521,9 +565,170 @@ async fn websocket_control_frames_neither_extend_the_model_deadline_nor_trigger_
         ),
         "{result:?}"
     );
+    let trace = serde_json::to_value(record.transport()).unwrap();
+    assert_eq!(trace["stage"], "streaming");
+    assert_eq!(trace["failure"], "idle_timeout");
+    assert!(trace["pings_sent"].as_u64().unwrap() >= 1);
+    assert!(trace["pongs_received"].as_u64().unwrap() >= 1);
     assert!(
         tokio::time::timeout(Duration::from_millis(40), listener.accept())
             .await
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn socket_loss_preserves_the_observed_phase_without_echoing_peer_data() {
+    use sha2::{Digest, Sha256};
+    use tokio_tungstenite::tungstenite::protocol::{frame::coding::CloseCode, CloseFrame};
+    for streaming in [false, true] {
+        for (frame, cause) in [
+            (
+                Message::Close(Some(CloseFrame {
+                    code: CloseCode::Away,
+                    reason: "private-reason".into(),
+                })),
+                "peer_close",
+            ),
+            (Message::text("private-invalid-json"), "invalid_json"),
+            (
+                Message::text(r#"{"type":42,"data":"private-event"}"#),
+                "invalid_event",
+            ),
+            (
+                Message::binary(b"private-binary".to_vec()),
+                "unexpected_frame",
+            ),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let client = transport();
+            let provider = async {
+                let (socket, peer) = listener.accept().await.unwrap();
+                let mut ws = accept_async(socket).await.unwrap();
+                assert!(ws.next().await.unwrap().unwrap().is_text());
+                ws.send(Message::text(r#"{"type":"codex.rate_limits"}"#))
+                    .await
+                    .unwrap();
+                if streaming {
+                    ws.send(Message::text(r#"{"type":"response.created"}"#))
+                        .await
+                        .unwrap();
+                }
+                ws.send(frame).await.unwrap();
+                peer.port()
+            };
+            let mut observation = TransportObservation::default();
+            let (port, outcome) = tokio::join!(
+                provider,
+                observed(
+                    &client,
+                    request(&listener, "one"),
+                    "scope",
+                    &mut observation
+                )
+            );
+            if streaming {
+                assert!(matches!(outcome, SendOutcome::IncompleteResponse { .. }));
+            } else {
+                assert!(matches!(outcome, SendOutcome::Indeterminate(_)));
+            }
+            let trace = serde_json::to_value(observation.transport()).unwrap();
+            let digest = Sha256::digest(format!("pc-gateway-v1:{}:{port}", std::process::id()));
+            let tag = u32::from_be_bytes(digest[..4].try_into().unwrap());
+            assert_eq!(trace["socket_tag"], tag);
+            assert_eq!(trace["protocol"], "websocket");
+            assert_eq!(
+                trace["stage"],
+                if streaming {
+                    "streaming"
+                } else {
+                    "awaiting_first_event"
+                }
+            );
+            assert_eq!(trace["failure"], cause);
+            assert_eq!(trace["reused"], false);
+            assert_eq!(trace["incremental"], false);
+            assert!(trace["write_completed_ms"].is_u64());
+            assert_eq!(trace["first_event_ms"].is_u64(), streaming);
+            assert_eq!(
+                trace["close_code"].as_u64(),
+                (cause == "peer_close").then_some(1001)
+            );
+            assert!(!trace.to_string().contains("private"));
+            assert!(observation.http_status.is_none());
+            assert!(observation.forwarded_usage.is_none());
+            assert!(
+                tokio::time::timeout(Duration::from_millis(30), listener.accept())
+                    .await
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn cancelling_while_waiting_for_model_keeps_write_evidence_without_inventing_a_failure() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = transport();
+    let mut observation = TransportObservation::default();
+    let receive = async {
+        let (socket, _) = listener.accept().await.unwrap();
+        let mut ws = accept_async(socket).await.unwrap();
+        assert!(ws.next().await.unwrap().unwrap().is_text());
+        ws
+    };
+    let _ws = tokio::select! {
+        socket = receive => socket,
+        result = observed(&client, request(&listener, "one"), "scope", &mut observation) => panic!("{result:?}"),
+    };
+    let trace = serde_json::to_value(observation.transport()).unwrap();
+    assert_eq!(trace["stage"], "awaiting_first_event");
+    assert!(trace["write_completed_ms"].is_u64());
+    assert!(trace.get("failure").is_none());
+    assert!(trace.get("first_event_ms").is_none());
+}
+
+#[tokio::test]
+async fn invalid_first_event_and_first_event_timeout_are_not_stream_progress() {
+    for stall in [false, true] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let client = transport();
+        let provider = async {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut ws = accept_async(socket).await.unwrap();
+            assert!(ws.next().await.unwrap().unwrap().is_text());
+            if stall {
+                tokio::time::pause();
+                tokio::time::advance(Duration::from_secs(4)).await;
+                tokio::time::resume();
+            } else {
+                ws.send(Message::text(r#"{"type":"invalid event"}"#))
+                    .await
+                    .unwrap();
+            }
+            ws
+        };
+        let mut observation = TransportObservation::default();
+        let (_peer, outcome) = tokio::join!(
+            provider,
+            observed(
+                &client,
+                request(&listener, "one"),
+                "scope",
+                &mut observation
+            )
+        );
+        let trace = serde_json::to_value(observation.transport()).unwrap();
+        if stall {
+            assert!(matches!(outcome, SendOutcome::Indeterminate(_)));
+            assert_eq!(trace["failure"], "first_event_timeout");
+        } else {
+            // Rejected while constructing the SSE body, after synthetic headers.
+            assert!(matches!(outcome, SendOutcome::IncompleteResponse { .. }));
+            assert_eq!(trace["failure"], "invalid_event");
+        }
+        assert_eq!(trace["stage"], "awaiting_first_event");
+        assert!(trace.get("first_event_ms").is_none());
+        assert!(trace["write_completed_ms"].is_u64());
+    }
 }

@@ -225,7 +225,10 @@ pub struct AttemptEvidence {
     pub started_ms: u64,
     /// Executor handoff to transport result or future destruction, in milliseconds.
     pub duration_ms: u64,
-    /// HTTP entity or WebSocket model message handed to the transport, excluding framing.
+    /// Optional observations from the underlying model exchange.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<pc_gateway_types::TransportEvidence>,
+    /// Serialized HTTP entity or WebSocket model message, excluding framing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_body_bytes: Option<u64>,
     /// Real HTTP status, including headers from an incomplete response.

@@ -16,9 +16,11 @@
 //! can replace already-admitted history. The executor remains the retry owner.
 
 use crate::codex_delta::{self, Previous, Shape};
-use crate::{SendIndeterminateReason, TransportObservation};
+use crate::{SendIndeterminateReason, TransportObservation, TransportProgress};
 use bytes::Bytes;
 use futures_util::{stream, SinkExt, StreamExt};
+use hyper_util::client::legacy::connect::HttpInfo;
+use pc_gateway_types::{HttpFallback, ModelProtocol, TransportFailure, TransportStage};
 use reqwest::{header, Body, Client, Request, Response};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -29,10 +31,11 @@ use tokio::sync::oneshot;
 use tokio::time::Instant;
 use tokio_tungstenite::{
     tungstenite::{
+        error::ProtocolError,
         handshake::{client::generate_key, derive_accept_key},
         http,
         protocol::{Role, WebSocketConfig},
-        Message,
+        Error as SocketError, Message,
     },
     WebSocketStream,
 };
@@ -78,6 +81,7 @@ struct Idle {
 
 struct Connection {
     socket: Socket,
+    socket_tag: Option<u32>,
     opened: Instant,
     previous: Option<Previous>,
 }
@@ -86,17 +90,33 @@ impl Connection {
     // TCP keepalives can end at a local proxy. A WebSocket ping crosses the
     // tunnel, but neither a ping nor a pong counts as a model event. The
     // caller still owns the first-event, read-idle and pool expiry deadlines.
-    async fn read_frame(&mut self) -> Result<Message, SendIndeterminateReason> {
-        use SendIndeterminateReason::LostAfterHandoff;
+    async fn read_frame(
+        &mut self,
+        active: Option<&TransportProgress>,
+    ) -> Result<Message, TransportFailure> {
         loop {
             match tokio::time::timeout(QUIET, self.socket.next()).await {
                 Ok(Some(Ok(frame))) => return Ok(frame),
-                Ok(_) => return Err(LostAfterHandoff),
-                Err(_) => self
-                    .socket
-                    .send(Message::Ping(Bytes::new()))
-                    .await
-                    .map_err(|_| LostAfterHandoff)?,
+                Ok(
+                    None
+                    | Some(Err(
+                        SocketError::ConnectionClosed
+                        | SocketError::AlreadyClosed
+                        | SocketError::Protocol(ProtocolError::ResetWithoutClosingHandshake),
+                    )),
+                ) => return Err(TransportFailure::UnexpectedEof),
+                Ok(Some(Err(SocketError::Io(_)))) => return Err(TransportFailure::ReadIo),
+                Ok(Some(Err(_))) => return Err(TransportFailure::ProtocolError),
+                Err(_) => {
+                    self.socket
+                        .send(Message::Ping(Bytes::new()))
+                        .await
+                        .map_err(|_| TransportFailure::PingFailed)?;
+                    if let Some(progress) = active {
+                        progress
+                            .update(|facts| facts.pings_sent = facts.pings_sent.saturating_add(1));
+                    }
+                }
             }
         }
     }
@@ -241,7 +261,7 @@ impl Route {
                 tokio::select! {
                     biased;
                     _ = tokio::time::sleep_until(expires) => break,
-                    frame = conn.read_frame() => match frame {
+                    frame = conn.read_frame(None) => match frame {
                         Ok(Message::Ping(_) | Message::Pong(_)) => continue,
                         Ok(Message::Text(text)) if is_trailing_control(&text) => continue,
                         _ => break,
@@ -264,7 +284,11 @@ impl Route {
 
     /// Reuse the real HTTP client for CONNECT, TLS, target and proxy selection.
     /// No prompt bytes accompany this GET. Only a verified 101 can carry a model frame.
-    async fn probe(client: &Client, req: &Request) -> Option<(Response, String)> {
+    async fn probe(
+        client: &Client,
+        req: &Request,
+        progress: &TransportProgress,
+    ) -> Option<(Response, String)> {
         let key = generate_key();
         let mut upgrade = client
             .get(req.url().clone())
@@ -283,6 +307,7 @@ impl Route {
                 upgrade = upgrade.header(name, value);
             }
         }
+        progress.update(|facts| facts.upgrade_attempts += 1);
         let response = tokio::time::timeout(UPGRADE_WAIT, upgrade.send())
             .await
             .ok()?
@@ -294,13 +319,16 @@ impl Route {
         &self,
         client: &Client,
         req: &Request,
-    ) -> Option<(Connection, Option<header::HeaderValue>)> {
+        progress: &TransportProgress,
+    ) -> Result<(Connection, Option<header::HeaderValue>), HttpFallback> {
         // If the body-free GET never received headers, try one fresh connection
         // before falling back to a full POST. A refusal or invalid 101 is final.
         // This path cannot be entered again after writing a model frame.
-        let (response, key) = match Self::probe(client, req).await {
+        let (response, key) = match Self::probe(client, req, progress).await {
             Some(upgrade) => upgrade,
-            None => Self::probe(client, req).await?,
+            None => Self::probe(client, req, progress)
+                .await
+                .ok_or(HttpFallback::UpgradeNoHeaders)?,
         };
         if response.status() != 101 {
             if matches!(
@@ -309,31 +337,45 @@ impl Route {
             ) {
                 self.codex.lock().refused = Some(Instant::now());
             }
-            return None;
+            return Err(HttpFallback::UpgradeRefused);
         }
         let headers = response.headers();
         if !headers
-            .get(header::UPGRADE)?
+            .get(header::UPGRADE)
+            .ok_or(HttpFallback::InvalidUpgrade)?
             .as_bytes()
             .eq_ignore_ascii_case(b"websocket")
             || !headers
-                .get(header::CONNECTION)?
-                .to_str()
-                .ok()?
+                .get(header::CONNECTION)
+                .and_then(|value| value.to_str().ok())
+                .ok_or(HttpFallback::InvalidUpgrade)?
                 .split(',')
                 .any(|v| v.trim().eq_ignore_ascii_case("upgrade"))
-            || headers.get(header::SEC_WEBSOCKET_ACCEPT)?.as_bytes()
+            || headers
+                .get(header::SEC_WEBSOCKET_ACCEPT)
+                .ok_or(HttpFallback::InvalidUpgrade)?
+                .as_bytes()
                 != derive_accept_key(key.as_bytes()).as_bytes()
             || headers.contains_key(header::SEC_WEBSOCKET_EXTENSIONS)
             || headers.contains_key(header::SEC_WEBSOCKET_PROTOCOL)
         {
-            return None;
+            return Err(HttpFallback::InvalidUpgrade);
         }
         let state = headers
             .get(STATE)
             .filter(|v| !v.is_empty() && v.len() <= 8192)
             .cloned();
-        let io = response.upgrade().await.ok()?;
+        // Correlate byte counters in the same process and time window without
+        // exporting an endpoint, raw port, or connection metadata from the peer.
+        let socket_tag = response.extensions().get::<HttpInfo>().map(|info| {
+            let port = info.local_addr().port();
+            let hash = Sha256::digest(format!("pc-gateway-v1:{}:{port}", std::process::id()));
+            u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]])
+        });
+        let io = response
+            .upgrade()
+            .await
+            .map_err(|_| HttpFallback::UpgradeFailed)?;
         self.remember(state.as_ref());
         // Only delegated responses reach this path. Do not impose a separate limit
         // on a completed event that can legitimately contain a large output.
@@ -341,9 +383,10 @@ impl Route {
             .max_frame_size(None)
             .max_message_size(None);
         let socket = WebSocketStream::from_raw_socket(io, Role::Client, Some(config)).await;
-        Some((
+        Ok((
             Connection {
                 socket,
+                socket_tag,
                 opened: Instant::now(),
                 previous: None,
             },
@@ -358,53 +401,76 @@ impl Route {
         client: &Client,
         req: &Request,
         observation: &mut TransportObservation,
+        progress: &TransportProgress,
     ) -> Result<Option<Response>, SendIndeterminateReason> {
-        if !self.codex.enabled
-            || self
-                .codex
-                .lock()
-                .refused
-                .is_some_and(|when| when.elapsed() < IDLE)
-        {
+        if !self.codex.enabled {
             return Ok(None);
+        }
+        let fallback = |reason| {
+            progress.update(|facts| facts.fallback = Some(reason));
+            Ok(None)
+        };
+        if self
+            .codex
+            .lock()
+            .refused
+            .is_some_and(|when| when.elapsed() < IDLE)
+        {
+            return fallback(HttpFallback::RecentRefusal);
         }
         let Some(fields) = req
             .body()
             .and_then(Body::as_bytes)
             .and_then(codex_delta::fields)
         else {
-            return Ok(None);
+            return fallback(HttpFallback::NotEligible);
         };
-        let (mut conn, handshake_state) = match self.take().await {
-            Some(kept) => (kept, None),
-            None => match tokio::time::timeout(UPGRADE_WAIT * 2, self.open(client, req)).await {
-                Ok(Some(opened)) => opened,
-                _ => return Ok(None),
+        let (mut conn, handshake_state, reused) = match self.take().await {
+            Some(kept) => (kept, None, true),
+            None => match tokio::time::timeout(UPGRADE_WAIT * 2, self.open(client, req, progress))
+                .await
+            {
+                Ok(Ok((conn, state))) => (conn, state, false),
+                Ok(Err(reason)) => return fallback(reason),
+                Err(_) => return fallback(HttpFallback::UpgradeTimeout),
             },
         };
         // The handshake itself may establish the turn state for the first create.
         // A previously issued state for this turn still takes precedence.
         let state = header_str(req, STATE).or_else(|| handshake_state.as_ref()?.to_str().ok());
-        let Some((frame, shape)) =
+        let Some((frame, shape, incremental)) =
             codex_delta::prepare(fields, conn.previous.take().as_ref(), state)
         else {
-            return Ok(None);
+            return fallback(HttpFallback::NotEligible);
         };
         observation.request_body_bytes = Some(frame.len() as u64);
-        conn.socket
-            .send(Message::text(frame))
-            .await
-            .map_err(|_| SendIndeterminateReason::LostAfterHandoff)?;
+        progress.update(|facts| {
+            facts.stage = TransportStage::WritingRequest;
+            facts.protocol = Some(ModelProtocol::Websocket);
+            facts.reused = Some(reused);
+            facts.incremental = Some(incremental);
+            facts.socket_tag = conn.socket_tag;
+        });
+        conn.socket.send(Message::text(frame)).await.map_err(|_| {
+            progress.fail(TransportFailure::WriteFailed);
+            SendIndeterminateReason::LostAfterHandoff
+        })?;
+        progress.update(|facts| {
+            facts.stage = TransportStage::AwaitingFirstEvent;
+            facts.write_completed_ms = Some(progress.elapsed_ms());
+        });
         let exchange = Exchange {
             route: self.clone(),
             conn,
             shape,
+            progress: progress.clone(),
         };
         exchange.response().await.map(Some)
     }
 }
 
 struct Exchange {
+    progress: TransportProgress,
     route: Route,
     conn: Connection,
     shape: Shape,
@@ -423,17 +489,44 @@ fn is_trailing_control(text: &str) -> bool {
     })
 }
 
+fn event_name(kind: &str) -> bool {
+    kind.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+
 impl Exchange {
+    fn lost(&self, failure: TransportFailure) -> SendIndeterminateReason {
+        self.progress.fail(failure);
+        SendIndeterminateReason::LostAfterHandoff
+    }
+
     async fn event(&mut self) -> Result<Value, SendIndeterminateReason> {
-        use SendIndeterminateReason::LostAfterHandoff;
         loop {
-            let text = match self.conn.read_frame().await? {
-                Message::Text(text) => text,
-                Message::Ping(_) | Message::Pong(_) => continue,
-                _ => return Err(LostAfterHandoff),
+            let text = match self.conn.read_frame(Some(&self.progress)).await {
+                Err(reason) => return Err(self.lost(reason)),
+                Ok(Message::Text(text)) => text,
+                Ok(Message::Ping(_)) => continue,
+                Ok(Message::Pong(_)) => {
+                    self.progress.update(|facts| {
+                        facts.pongs_received = facts.pongs_received.saturating_add(1)
+                    });
+                    continue;
+                }
+                Ok(Message::Close(frame)) => {
+                    let code = frame
+                        .map(|f| u16::from(f.code))
+                        .filter(|code| (1000..=1015).contains(code));
+                    self.progress.update(|facts| facts.close_code = code);
+                    return Err(self.lost(TransportFailure::PeerClose));
+                }
+                Ok(_) => return Err(self.lost(TransportFailure::UnexpectedFrame)),
             };
-            let mut event: Value = serde_json::from_str(&text).map_err(|_| LostAfterHandoff)?;
-            match event["type"].as_str().ok_or(LostAfterHandoff)? {
+            let mut event: Value = serde_json::from_str(&text)
+                .map_err(|_| self.lost(TransportFailure::InvalidJson))?;
+            match event["type"]
+                .as_str()
+                .ok_or_else(|| self.lost(TransportFailure::InvalidEvent))?
+            {
                 "response.metadata" | "codex.response.metadata" => {
                     let state = event["headers"].as_object().and_then(|headers| {
                         let (_, val) = headers
@@ -464,6 +557,14 @@ impl Exchange {
     // and delivery logic. The terminal event ends the body, not the connection.
     async fn response(mut self) -> Result<Response, SendIndeterminateReason> {
         let mut first = self.event().await?;
+        // The body stream below owns rejection of malformed event names.
+        // Do not mark one as model progress before that validation runs.
+        if first["type"].as_str().is_some_and(event_name) {
+            self.progress.update(|facts| {
+                facts.first_event_ms = Some(self.progress.elapsed_ms());
+                facts.stage = TransportStage::Streaming;
+            });
+        }
         if first["type"] == "error" {
             let status = first
                 .get("status")
@@ -490,12 +591,9 @@ impl Exchange {
                 };
                 let kind = event["type"]
                     .as_str()
-                    .ok_or(SendIndeterminateReason::LostAfterHandoff)?;
-                if !kind
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-                {
-                    return Err(SendIndeterminateReason::LostAfterHandoff);
+                    .ok_or_else(|| exchange.lost(TransportFailure::InvalidEvent))?;
+                if !event_name(kind) {
+                    return Err(exchange.lost(TransportFailure::InvalidEvent));
                 }
                 let chunk = Bytes::from(format!("event: {kind}\ndata: {event}\n\n"));
                 let next = match kind {

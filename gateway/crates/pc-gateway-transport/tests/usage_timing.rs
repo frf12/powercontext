@@ -232,15 +232,19 @@ async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
                 }
             });
             let transport = ReqwestTransport::new(Duration::from_millis(100));
+            let mut observed = pc_gateway_transport::TransportObservation::default();
             let outcome = transport
-                .send(AdmittedSend {
-                    live: None,
-                    binding: "fixture".into(),
-                    payload: bytes::Bytes::from_static(b"{}"),
-                    target_url: format!("http://{address}/provider"),
-                    headers: vec![],
-                    stream,
-                })
+                .send_observed(
+                    AdmittedSend {
+                        live: None,
+                        binding: "fixture".into(),
+                        payload: bytes::Bytes::from_static(b"{}"),
+                        target_url: format!("http://{address}/provider"),
+                        headers: vec![],
+                        stream,
+                    },
+                    &mut observed,
+                )
                 .await;
             let _ = finish_tx.send(());
             server.await.unwrap();
@@ -254,6 +258,15 @@ async fn body_read_timeouts_and_truncations_keep_distinct_reasons() {
             };
             assert_eq!(status, 201);
             assert_eq!(response_first_byte_ms.is_some(), partial);
+            let trace = serde_json::to_value(observed.transport()).unwrap();
+            assert_eq!(trace["protocol"], "http");
+            assert_eq!(trace["stage"], "streaming");
+            assert_eq!(
+                trace["failure"],
+                if stall { "idle_timeout" } else { "http_body" }
+            );
+            assert!(!trace.to_string().contains("SYNTHETIC"));
+            assert!(trace.get("socket_tag").is_none());
             assert!(matches!(
                 (stall, reason),
                 (true, SendIndeterminateReason::TimeoutAwaitingResponse)
