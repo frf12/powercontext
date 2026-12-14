@@ -1,39 +1,39 @@
 .github/workflows/build-docker.yml
-  s_2ef0feea0a110d::t_8ffb865dc7e6d7 106,112,114-121,143-144
+  s_2ef0feea0a110d::t_98013a9985eab0 106,112,114-121,143-144
 docker/Dockerfile
-  s_2ef0feea0a110d::t_6180ee4f19d37d 34,50,55,72-73
+  s_2ef0feea0a110d::t_ec713a94c59959 34,50,55,72-73
 docker/README.md
-  s_2ef0feea0a110d::t_37fbdedf4f1a65 14-16,39-61,73-74
+  s_2ef0feea0a110d::t_3185ce4c5ba816 14-16,39-61,73-74
 docs/en/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_d91c26f616f97b 129,632
+  s_2ef0feea0a110d::t_c43d2b26718f0c 129,632
 docs/en/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_a54e54c3bde76b 324-325,347-362,449
+  s_2ef0feea0a110d::t_71ce061b9685a2 324-325,347-362,449
 docs/en/docs/workflows/repository-code.md
-  s_2ef0feea0a110d::t_28de4ef2ac63ce 80
+  s_2ef0feea0a110d::t_d8886a73f4d3a2 80
 docs/zh/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_e6bf49d7478261 109,491
+  s_2ef0feea0a110d::t_d042cb079df171 109,491
 docs/zh/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_1a29216531e635 302-303,325-340,427
+  s_2ef0feea0a110d::t_d1ad402cce5d31 302-303,325-340,427
 docs/zh/docs/workflows/repository-code.md
-  s_2ef0feea0a110d::t_249c0b03d851b4 72
+  s_2ef0feea0a110d::t_d1fa3cc2837b13 72
 e2e/bub/uv.lock
-  s_2ef0feea0a110d::t_110babdf5cb7aa 1776
+  s_2ef0feea0a110d::t_36a05d793158d2 1776
 evaluation/uv.lock
-  s_2ef0feea0a110d::t_3d8a0747b57349 1932
+  s_2ef0feea0a110d::t_c331edb3fd5e37 1932
 pyproject.toml
-  s_2ef0feea0a110d::t_22df38e1a0dcc5 81
+  s_2ef0feea0a110d::t_105cbb1e4d3fcb 81
 scripts/ci_docker_smoke.py
-  s_2ef0feea0a110d::t_edd8d1f0ac3b68 1-257
+  s_2ef0feea0a110d::t_41cc06db7c2f5b 1-257
 tests/release_upgrades/README.md
-  s_2ef0feea0a110d::t_e6b301204cb7dd 79-80
+  s_2ef0feea0a110d::t_63a710faf797d0 79-80
 tests/test_docker_contract.py
-  s_2ef0feea0a110d::t_fcff9351cf8a1c 26,29,38,47-97
+  s_2ef0feea0a110d::t_a2434775e8a76a 26,29,38,47-97
 uv.lock
-  s_2ef0feea0a110d::t_3ff71a4515adac 3702
+  s_2ef0feea0a110d::t_e33dec809aebe8 3702
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.8",
+  "git_ai_version": "1.7.9",
   "base_commit_sha": "15782aec173016c552fae61275fe1fa7d2a446a0",
   "prompts": {},
   "sessions": {
