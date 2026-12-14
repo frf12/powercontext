@@ -610,6 +610,7 @@ async fn ingress_model(
     let classify = StageTimer::new(telemetry, CallStage::Classify);
     let subscription_kind = state.subscription.as_ref().map(|auth| auth.kind());
     let mut client_stream = false;
+    let mut task_headers = Vec::new();
     let canonical = match format {
         Format::Chat => {
             let mut chat: OpenAiChatRequest = match serde_json::from_slice(&body) {
@@ -661,6 +662,9 @@ async fn ingress_model(
                 }
             };
             client_stream = r.stream.unwrap_or(false);
+            if !internal && subscription_kind == Some(pc_gateway_auth::Subscription::Codex) {
+                task_headers = codex_task_headers(&headers, r.extra.get("client_metadata"));
+            }
             // Clean the client history before steering selects a developer message, and
             // before the executor renders and binds its own prepared context.
             if omit_responses_plugin_context(&mut r.input) {
@@ -744,9 +748,10 @@ async fn ingress_model(
         .then(|| upstream_session(&headers, &body))
         .flatten();
     drop(body);
-    let Ok(channel) = upstream_channel(&state, &format, session.as_deref()).await else {
+    let Ok(mut channel) = upstream_channel(&state, &format, session.as_deref()).await else {
         return subscription_auth_failed();
     };
+    channel.headers.extend(task_headers);
 
     let conversation = if internal {
         None
@@ -1429,6 +1434,36 @@ fn history_conversation_id(request: &CanonicalRequest, format: &Format) -> Optio
     Some(format!("history:{route}:{:016x}", HASHER.hash_one(prefix)))
 }
 
+/// Codex supplies these IDs as flat fields, a JSON string, or a compatibility
+/// header. Never copy workspace metadata or client-provided routing tokens.
+fn codex_task_headers(headers: &HeaderMap, metadata: Option<&Value>) -> Vec<(String, String)> {
+    const META: &str = "x-codex-turn-metadata";
+    let nested = metadata
+        .and_then(|m| m.get(META))
+        .and_then(Value::as_str)
+        .or_else(|| headers.get(META)?.to_str().ok())
+        .and_then(|s| serde_json::from_str::<Value>(s).ok());
+    let id = |key: &str| {
+        [metadata, nested.as_ref()]
+            .into_iter()
+            .flatten()
+            .find_map(|m| m.get(key)?.as_str().filter(|s| valid_id(s)))
+    };
+    let thread = header_id(headers, "thread-id").or_else(|| id("thread_id"));
+    let mut out = Vec::new();
+    if let Some(thread) = thread {
+        out.push(("thread-id".to_owned(), thread.to_owned()));
+    }
+    if let Some(turn) = id("turn_id") {
+        let mut task = json!({"turn_id": turn});
+        if let Some(thread) = thread {
+            task["thread_id"] = json!(thread);
+        }
+        out.push((META.to_owned(), task.to_string()));
+    }
+    out
+}
+
 fn header_id<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     let value = headers.get(name)?.to_str().ok()?;
     valid_id(value).then_some(value)
@@ -1996,9 +2031,41 @@ fn _unused(_: Option<Bytes>) {}
 mod grok_tests;
 
 #[cfg(test)]
+#[path = "codex_websocket_tests.rs"]
+mod codex_websocket_tests;
+
+#[cfg(test)]
 pub(crate) mod tests {
     //! PR #2307 review P2：chat 工具元数据经入口 canonical 化的保真测试。
     use super::*;
+
+    #[test]
+    fn codex_routes_only_by_validated_task_identity() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-codex-turn-state", "untrusted".parse().unwrap());
+        let metadata = serde_json::json!({
+            "x-codex-turn-metadata":r#"{"thread_id":"child","turn_id":"current","cwd":"private"}"#,
+            "x-codex-turn-state":"untrusted"
+        });
+        let routed = codex_task_headers(&headers, Some(&metadata));
+        assert_eq!(routed.len(), 2);
+        assert_eq!(routed[0], ("thread-id".into(), "child".into()));
+        assert_eq!(routed[1].0, "x-codex-turn-metadata");
+        assert_eq!(
+            serde_json::from_str::<Value>(&routed[1].1).unwrap(),
+            serde_json::json!({"thread_id":"child","turn_id":"current"})
+        );
+        headers.insert("thread-id", "a".parse().unwrap());
+        headers.insert(
+            "x-codex-turn-metadata",
+            r#"{"turn_id":"t2"}"#.parse().unwrap(),
+        );
+        let from_header = codex_task_headers(&headers, None);
+        assert_eq!(from_header[0].1, "a");
+        assert!(from_header[1].1.contains("t2"));
+        let invalid = serde_json::json!({"turn_id":"bad\nid"});
+        assert!(codex_task_headers(&HeaderMap::new(), Some(&invalid)).is_empty());
+    }
 
     #[derive(Default)]
     pub(crate) struct Receivers {
@@ -2869,7 +2936,9 @@ pub(crate) mod tests {
     }
 
     /// 只用于取上游通道的网关状态，不连接 Core 或上游。
-    fn channel_state(subscription: Option<pc_gateway_auth::SubscriptionAuth>) -> Arc<AppState> {
+    pub(super) fn channel_state(
+        subscription: Option<pc_gateway_auth::SubscriptionAuth>,
+    ) -> Arc<AppState> {
         use pc_gateway_core::{Executor, HttpGateClient};
         let evidence = Arc::new(pc_gateway_evidence::NoopEvidenceSink);
         Arc::new(AppState {

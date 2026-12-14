@@ -233,6 +233,10 @@ PC_GATEWAY_UPSTREAM_PROFILE=approved-qwen \
 - **Chat Completions** 在 `/gateway/v1/chat/completions` 上支持 API key 上游实时转发，兼容已支持提前交付许可的旧版 Core。Core 同时声明 `gateway_managed_response=true` 时，Copilot、Grok、Qwen 和 Kimi 订阅也支持实时转发原生 Chat 回复。
 - **完整缓冲**适用于非流式请求、上游回退至 JSON、错误响应及需要转换的回复（例如 Grok 工具名还原）。未获提前交付许可或保护模式为 `shadow`、`advisory`、`enforcing` 时，Gateway 也会等收齐响应并通过 Core 检查后再交付。Responses 流式客户端会收到已缓冲 JSON 的 SSE 重放结果。升级 Core 或修改保护模式后需重启 Gateway。
 
+使用 Codex 订阅时，`PC_GATEWAY_CODEX_WEBSOCKET=on`（默认）允许有会话标识的流式请求复用上游 WebSocket。Core 须委托响应处理，并同时允许提前交付和网关终结。客户端仍通过 HTTP 发送完整历史、接收 SSE。Core 检查包含 S 指令和召回内容的完整请求。当渲染后的设置和历史与该连接上一次请求及其输出匹配时，网关发送 `previous_response_id` 和新增输入项。连接更换或前缀变化时发送完整输入。握手失败且尚未发送模型请求时可以回退到 HTTP。无法确定是否已送达的请求不会自动重发。
+
+设置 `PC_GATEWAY_CODEX_WEBSOCKET=off` 可让上游使用 HTTP。两种传输方式都可以在同一有标识的用户任务内复用服务商返回的路由状态。新任务不会沿用上个任务的路由令牌。沉淀使用完整对话和最终响应。输入、输出和缓存读取量均来自服务商报告的用量，与传输字节数分开统计。
+
 Core 委托响应处理并允许提前交付时，Gateway 逐个处理 Responses SSE 和实时 Chat 事件，只保留组装最终 JSON 所需的信息，不保存整条 SSE。Responses 使用终止事件中的响应。如果 `output` 为空，Gateway 尝试从已完成的条目或文本增量还原输出。Chat 根据增量组装各个候选回复。最终回复缺失或无效时，Gateway 不沉淀该回合。
 
 若 Gateway 启动时确认 Core 未启用强制检查且声明 `gateway_managed_response=true`，便会在 `before_send` 请求中发送 `X-PowerContext-Gateway-Finalization: true`。若 Core 准许发送且同时返回 `early_release: true` 和 `gateway_finalization: true`，Gateway 会跳过本次尝试的 `before_release` 检查。该授权也适用于完整缓冲的回复。Gateway 保留上游错误状态码，并按配置使用最终响应沉淀已完成的回合。Core 在写入时校验 `scope.contribute` 权限。沉淀失败不影响交付。

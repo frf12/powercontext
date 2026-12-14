@@ -207,8 +207,10 @@ delivery and usage accounting continue, but the final release record and capture
 With both permissions, the gateway uses the final JSON for optional capture and any required
 release check without retaining the entire SSE stream. Reported usage remains available even if capture fails.
 
-The optional `request_body_bytes` field records the final HTTP entity body offered to the HTTP client after
-enrichment, rendering and provider translation. It excludes HTTP headers and framing. A connection refusal can
+The optional `request_body_bytes` field records the final HTTP entity or Codex WebSocket model message after
+enrichment, rendering and provider translation. It excludes headers and framing. A continuation counts the actual
+`response.create` message, including its input suffix. A WebSocket exchange has no per-message `http_status`.
+Its terminal event ends the response and its reported usage counts toward token and cache metrics. An HTTP connection refusal can
 have known size because the HTTP client had the body, even though the provider received zero bytes. If request
 construction fails, the transport never reaches the HTTP client, or the transport is a CLI, the size is unknown.
 A pre-send block has no attempt record. `http_status` is present only when the transport observed real upstream
@@ -271,8 +273,8 @@ All durations are monotonic milliseconds, truncated to integers. Null means unav
 | Call `duration_ms` | Request-control creation to executor terminal/drop; includes ingress time after control creation |
 | Attempt `started_ms` | Request-control creation to transport handoff |
 | Attempt `duration_ms` | Handoff to transport result or future destruction |
-| `response_first_byte_ms` | Transport send start, **before** awaiting headers, to first nonempty HTTP body chunk |
-| `response_complete_ms` | Same transport origin to the end of the provider body, including a live stream read to EOF |
+| `response_first_byte_ms` | Transport send start to the first nonempty HTTP body chunk or WebSocket model event |
+| `response_complete_ms` | Same transport origin to HTTP body EOF or the WebSocket response end |
 | `upstream_ttft_ms` | Always null: HTTP JSON/SSE bytes do not establish a model's first token |
 | `release_decision_ms` | Request-control creation to `before_release` result, including error or refusal. Null when skipped |
 | `release_authorized_ms` | Request-control creation to authorized completion after any optional capture attempt, including gateway finalization |

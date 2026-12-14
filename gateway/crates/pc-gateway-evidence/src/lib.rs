@@ -225,16 +225,16 @@ pub struct AttemptEvidence {
     pub started_ms: u64,
     /// Executor handoff to transport result or future destruction, in milliseconds.
     pub duration_ms: u64,
-    /// Final entity body handed to the HTTP client, regardless of connection outcome.
+    /// HTTP entity or WebSocket model message handed to the transport, excluding framing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_body_bytes: Option<u64>,
     /// Real HTTP status, including headers from an incomplete response.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub http_status: Option<u16>,
-    /// Transport's own send start (before awaiting headers) to first nonempty HTTP body chunk.
+    /// Transport's own send start to the first nonempty response chunk.
     /// Its origin differs from `started_ms`; adding them does not give an exact call-relative timestamp.
     pub response_first_byte_ms: Option<u64>,
-    /// Same transport send-start origin as `response_first_byte_ms`, to HTTP body EOF.
+    /// Same origin as `response_first_byte_ms`, to HTTP body EOF or WebSocket response end.
     pub response_complete_ms: Option<u64>,
     pub upstream_status: Option<u16>,
     pub usage: UsageEvidence,

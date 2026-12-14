@@ -760,9 +760,14 @@ where
                     headers: call.headers.clone(),
                     stream: call.request.stream,
                 };
+                let gateway_managed = self.gateway_managed_response && current.early_release;
                 let handling = ResponseHandling {
                     responses: renderer.message_list_key() == "input",
-                    gateway_managed: self.gateway_managed_response && current.early_release,
+                    gateway_managed,
+                    continuation_scope: (current.gateway_finalization
+                        && !call.internal
+                        && send.stream)
+                        .then(|| call.scope_id.clone()),
                 };
                 let outcome = match self
                     .send_attempt(
@@ -781,7 +786,7 @@ where
                     SendOutcome::Delivered(raw) => {
                         recording.received(&raw);
                         execution.model_send(ModelSendState::ResponseReceived);
-                        break (raw, current, handling.gateway_managed);
+                        break (raw, current, gateway_managed);
                     }
                     SendOutcome::IncompleteResponse {
                         reason,
@@ -1515,6 +1520,7 @@ where
                 ResponseHandling {
                     responses: renderer.message_list_key() == "input",
                     gateway_managed: false,
+                    continuation_scope: None,
                 },
                 false,
                 execution,

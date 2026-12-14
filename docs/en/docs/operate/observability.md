@@ -508,7 +508,7 @@ or `responses`.
   milliseconds. Their largest finite bucket is 180,000 ms. Response first byte measures from HTTP send start to
   the first nonempty upstream HTTP body chunk, which can carry protocol metadata. Release milestones are elapsed
   from request-control creation.
-- `request_body_bytes` measures final entity bytes handed to the HTTP client per attempt.
+- `request_body_bytes` measures the HTTP entity or Codex WebSocket model message per attempt, excluding headers and framing. A continuation includes only the transmitted input suffix and the other fields in the message.
   `response_complete_ms` measures the time from HTTP send start to body EOF. Both histograms are unlabelled.
 - `upstream_events_total` counts attempts numbered two or higher (`retry`), observed HTTP headers
   (`http_response`), and blocked, withheld, expired or Core-rejected calls with zero attempts (`pre_send_block`).

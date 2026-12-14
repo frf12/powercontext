@@ -16,6 +16,8 @@ Requests with uncertain delivery are not automatically resent. When Core is unre
 
 The default upstream uses the same API format as the client. [Subscription adapters](SUBSCRIPTIONS.md) provide channel-specific conversions. The Gateway does not serve the Anthropic Messages API.
 
+For eligible Codex subscription streams the Gateway accepts full HTTP requests, keeps a WebSocket to the provider and returns SSE. Core checks the complete rendered history on each send. Only a matching continuation on the same connection can replace that history with a response ID and the new input items. Set `PC_GATEWAY_CODEX_WEBSOCKET=off` to use HTTP upstream. See [Codex continuations](SUBSCRIPTIONS.md#codex-continuations).
+
 Blocked calls return HTTP 403. Withheld calls return HTTP 400 unless the executor marks them retryable, in which case they return HTTP 409. Currently, only a nonempty reason list containing exclusively `context-refresh-required` is retryable. Admission expiry also returns HTTP 409. A retry after upstream generation may spend provider quota again.
 A Core check rejection with HTTP 400 or 422, its error envelope and a request-level reason code returns HTTP 400 with `{"decision":"gate_rejected","code":...,"reason_codes":[...]}` and is not retryable. Authentication failures (401/403), timeouts (408), throttling (429), conflicts (409), capacity rejections (413), a rejected body that stalls past 2 seconds or exceeds 8 KiB (status-only), 5xx, an unreachable Core and a malformed verdict stay on the retryable HTTP 503 `gate_paused` path.
 
@@ -147,6 +149,7 @@ The four `live_context_check` tests require a separate Core configured with enfo
 The HTTP Gateway starts a 180-second local budget before reading a model request. Intake, parsing, preparation, admission, release checks, capture and local delivery share this budget. Re-admission and retries keep the remaining time. A separately timed model exchange pauses the local clock. Continuous model output has no fixed total duration.
 
 - Each upstream HTTP attempt has 10 minutes to send the request and receive response headers. The body may be idle for 30 minutes. Each nonempty chunk restarts that timer. A blocked write to the live forwarding queue can wait up to 180 seconds.
+- A Codex WebSocket upgrade has up to 10 seconds within the same initial wait budget. The first model event starts the normal stream inactivity rules. Ping and routing frames do not count as model progress. A terminal response ends the exchange and can leave the connection available for the next request.
 - Claude CLI print mode allows 10 minutes for the first stdout bytes and 30 minutes of inactivity between subsequent reads.
 - Core RPCs retain their own deadlines. Startup capability discovery has a 10-second limit. Gateway finalization has no response correlation deadline. For clients using `before_release`, Core allows five minutes from send approval for correlation. Older Core versions apply their own deadlines. The send permit still lasts at most 60 seconds, and prepared context is reusable for up to five minutes.
 

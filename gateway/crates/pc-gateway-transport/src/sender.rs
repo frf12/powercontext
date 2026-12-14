@@ -194,10 +194,13 @@ pub enum SendIndeterminateReason {
 
 /// Per-attempt handling determined by Core capability discovery and the current verdict.
 /// Transports without native streaming support keep their existing checked path.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct ResponseHandling {
     pub responses: bool,
     pub gateway_managed: bool,
+    /// Local isolation for provider continuations. Absent for internal calls and
+    /// attempts without delegation. Never sent to the provider.
+    pub continuation_scope: Option<String>,
 }
 
 /// Facts from the actual transport, retained even when its future is cancelled.

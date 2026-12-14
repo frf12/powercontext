@@ -138,6 +138,7 @@ async fn subscription_without_content_type_forwards_before_eof_and_counts_a_larg
         ResponseHandling {
             responses: true,
             gateway_managed: true,
+            ..Default::default()
         },
     );
     let (_, _, outcome) = tokio::join!(provider, consumer, sending);
@@ -285,6 +286,7 @@ async fn managed_copilot_chat_with_no_mime_forwards_original_events_and_returns_
         ResponseHandling {
             responses: false,
             gateway_managed: true,
+            ..Default::default()
         },
     );
     let (_, _, outcome) = tokio::join!(provider, consumer, sending);

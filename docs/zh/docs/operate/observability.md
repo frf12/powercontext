@@ -236,7 +236,7 @@ Rust 网关在 `/gateway/metrics` 导出进程级 OpenMetrics，独立运行时�
   `release_authorized_ms`、`prepare_duration_ms` 和两项 `check_before_*_duration_ms` 均为以毫秒为
   单位的直方图。最大有限桶为 180,000 毫秒。响应首字节从 HTTP 发送开始计时，到第一个非空的上游 HTTP
   响应体分块为止，该分块可能承载协议元数据。放行时间从请求控制对象创建时开始计算。
-- `request_body_bytes` 直方图记录每次尝试交给 HTTP 客户端的最终请求体字节数。
+- `request_body_bytes` 直方图记录每次尝试的 HTTP 请求体或 Codex WebSocket 模型消息字节数，不含请求头和分帧。增量续接只计算实际发送的新增输入及消息中的其他字段。
   `response_complete_ms` 直方图记录从 HTTP 发送至正文 EOF 的毫秒数。两者均无标签。
 - `upstream_events_total` 统计编号为 2 或以上的尝试（`retry`）、收到的 HTTP 响应头（`http_response`），以及
   零次尝试即被拦截、暂缓、准入过期或被 Core 拒绝的调用（`pre_send_block`）。

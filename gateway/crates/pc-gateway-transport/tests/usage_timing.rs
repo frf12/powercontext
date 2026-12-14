@@ -322,6 +322,7 @@ async fn interrupted_http_preserves_only_confirmed_chat_usage_after_done() {
                 ResponseHandling {
                     responses,
                     gateway_managed: true,
+                    ..Default::default()
                 },
             )
             .await;

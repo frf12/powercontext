@@ -36,6 +36,7 @@ pub struct ReqwestTransport {
     /// 未获 Core 委托时的响应缓冲字节上限。
     max_buffer_bytes: usize,
     subscription_responses_sse: bool,
+    codex: Option<crate::codex_socket::Codex>,
     codeassist_chat: bool,
     copilot_chat: bool,
 }
@@ -54,6 +55,10 @@ impl ReqwestTransport {
             builder = builder.proxy(proxy);
         }
         self.client = Self::from_builder(builder, self.header_wait).client;
+        // A clone changed to another proxy must never borrow a socket on the old route.
+        if let Some(codex) = self.codex.as_mut() {
+            codex.reset();
+        }
         self
     }
 
@@ -72,6 +77,7 @@ impl ReqwestTransport {
             read_idle: timeout,
             max_buffer_bytes: pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT,
             subscription_responses_sse: false,
+            codex: None,
             codeassist_chat: false,
             copilot_chat: false,
         }
@@ -84,6 +90,13 @@ impl ReqwestTransport {
 
     pub fn with_subscription_responses_sse(mut self, enabled: bool) -> Self {
         self.subscription_responses_sse = enabled;
+        self
+    }
+
+    /// Configure the Codex subscription. HTTP-only operation still preserves
+    /// the provider's per-task routing state.
+    pub fn with_codex_websocket(mut self, enabled: bool) -> Self {
+        self.codex = Some(crate::codex_socket::Codex::new(enabled));
         self
     }
 
@@ -150,41 +163,44 @@ impl Transport for ReqwestTransport {
             let subscription_sse = self.subscription_responses_sse
                 && (handling.responses || send.target_url.ends_with("/responses"));
             let body_bytes = send.payload.len() as u64;
-            let Ok(req) = req.body(send.payload).build() else {
+            let Ok(mut req) = req.body(send.payload).build() else {
                 return SendOutcome::NotSent(NotSentReason::RejectedLocally);
             };
             let start = Instant::now();
-            observation.request_body_bytes = Some(body_bytes);
             let waiting = observation.begin_upstream_wait();
-            let resp = match tokio::time::timeout(self.header_wait, self.client.execute(req)).await
-            {
+            let route = self
+                .codex
+                .as_ref()
+                .filter(|_| handling.responses && handling.gateway_managed && send.stream)
+                .and_then(|codex| codex.route(&mut req, handling.continuation_scope.as_deref()?));
+            let start_request = async {
+                if let Some(route) = &route {
+                    match route.start(&self.client, &req, observation).await {
+                        Ok(Some(response)) => return Ok(response),
+                        Err(why) => return Err(SendOutcome::Indeterminate(why)),
+                        Ok(None) => {}
+                    }
+                }
+                observation.request_body_bytes = Some(body_bytes);
+                let response = self.client.execute(req).await.map_err(http_error)?;
+                observation.http_status = Some(response.status().as_u16());
+                if response.status().is_success() {
+                    if let Some(route) = route {
+                        route.remember(response.headers().get("x-codex-turn-state"));
+                    }
+                }
+                Ok(response)
+            };
+            let resp = match tokio::time::timeout(self.header_wait, start_request).await {
                 Err(_) => {
                     return SendOutcome::Indeterminate(
                         SendIndeterminateReason::TimeoutAwaitingResponse,
                     )
                 }
-                Ok(Err(e)) => {
-                    // NotSent 仅限于「可证明发生在传输之前」的失败：
-                    // - is_connect()：TCP/TLS 握手未完成，body 必然未发出；
-                    // - is_builder()：请求构造阶段，早于一切网络动作。
-                    // 其余（is_request/is_timeout/is_body/is_decode）都无法排除
-                    // body 已完整送达上游的可能——reqwest 的 is_request() 尤其
-                    // 涵盖「对端读完全部 body 后关闭/超时」，按未送达重试会
-                    // 重复计费。一律归 Indeterminate，不重试。
-                    return if e.is_connect() {
-                        SendOutcome::NotSent(NotSentReason::ConnectRefused)
-                    } else if e.is_builder() {
-                        SendOutcome::NotSent(NotSentReason::RejectedLocally)
-                    } else if e.is_timeout() {
-                        SendOutcome::Indeterminate(SendIndeterminateReason::TimeoutAwaitingResponse)
-                    } else {
-                        SendOutcome::Indeterminate(SendIndeterminateReason::LostAfterHandoff)
-                    };
-                }
+                Ok(Err(outcome)) => return outcome,
                 Ok(Ok(resp)) => resp,
             };
             let status = resp.status().as_u16();
-            observation.http_status = Some(status);
             let declared_content_type = resp
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
@@ -459,6 +475,20 @@ impl Transport for ReqwestTransport {
         // 非流式/全量缓冲调用在响应完整返回后已无进行中的上游工作；
         // 放弃响应体即断开连接（连接池按目标隔离）。
         std::future::ready(())
+    }
+}
+
+fn http_error(e: reqwest::Error) -> SendOutcome {
+    // Only build/connect failures prove that no model request was submitted.
+    // Even is_request() can mean the peer read the full body before disconnecting.
+    if e.is_connect() {
+        SendOutcome::NotSent(NotSentReason::ConnectRefused)
+    } else if e.is_builder() {
+        SendOutcome::NotSent(NotSentReason::RejectedLocally)
+    } else if e.is_timeout() {
+        SendOutcome::Indeterminate(SendIndeterminateReason::TimeoutAwaitingResponse)
+    } else {
+        SendOutcome::Indeterminate(SendIndeterminateReason::LostAfterHandoff)
     }
 }
 

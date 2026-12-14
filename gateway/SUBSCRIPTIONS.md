@@ -68,7 +68,7 @@ HTTP model requests have 10 minutes to reach the response headers. Claude CLI pr
 
 Codex's endpoint rejects `max_output_tokens`. The Codex CLI sends none, but other agents (OpenCode, Pi, DeepSeek Harness) set one on every request, so the Gateway leaves the field out of a request to this endpoint without imposing a token limit of its own. A Core policy requiring that explicit output cap withholds the request with `output_limit_required`; a configured profile limit cannot make the upstream enforce an unsupported parameter.
 
-The Codex subscription adapter also omits `temperature`, `top_p`, and `prompt_cache_options` before Core checks the final request. The endpoint uses its own sampling and cache defaults. For multi-turn sessions, use `store: false` and send the conversation history, including tool calls and their results, in `input`. The endpoint rejects `previous_response_id`, which refers to stored response state.
+The Codex subscription adapter also omits `temperature`, `top_p`, and `prompt_cache_options` before Core checks the final request. The endpoint uses its own sampling and cache defaults. For multi-turn sessions, use `store: false` and send the conversation history, including tool calls and their results, in `input`. The Gateway manages any connection-local `previous_response_id` itself.
 
 The Codex endpoint routes its prompt cache by the `session-id` request header; `prompt_cache_key` in the body does not do this there. The Gateway forwards the request's `session-id` to this endpoint, or the body's `prompt_cache_key` as `session-id` when the request has no such header, and sends the same value on a prefix extraction request, so requests of one session reach the same cache. A request with neither gets few cache hits. The header is not forwarded to other upstreams.
 
@@ -77,6 +77,17 @@ Memory extraction over the cached prefix is enabled by default on `codex` when C
 Gemini maps Chat output limits to `request.generationConfig.maxOutputTokens`. Responses containing thought signatures are withheld; signed tool continuations are unsupported. Plain thought text is retained in the checked result. Claude checks cannot inspect the CLI's internal HTTP calls, retries or token budget, so enforcing Core always withholds this execution path, including after a runtime policy change.
 
 Do not route Core's own generation calls back through a Gateway with automatic recall or capture enabled without a separate recursion boundary. These global features cannot distinguish internal generation from ordinary clients.
+
+## Codex continuations
+
+`PC_GATEWAY_CODEX_WEBSOCKET` defaults to `on` for the Codex subscription. The client continues to POST full histories to `/gateway/v1/responses` and receive SSE. The Gateway can upgrade the upstream connection for identified streaming sessions with delegated response handling, early release and gateway finalization. Internal calls, explicit conversation or previous-response references, other subscriptions and API keys keep their HTTP model paths.
+
+- The upgrade uses the configured HTTP client, proxy and TLS settings. A refused upgrade can fall back to the full POST before any model frame is sent. Some refusal statuses suppress further upgrade probes for ten minutes. An interrupted model frame or reply is never automatically resent.
+- The pool keeps up to 32 idle sockets isolated by endpoint, account, credentials, Scope, session and thread. An idle socket expires after ten minutes. A socket older than 55 minutes is discarded between requests. Concurrent requests never share an active socket.
+- Core checks the complete request after steering and recall. The Gateway compares the rendered settings and input items with the last completed exchange on that socket, keeping digests and the response ID. Matching input must start with the preceding request and its ordered output items. The Gateway sends only the suffix with that ID when they match. Changed history, changed tools and new sockets use full input.
+- When the provider supplies `x-codex-turn-state`, subsequent tool requests for the same identified turn use it. The Gateway keeps at most 4,096 routing entries and stops using an entry after two idle hours. A new user turn starts without the old routing token. Setting the switch to `off` preserves task routing on eligible HTTP calls.
+
+The provider's reported input, output and cache reads remain authoritative. Smaller messages do not guarantee a larger prompt-cache hit. Capture and prefix extraction use the complete logical request and final reply.
 
 ## Compatibility and tests
 

@@ -409,6 +409,13 @@ async fn main() {
         );
     }
     let mut http_transport = ReqwestTransport::default();
+    if subscription_kind == Some(pc_gateway_auth::Subscription::Codex) {
+        let websocket = default_on("PC_GATEWAY_CODEX_WEBSOCKET").unwrap_or_else(|reason| {
+            eprintln!("{reason}");
+            std::process::exit(2);
+        });
+        http_transport = http_transport.with_codex_websocket(websocket);
+    }
     if let Some(proxy) = upstream_proxy {
         http_transport = http_transport.with_proxy(proxy);
     }
