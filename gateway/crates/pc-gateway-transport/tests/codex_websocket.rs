@@ -22,7 +22,7 @@ use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
 };
-use tokio_tungstenite::{accept_async, tungstenite::Message};
+use tokio_tungstenite::{accept_async, tungstenite::Message, WebSocketStream};
 
 fn transport() -> ReqwestTransport {
     ReqwestTransport::new(Duration::from_secs(3))
@@ -56,6 +56,18 @@ fn request(listener: &TcpListener, turn: &str) -> AdmittedSend {
         stream: true,
         live: None,
     }
+}
+
+fn continuation(listener: &TcpListener, turn: &str) -> AdmittedSend {
+    let mut second = request(listener, turn);
+    let mut body: Value = serde_json::from_slice(&second.payload).unwrap();
+    let completed: Value = serde_json::from_str(END).unwrap();
+    body["input"].as_array_mut().unwrap().extend([
+        completed["response"]["output"][0].clone(),
+        json!({"role":"user","content":"again"}),
+    ]);
+    second.payload = body.to_string().into();
+    second
 }
 
 async fn send(client: &ReqwestTransport, req: AdmittedSend, scope: &str) -> SendOutcome {
@@ -281,14 +293,7 @@ async fn after_create_disconnect_never_resends_and_error_status_is_preserved() {
 async fn event_routing_and_connection_are_isolated_and_closed_sockets_never_supply_an_id() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let client = transport();
-    let mut second = request(&listener, "one");
-    let mut body: Value = serde_json::from_slice(&second.payload).unwrap();
-    let completed: Value = serde_json::from_str(END).unwrap();
-    body["input"].as_array_mut().unwrap().extend([
-        completed["response"]["output"][0].clone(),
-        json!({"role":"user","content":"again"}),
-    ]);
-    second.payload = body.to_string().into();
+    let second = continuation(&listener, "one");
     let (ready, mut proceed) = tokio::sync::mpsc::channel(1);
     let provider = async {
         let (tcp, _) = listener.accept().await.unwrap();
@@ -448,6 +453,116 @@ async fn quiet_period() {
     tokio::time::resume();
 }
 
+async fn parked_peer(
+    listener: &TcpListener,
+    client: &ReqwestTransport,
+) -> WebSocketStream<TcpStream> {
+    let provider = async {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = accept_async(tcp).await.unwrap();
+        assert!(ws.next().await.unwrap().unwrap().is_text());
+        ws.send(Message::text(
+            r#"{"type":"response.metadata","headers":{"x-codex-turn-state":"sticky"}}"#,
+        ))
+        .await
+        .unwrap();
+        ws.send(Message::text(END)).await.unwrap();
+        ws
+    };
+    let (ws, result) = tokio::join!(provider, send(client, request(listener, "t"), "scope"));
+    assert!(matches!(result, SendOutcome::Delivered(_)));
+    tokio::task::yield_now().await;
+    ws
+}
+
+async fn idle_ping(ws: &mut WebSocketStream<TcpStream>) {
+    quiet_period().await;
+    let frame = tokio::time::timeout(Duration::from_secs(2), ws.next())
+        .await
+        .expect("no heartbeat on parked connection")
+        .unwrap()
+        .unwrap();
+    assert!(frame.is_ping());
+}
+
+#[tokio::test]
+async fn unanswered_idle_ping_forces_a_fresh_socket_with_full_input_and_same_route() {
+    for expired in [false, true] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let client = transport();
+        let mut ws = parked_peer(&listener, &client).await;
+        idle_ping(&mut ws).await;
+        // Drop tungstenite's queued automatic Pong, but keep reading the TCP
+        // stream. Exercise both checkout during the wait and after expiry.
+        let mut old = ws.into_inner();
+        if expired {
+            quiet_period().await;
+        }
+        let next = continuation(&listener, "t");
+        let expected: Value = serde_json::from_slice(&next.payload).unwrap();
+        let provider = async {
+            assert_eq!(
+                old.read(&mut [0]).await.unwrap(),
+                0,
+                "stale socket received data"
+            );
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut fresh = accept_async(tcp).await.unwrap();
+            let frame = fresh.next().await.unwrap().unwrap();
+            let create: Value = serde_json::from_slice(&frame.into_data()).unwrap();
+            assert_eq!(create["type"], "response.create");
+            assert_eq!(create["client_metadata"]["x-codex-turn-state"], "sticky");
+            assert!(create.get("previous_response_id").is_none());
+            assert_eq!(create["input"], expected["input"]);
+            fresh.send(Message::text(END)).await.unwrap();
+        };
+        let (_, result) = tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::join!(provider, send(&client, next, "scope"))
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, SendOutcome::Delivered(_)));
+    }
+}
+
+#[tokio::test]
+async fn answered_idle_pings_preserve_incremental_continuation() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = transport();
+    let mut ws = parked_peer(&listener, &client).await;
+    for _ in 0..4 {
+        idle_ping(&mut ws).await;
+        ws.flush().await.unwrap();
+        // A reply to the peer's probe proves the idle reader processed the
+        // preceding Pong before the next clock jump or checkout.
+        ws.send(Message::Ping(bytes::Bytes::from_static(b"probe")))
+            .await
+            .unwrap();
+        assert!(tokio::time::timeout(Duration::from_secs(2), ws.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap()
+            .is_pong());
+    }
+    let provider = async {
+        let frame = ws.next().await.unwrap().unwrap();
+        let create: Value = serde_json::from_slice(&frame.into_data()).unwrap();
+        assert_eq!(create["previous_response_id"], "resp_1");
+        assert_eq!(create["input"], json!([{"role":"user","content":"again"}]));
+        ws.send(Message::text(END)).await.unwrap();
+    };
+    let (_, result) = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::join!(
+            provider,
+            send(&client, continuation(&listener, "t"), "scope")
+        )
+    })
+    .await
+    .unwrap();
+    assert!(matches!(result, SendOutcome::Delivered(_)));
+}
+
 #[tokio::test]
 async fn quiet_codex_stream_keeps_its_tunnel_and_reuses_the_completed_response() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -458,14 +573,8 @@ async fn quiet_codex_stream_keeps_its_tunnel_and_reuses_the_completed_response()
     let (live, mut reader) = pc_gateway_transport::LiveOutput::channel();
     let mut req = request(&listener, "t");
     req.live = Some(live);
-    let mut next = request(&listener, "t");
-    let mut body: Value = serde_json::from_slice(&next.payload).unwrap();
+    let next = continuation(&listener, "t");
     let end: Value = serde_json::from_str(END).unwrap();
-    body["input"].as_array_mut().unwrap().extend([
-        end["response"]["output"][0].clone(),
-        json!({"role":"user","content":"again"}),
-    ]);
-    next.payload = body.to_string().into();
     let (tx, rx) = tokio::sync::oneshot::channel();
     let provider = async {
         let (socket, _) = listener.accept().await.unwrap();

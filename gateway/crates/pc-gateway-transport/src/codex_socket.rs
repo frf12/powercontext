@@ -231,20 +231,15 @@ impl Route {
     // While idle, service ping/close frames and drop the socket on expiry, eviction
     // or shutdown. No model request, delivery permit, or response body is retained.
     fn park(&self, mut conn: Connection) {
-        let expires = (conn.opened + MAX_AGE).min(Instant::now() + IDLE);
-        if expires <= Instant::now() {
+        let since = Instant::now();
+        let expires = (conn.opened + MAX_AGE).min(since + IDLE);
+        if expires <= since {
             return;
         }
         let (take, mut requested) = oneshot::channel::<oneshot::Sender<Connection>>();
         let mut pool = self.codex.lock();
         pool.idle.retain(|_, v| !v.take.is_closed());
-        pool.idle.insert(
-            self.conversation,
-            Idle {
-                since: Instant::now(),
-                take,
-            },
-        );
+        pool.idle.insert(self.conversation, Idle { since, take });
         if pool.idle.len() > MAX_IDLE {
             if let Some(oldest) = pool
                 .idle
@@ -257,17 +252,27 @@ impl Route {
         }
         drop(pool);
         tokio::spawn(async move {
+            // read_frame sends a ping after QUIET. A successful write to a proxy
+            // does not prove the tunnel is alive. Only inbound activity restores
+            // eligibility for reuse; allow one more interval for a late reply.
+            let mut last_inbound = since;
             loop {
+                let stale = last_inbound + QUIET;
                 tokio::select! {
                     biased;
-                    _ = tokio::time::sleep_until(expires) => break,
+                    _ = tokio::time::sleep_until(expires.min(stale + QUIET)) => break,
                     frame = conn.read_frame(None) => match frame {
-                        Ok(Message::Ping(_) | Message::Pong(_)) => continue,
-                        Ok(Message::Text(text)) if is_trailing_control(&text) => continue,
+                        Ok(Message::Ping(_) | Message::Pong(_)) => last_inbound = Instant::now(),
+                        Ok(Message::Text(text)) if is_trailing_control(&text) => last_inbound = Instant::now(),
                         _ => break,
                     },
                     result = &mut requested => {
-                        if let Ok(tx) = result { let _ = tx.send(conn); }
+                        // Dropping the lease opens a fresh socket with full input
+                        // before any model frame for this request has been sent.
+                        let Ok(tx) = result else { break };
+                        if Instant::now() < stale {
+                            let _ = tx.send(conn);
+                        }
                         break;
                     }
                 }
