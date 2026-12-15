@@ -1,163 +1,163 @@
 AGENTS.md
-  s_2ef0feea0a110d::t_f855312a64dd56 49,51
+  s_2ef0feea0a110d::t_1aab522d92cadf 49,51
 desktop/src-tauri/src/connections/compatibility.json
-  s_2ef0feea0a110d::t_4ef1fd029fdac3 2046-2066
+  s_2ef0feea0a110d::t_b4f533168f6a53 2046-2066
 desktop/src-tauri/src/transport/operations.json
-  s_2ef0feea0a110d::t_2d480808c91918 2
+  s_2ef0feea0a110d::t_1785336f5d31d2 2
 desktop/src-tauri/src/transport/wire.rs
-  s_2ef0feea0a110d::t_5e3ef4ea0b0e51 1054
+  s_2ef0feea0a110d::t_cb0bea27aa9550 1054
 desktop/ui/src/generated/api.d.ts
-  s_2ef0feea0a110d::t_86d6ab410aacd8 652,4578,4717-4721,4731-4735,5524-5525,7858,7871
+  s_2ef0feea0a110d::t_45f9ac06968d8a 652,4578,4717-4721,4731-4735,5524-5525,7858,7871
 desktop/ui/src/generated/ipc.ts
-  s_d7b72a0ddcb68a::t_347ba009409dc5 213-214
+  s_d7b72a0ddcb68a::t_7d2a247f3511df 213-214
 desktop/ui/src/generated/operations.ts
-  s_2ef0feea0a110d::t_481ec31233fa8a 18
+  s_2ef0feea0a110d::t_5b76f1062cc808 18
 docs/en/docs/get-started/install-and-run.md
-  s_2ef0feea0a110d::t_4fcc84204eceb9 342
+  s_2ef0feea0a110d::t_8e2c164f404e73 342
 docs/en/docs/integrations/codex.md
-  s_2ef0feea0a110d::t_251bee33e3dcf0 360
+  s_2ef0feea0a110d::t_fa612015f399b3 360
 docs/en/docs/integrations/dsh.md
-  s_2ef0feea0a110d::t_99776b8f987a03 689
+  s_2ef0feea0a110d::t_4323d16ff7e8b8 689
 docs/en/docs/integrations/hermes.md
-  s_2ef0feea0a110d::t_2a4d25b5c42d3f 134,219
+  s_2ef0feea0a110d::t_25b0606aa678db 134,219
 docs/en/docs/integrations/pi.md
-  s_2ef0feea0a110d::t_da19b8091460f2 147
+  s_2ef0feea0a110d::t_78f5e78af1ce2b 147
 docs/en/docs/operate/context-protection.md
-  s_2ef0feea0a110d::t_04aa2669149b4b 2-3,6,8,10,12,14,18-21,25-27,29-32,34-37,44,49-51,64,68-70,72-74,79-100,108-116,120-123
+  s_2ef0feea0a110d::t_cde0c554ffe641 2-3,6,8,10,12,14,18-21,25-27,29-32,34-37,44,49-51,64,68-70,72-74,79-100,108-116,120-123
 docs/en/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_d9f1ad7683908b 213,225
+  s_2ef0feea0a110d::t_2c509362207113 213,225
 docs/en/docs/operate/gateway-evidence.md
-  s_2ef0feea0a110d::t_41b60c3dec7872 72,146,152
+  s_2ef0feea0a110d::t_0eeb94fe375b15 72,146,152
 docs/zh/docs/get-started/install-and-run.md
-  s_2ef0feea0a110d::t_f028d26003abea 337
+  s_2ef0feea0a110d::t_ae7c1da97c1e08 337
 docs/zh/docs/integrations/codex.md
-  s_2ef0feea0a110d::t_54c2dd2c9001a3 308
+  s_2ef0feea0a110d::t_a5aa53a8255357 308
 docs/zh/docs/integrations/dsh.md
-  s_2ef0feea0a110d::t_5f196cbc9b50c5 590
+  s_2ef0feea0a110d::t_01ac312691dc69 590
 docs/zh/docs/integrations/hermes.md
-  s_2ef0feea0a110d::t_6857fcc8cc4fdd 123,209
+  s_2ef0feea0a110d::t_499b4581f00ab6 123,209
 docs/zh/docs/integrations/pi.md
-  s_2ef0feea0a110d::t_066bd44ff7e554 140
+  s_2ef0feea0a110d::t_6c104e56136701 140
 docs/zh/docs/operate/context-protection.md
-  s_2ef0feea0a110d::t_d16462d5953db3 2-3,6,8,10,12,14,18-21,25-26,28-30,32-34,41,46-47,60,64-65,67-68,73-76,78,82,85-92,100-101,103-104,106,111-113
+  s_2ef0feea0a110d::t_fd559eaef41e87 2-3,6,8,10,12,14,18-21,25-26,28-30,32-34,41,46-47,60,64-65,67-68,73-76,78,82,85-92,100-101,103-104,106,111-113
 docs/zh/docs/operate/deploy-server.md
-  s_2ef0feea0a110d::t_4120eefb28dc8f 215,227
+  s_2ef0feea0a110d::t_feac9534459ee9 215,227
 docs/zh/docs/operate/gateway-evidence.md
-  s_2ef0feea0a110d::t_7f5ebe27048c11 66,128,134
+  s_2ef0feea0a110d::t_66a354b1745583 66,128,134
 examples/context_protection/external_executor.py
-  s_2ef0feea0a110d::t_38242064b73e0e 18-19,23-30,46-52,96-99,101-123,127,130-135,143,145-156,166,168-172,175,192,194
+  s_2ef0feea0a110d::t_243ed856825a6f 18-19,23-30,46-52,96-99,101-123,127,130-135,143,145-156,166,168-172,175,192,194
 gateway/README.md
-  s_d7b72a0ddcb68a::t_48e6e7d318f39b 9,15,19,110,122
+  s_d7b72a0ddcb68a::t_b265a119ccbba2 9,15,19,110,122
 gateway/crates/pc-gateway-app/src/grok_tests.rs
-  s_2ef0feea0a110d::t_5225f62b7f5a16 65
+  s_2ef0feea0a110d::t_a0dd271376a57e 65
 gateway/crates/pc-gateway-app/src/ingress.rs
-  s_2ef0feea0a110d::t_72e64a5aadac20 212-213,1636-1638,1640,1708-1709,1774,1780
+  s_2ef0feea0a110d::t_18c237cdad1348 212-213,1636-1638,1640,1708-1709,1774,1780
 gateway/crates/pc-gateway-app/src/link.rs
-  s_2ef0feea0a110d::t_c51e1064f9357c 20,58
+  s_2ef0feea0a110d::t_7ba05f02ccaa84 20,58
 gateway/crates/pc-gateway-app/tests/capacity_process.rs
-  s_2ef0feea0a110d::t_32e32e438a199a 49-50,83,210-222,224-232,234-244,464-465
+  s_2ef0feea0a110d::t_ee2053305ab65a 49-50,83,210-222,224-232,234-244,464-465
 gateway/crates/pc-gateway-app/tests/claude_enforcement.rs
-  s_2ef0feea0a110d::t_33fc9be336fa82 42-43
+  s_2ef0feea0a110d::t_7d5799b3ff65cf 42-43
 gateway/crates/pc-gateway-app/tests/evidence_process.rs
-  s_2ef0feea0a110d::t_d8f2822b9461f7 49,54
+  s_2ef0feea0a110d::t_456319bc584977 49,54
 gateway/crates/pc-gateway-app/tests/gateway_behaviors.rs
-  s_2ef0feea0a110d::t_9c6b2b982b0e32 74,105-106,108,111,126,140-141,143,146-147,228-229,342-349,958-960,1312,1314-1315,1318,1320,1323-1325,1424-1431,1438-1443,1657-1664,1826-1829
+  s_2ef0feea0a110d::t_2ea9eb5d30c03f 74,105-106,108,111,126,140-141,143,146-147,228-229,342-349,958-960,1312,1314-1315,1318,1320,1323-1325,1424-1431,1438-1443,1657-1664,1826-1829
 gateway/crates/pc-gateway-core/src/executor.rs
-  s_2ef0feea0a110d::t_d339598d7bf544 20,22-24,28-29,48-49,119-120,122,141,149,293,389-401,403-410,413-425,427,430-469,471-477,482,484-487,489-492,494,517,556,561,631-632,637,672-673,866,895,900-902,915,918,922,928,940-941,956-957,960,963-965,972,1011,1135,1137-1138,1143,1163,1193
+  s_2ef0feea0a110d::t_940b57d1861f1b 20,22-24,28-29,48-49,119-120,122,141,149,293,389-401,403-410,413-425,427,430-469,471-477,482,484-487,489-492,494,517,556,561,631-632,637,672-673,866,895,900-902,915,918,922,928,940-941,956-957,960,963-965,972,1011,1135,1137-1138,1143,1163,1193
 gateway/crates/pc-gateway-core/src/gate_client.rs
-  s_5f186e473f56b3::t_a992bb860742a5 17,40
+  s_5f186e473f56b3::t_8d880038efb66b 17,40
 gateway/crates/pc-gateway-core/src/http_gate_client.rs
-  s_2ef0feea0a110d::t_282578dc2f4f87 18,142
+  s_2ef0feea0a110d::t_589401724e9797 18,142
 gateway/crates/pc-gateway-core/src/replay_cache.rs
-  s_2ef0feea0a110d::t_bd64ed823f7516 19,32-33,36,66,130
+  s_2ef0feea0a110d::t_382b705ee7637d 19,32-33,36,66,130
 gateway/crates/pc-gateway-core/src/uds_gate_client.rs
-  s_2ef0feea0a110d::t_99be64258b272c 27,425
+  s_2ef0feea0a110d::t_e42c64ca8ec987 27,425
 gateway/crates/pc-gateway-core/tests/core_proxy.rs
-  s_2ef0feea0a110d::t_b6299b4ad7b93c 79,92,110,126,133
+  s_2ef0feea0a110d::t_034828b60fb1e1 79,92,110,126,133
 gateway/crates/pc-gateway-core/tests/core_rpc_recovery.rs
-  s_2ef0feea0a110d::t_bad45b5bb4d105 135,163
+  s_2ef0feea0a110d::t_55ae22463c49e2 135,163
 gateway/crates/pc-gateway-core/tests/executor_network_lifecycle.rs
-  s_2ef0feea0a110d::t_f980f76492f0fb 53,294,308,312-316,319
+  s_2ef0feea0a110d::t_2fbf26679f017f 53,294,308,312-316,319
 gateway/crates/pc-gateway-core/tests/executor_semantics.rs
-  s_2ef0feea0a110d::t_a22b40fc97efd2 29,83-85,99,119-121,124-127,145,153-166,346,382,1089,1098-1110,1335-1340,1345,1354,1388-1397,1403,1413,1455-1464,1467-1471,1492,1510,1513-1516,1518-1522,1524,1723,1753,1814-1816,1819,1832-1834,1849,1879-1881,1884,1907-1911,1918,2115,2197,2239,2267-2269,2277,2290,2292,2297-2298,2300-2308,2310,2384-2385,2388-2389,2397,2421,2425-2430,2432,2487-2489,2544-2545,2563-2566,2650,2661-2662,2688,2725,2755,2767,2783-2785,2803,2832-2834,2843,2879-2884,2905,2949,2954,3028,3078,3292,3355,3422,3553,3564,3933,3951-3959,3984,4016,4354,4379,4382,4385,4435,4541
+  s_2ef0feea0a110d::t_48e7aae60c1daa 29,83-85,99,119-121,124-127,145,153-166,346,382,1089,1098-1110,1335-1340,1345,1354,1388-1397,1403,1413,1455-1464,1467-1471,1492,1510,1513-1516,1518-1522,1524,1723,1753,1814-1816,1819,1832-1834,1849,1879-1881,1884,1907-1911,1918,2115,2197,2239,2267-2269,2277,2290,2292,2297-2298,2300-2308,2310,2384-2385,2388-2389,2397,2421,2425-2430,2432,2487-2489,2544-2545,2563-2566,2650,2661-2662,2688,2725,2755,2767,2783-2785,2803,2832-2834,2843,2879-2884,2905,2949,2954,3028,3078,3292,3355,3422,3553,3564,3933,3951-3959,3984,4016,4354,4379,4382,4385,4435,4541
 gateway/crates/pc-gateway-core/tests/live_context_check.rs
-  s_2ef0feea0a110d::t_9c5dc12e6548c4 17,87,101,103,119,122,124,128,131-135,137,140,142-143,146,148,164,172-176
+  s_2ef0feea0a110d::t_390f8c017b970f 17,87,101,103,119,122,124,128,131-135,137,140,142-143,146,148,164,172-176
 gateway/crates/pc-gateway-core/tests/uds_pool.rs
-  s_2ef0feea0a110d::t_7455857a583fa2 30,271
+  s_2ef0feea0a110d::t_539d110d6c8daf 30,271
 gateway/crates/pc-gateway-evidence/src/output.rs
-  s_2ef0feea0a110d::t_042d911f6f5fc7 40
+  s_2ef0feea0a110d::t_20ca0a7d7f2eac 40
 gateway/crates/pc-gateway-transport/src/sender.rs
-  s_2ef0feea0a110d::t_52bd3a7ec87c96 21
+  s_2ef0feea0a110d::t_8cb184f3b94e19 21
 gateway/crates/pc-gateway-transport/tests/claude_cli.rs
-  s_2ef0feea0a110d::t_f28a35f949832f 34
+  s_2ef0feea0a110d::t_8113b27eda2a0e 34
 gateway/crates/pc-gateway-types/Cargo.toml
-  s_2ef0feea0a110d::t_6f4d4ee726ba2e 20
+  s_2ef0feea0a110d::t_cfbea2ea5d2e22 20
 gateway/crates/pc-gateway-types/src/check.rs
-  s_2ef0feea0a110d::t_b1b76f6e9995c8 19-20,73,94
+  s_2ef0feea0a110d::t_d9efa29c70ca29 19-20,73,94
 gateway/crates/pc-gateway-types/src/prepare.rs
-  s_2ef0feea0a110d::t_67b91d17769bb5 16-18,22-23,35,38,56,78,89,106
+  s_2ef0feea0a110d::t_e46485a4eada6a 16-18,22-23,35,38,56,78,89,106
 integrations/cindy/plugins/powercontext-hooks/node/worker.cjs
-  s_2ef0feea0a110d::t_501bd3e929b7fe 527
+  s_2ef0feea0a110d::t_da3ff1f3957c7b 527
 integrations/dify/generate_contract.py
-  s_2ef0feea0a110d::t_c6c008449ca40b 125-136,290-294,301-306,314
+  s_2ef0feea0a110d::t_13bc7833f5da8d 125-136,290-294,301-306,314
 integrations/dify/tests/test_plugin_contract.py
-  s_2ef0feea0a110d::t_38328c3956909f 268-277
+  s_2ef0feea0a110d::t_b03493daa5d7b5 268-277
 integrations/dsh/plugins/dsh-pet/lib/index.js
-  s_2ef0feea0a110d::t_5bcc804c251a2a 528
+  s_2ef0feea0a110d::t_e4559808667303 528
 integrations/dsh/plugins/powercontext/lib/index.js
-  s_2ef0feea0a110d::t_bd748a2c7f443d 597
+  s_2ef0feea0a110d::t_873c4f17ba9894 597
 integrations/dsh/plugins/powercontext/src/operations.generated.ts
-  s_2ef0feea0a110d::t_3047b21374e351 57
+  s_2ef0feea0a110d::t_f2f91b0fbdfd49 57
 integrations/opencode/plugins/powercontext/lib/index.js
-  s_2ef0feea0a110d::t_708d23f794d1ae 497
+  s_2ef0feea0a110d::t_d1741b2c65bf89 497
 integrations/opencode/plugins/powercontext/lib/tui.js
-  s_2ef0feea0a110d::t_3a5bee7388c604 497
+  s_2ef0feea0a110d::t_a343af12393841 497
 integrations/opencode/plugins/powercontext/src/operations.generated.ts
-  s_2ef0feea0a110d::t_2cae708fd3e2c6 57
+  s_2ef0feea0a110d::t_d571deca3bedc2 57
 integrations/pi/plugins/powercontext/src/operations.generated.ts
-  s_2ef0feea0a110d::t_b40f098f8e62d7 57
+  s_2ef0feea0a110d::t_f96e7ae474cf12 57
 openapi/powercontext.yaml
-  s_2ef0feea0a110d::t_38b2ddcf961b76 1410,1426-1429,10753,10762-10766,10770,10775-10780,10807,10822,10832,12888,12890-12891
+  s_2ef0feea0a110d::t_629954ea36e1a4 1410,1426-1429,10753,10762-10766,10770,10775-10780,10807,10822,10832,12888,12890-12891
 pc-mate/docs/rfc-conformance.md
-  s_2ef0feea0a110d::t_74efb99753c5d1 66
+  s_2ef0feea0a110d::t_3d596dc9275c0e 66
 pc-mate/src/powercontext.rs
-  s_2ef0feea0a110d::t_5891159f0497e9 120,359,377
+  s_2ef0feea0a110d::t_673b84a901e00f 120,359,377
 src/powercontext/builtin/runtime/atomic_memory.py
-  s_d7b72a0ddcb68a::t_7a48260af41645 27
+  s_d7b72a0ddcb68a::t_6236011efe55ff 27
 src/powercontext/builtin/runtime/context_check.py
-  s_2ef0feea0a110d::t_07c3b2aa3eda2b 15,19-21,26,83-84,91-92,114,137-138,142
+  s_2ef0feea0a110d::t_f226a78c9677a3 15,19-21,26,83-84,91-92,114,137-138,142
 src/powercontext/builtin/runtime/models.py
-  s_5f186e473f56b3::t_1d66fcd9ba866f 375
+  s_5f186e473f56b3::t_5a4c9c0582fc5a 375
 src/powercontext/builtin/runtime/prepared_context.py
-  s_2ef0feea0a110d::t_9d180662024752 34
+  s_2ef0feea0a110d::t_ec45126bbea684 34
 src/powercontext/client/client.py
-  s_2ef0feea0a110d::t_17f72a8f3b245a 1101,1104,1106-1110,1486-1487
+  s_2ef0feea0a110d::t_afc06faf7391ed 1101,1104,1106-1110,1486-1487
 src/powercontext/http/_generated/models.py
-  s_2ef0feea0a110d::t_27e1e87b292c92 2034,2080-2086,2104-2110,2137,2160,3026,3044,3059,3082,6396-6397,7023
+  s_2ef0feea0a110d::t_fd7a1aeba3bdb6 2034,2080-2086,2104-2110,2137,2160,3026,3044,3059,3082,6396-6397,7023
 src/powercontext/http/_generated/operations.py
-  s_2ef0feea0a110d::t_bc04403b3a6803 1209,1216
+  s_2ef0feea0a110d::t_ddcdb133b5f523 1209,1216
 src/powercontext/http/_generated/schema.py
-  s_2ef0feea0a110d::t_4f06ca69b8ff84 1380,1399-1409,1413,1437-1441,11971,11973-11996,12001,12008-12030,12060,12095,12106,12173,13828,13830-13844,13846
+  s_2ef0feea0a110d::t_d027b5a6e20557 1380,1399-1409,1413,1437-1441,11971,11973-11996,12001,12008-12030,12060,12095,12106,12173,13828,13830-13844,13846
 src/powercontext/server/app.py
-  s_2ef0feea0a110d::t_37b90573dd29c9 1128,4695,4708,4722,4724,4793
+  s_2ef0feea0a110d::t_800e5e94acf340 1128,4695,4708,4722,4724,4793
 src/powercontext/server/factory.py
-  s_2ef0feea0a110d::t_798871934f8d90 66,340,549,552
+  s_2ef0feea0a110d::t_5234df302b6c64 66,340,549,552
 tests/builtin/runtime/test_codeassist_text_privacy.py
-  s_2ef0feea0a110d::t_7a9bfd4328b592 75,90,105-106
+  s_2ef0feea0a110d::t_99eb4fe0ed7e97 75,90,105-106
 tests/builtin/runtime/test_context_check.py
-  s_2ef0feea0a110d::t_a40ad1c2fd7e84 15,17,19,31,72-77,81-83,86-89,93,103-104,110,113-114,119-127,132,134,136-138,142,144,146,151,160-164,168-169,171,174,176,188-202,205,225,229,241,243-244,252,268,288,292,306,312,329,332,344,353,366,370,377-379,382,384,407,428-429,435,439,441,444,456-460,463,475,489-490,515-628
+  s_2ef0feea0a110d::t_839f1585d06589 15,17,19,31,72-77,81-83,86-89,93,103-104,110,113-114,119-127,132,134,136-138,142,144,146,151,160-164,168-169,171,174,176,188-202,205,225,229,241,243-244,252,268,288,292,306,312,329,332,344,353,366,370,377-379,382,384,407,428-429,435,439,441,444,456-460,463,475,489-490,515-628
 tests/e2e/test_context_check_authorization.py
-  s_2ef0feea0a110d::t_20796676c7e5df 15,50-51,61-81,84-98,106-107,109-114,140,172-173,178,218-219,229,234,240,242-244,247-249,254-256,261-263,265-275,281,289,292-295,303,308-311,332,342,344,348,358,365,369,371-378
+  s_2ef0feea0a110d::t_7b61da9cc896f8 15,50-51,61-81,84-98,106-107,109-114,140,172-173,178,218-219,229,234,240,242-244,247-249,254-256,261-263,265-275,281,289,292-295,303,308-311,332,342,344,348,358,365,369,371-378
 tests/e2e/test_context_external_executor.py
-  s_2ef0feea0a110d::t_4514fa92e8351c 28-33,37,67-78,86,97,99,168-171,179-181,233-234,257,269,274,279-282
+  s_2ef0feea0a110d::t_69eee03d09e222 28-33,37,67-78,86,97,99,168-171,179-181,233-234,257,269,274,279-282
 tests/e2e/test_context_protection_transports.py
-  s_2ef0feea0a110d::t_e412942585c987 49,258,284,376-377,380,389-390,398-419,426-430
+  s_2ef0feea0a110d::t_0d059fd0394a5b 49,258,284,376-377,380,389-390,398-419,426-430
 tests/test_api_contract.py
-  s_2ef0feea0a110d::t_3c1c09034c5024 39,42,77,109,534,577,581-630
+  s_2ef0feea0a110d::t_c93923c5ced699 39,42,77,109,534,577,581-630
 tests/test_client.py
-  s_2ef0feea0a110d::t_02e9db9a1d896c 371,373-374,376,389-395,406-408,446,451,454-461,480-482,484-501,510-513
+  s_2ef0feea0a110d::t_bb9ca433b0e30a 371,373-374,376,389-395,406-408,446,451,454-461,480-482,484-501,510-513
 tests/test_dashboard_context_capture.py
-  s_2ef0feea0a110d::t_904ace243e4006 69-71
+  s_2ef0feea0a110d::t_a4e6eca73f6561 69-71
 ---
 {
   "schema_version": "authorship/3.0.0",
