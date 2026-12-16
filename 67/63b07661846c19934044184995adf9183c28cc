@@ -1,47 +1,47 @@
 .github/actions/setup-python-env/action.yml
-  s_a05a808798ebb7::t_f4331ba0cff3bd 66-72
+  s_a05a808798ebb7::t_67413677828a8a 66-72
 .github/ci-paths.toml
-  s_2ef0feea0a110d::t_2570074d4084b8 135
+  s_2ef0feea0a110d::t_c912a3c21157f5 135
 .github/workflows/gateway.yml
-  s_2ef0feea0a110d::t_9f4921f1fca527 33-34
+  s_2ef0feea0a110d::t_df1d46854e745a 33-34
 .github/workflows/installation.yml
-  s_a05a808798ebb7::t_406b36c1659595 35
+  s_a05a808798ebb7::t_01db6637721c45 35
 .github/workflows/master.yml
-  s_2ef0feea0a110d::t_97b08cc0be259f 180,205-206,211-213,229-230,233-234,237-245,255-256,404-405,867-868,1301-1302,1439-1440,1683-1684
+  s_2ef0feea0a110d::t_8994e5284a10eb 180,205-206,211-213,229-230,233-234,237-245,255-256,404-405,867-868,1301-1302,1439-1440,1683-1684
 AGENTS.md
-  s_2ef0feea0a110d::t_dec892b05b3661 79,84-111
+  s_2ef0feea0a110d::t_4b4b6dcda87981 79,84-111
 Makefile
-  s_2ef0feea0a110d::t_132c3a84ef55ac 22,283,342-351
+  s_2ef0feea0a110d::t_e42b48268202a4 22,283,342-351
 desktop/scripts/prepare-openapi-generator.mjs
-  s_d8be063f709366::t_4862469b9a7399 50-52,68,75-106
+  s_d8be063f709366::t_a541273b88c254 50-52,68,75-106
 desktop/scripts/prepare-openapi-generator.test.mjs
-  s_d8be063f709366::t_1ef0f7987af658 108-141
+  s_d8be063f709366::t_f58fad643e99ad 108-141
 docs/en/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_6f4a3b0867b6f4 152-155,157-159,193,196,199-201,212-295
+  s_2ef0feea0a110d::t_1e8355ec42d461 152-155,157-159,193,196,199-201,212-295
 docs/zh/docs/operate/database-migrations.md
-  s_2ef0feea0a110d::t_6a8f749b38f120 124-126,128-129,163,166,169-170,179-244
+  s_2ef0feea0a110d::t_2c36ede8647107 124-126,128-129,163,166,169-170,179-244
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_89c03ac99a8872 6-7
+  s_2ef0feea0a110d::t_600efecda3293d 6-7
 scripts/run_upgrade_release_gate.py
-  s_a05a808798ebb7::t_a35af92bc14970 95-98
+  s_a05a808798ebb7::t_8f9e5a3dabab6a 95-98
 scripts/schema_release.py
-  s_d8be063f709366::t_186bc5a518634d 1-409
+  s_d8be063f709366::t_0cdd8f6d007b87 1-409
 scripts/upgrade_release_gate.py
-  s_a05a808798ebb7::t_0ac0a2ba00705d 512-514
+  s_a05a808798ebb7::t_6c3d46bf37cc16 512-514
 src/powercontext/builtin/persistence/migrations/revision_names.py
-  s_d8be063f709366::t_de73df60639327 39,42-43,48-50,56
+  s_d8be063f709366::t_59b35365c8dbc2 39,42-43,48-50,56
 src/powercontext/server/dashboard/content.py
-  s_2ef0feea0a110d::t_cb466f286af6fc 281-284,286
+  s_2ef0feea0a110d::t_e6cc89bbf52380 281-284,286
 tests/e2e/test_statistics_flow.py
-  s_d8be063f709366::t_93c49be9cb4504 31,77-79
+  s_d8be063f709366::t_e7461c798e60b5 31,77-79
 tests/native/test_installation.py
-  s_a05a808798ebb7::t_62a3d795cfaf0f 45-52,63,260-262
+  s_a05a808798ebb7::t_4f09f3c2cb79fc 45-52,63,260-262
 tests/test_ci_pipeline.py
-  s_2ef0feea0a110d::t_a864e4ffe7dfc0 243
+  s_2ef0feea0a110d::t_ba69a8bb743936 243
 tests/test_schema_draft.py
-  s_d8be063f709366::t_e9d4b082f328c5 1-36
+  s_d8be063f709366::t_9a09bb954d9358 1-36
 tests/test_schema_release.py
-  s_d8be063f709366::t_7f079798817f1a 1-543
+  s_d8be063f709366::t_92fafdfbb0575a 1-543
 ---
 {
   "schema_version": "authorship/3.0.0",
