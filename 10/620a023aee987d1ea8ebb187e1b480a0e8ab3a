@@ -1,0 +1,24 @@
+pc-mate/src/supervisor/mod.rs
+  s_87fccce2e0174b::t_9fb7de76680afe 5803-5804,5813-5828,5834-5836,5851,5854,5861
+  s_87fccce2e0174b::t_f606aa29d0cb7d 5829-5833,5862-5865
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "10620a023aee987d1ea8ebb187e1b480a0e8ab3a",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9fb7de76680afe": 22,
+    "t_f606aa29d0cb7d": 22
+  }
+}
