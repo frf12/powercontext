@@ -1,0 +1,28 @@
+desktop/ui/tests/app.test.tsx
+  s_87fccce2e0174b::t_ea9edf07d07c35 73
+desktop/ui/tests/service-agent-workspace.test.tsx
+  s_87fccce2e0174b::t_5cf5fe936325f2 433-435
+  s_87fccce2e0174b::t_c5597a17fc648d 22,432,437-439
+  s_87fccce2e0174b::t_ea9edf07d07c35 19,21,43,423-425,430-431,436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "981e4502209a8849da1cf8d9d17a17867e300cff",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5cf5fe936325f2": 25,
+    "t_c5597a17fc648d": 25,
+    "t_ea9edf07d07c35": 25
+  }
+}
