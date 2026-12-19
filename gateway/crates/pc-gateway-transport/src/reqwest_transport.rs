@@ -339,7 +339,8 @@ impl Transport for ReqwestTransport {
             let mut budget = Budget::new(self.response_budget.clone());
             let mut first_byte = None;
             let mut stream = resp.bytes_stream();
-            let project_sse = self.independent && status == 200 && sse && !self.codeassist_chat;
+            let native_sse = status == 200 && sse && !self.codeassist_chat;
+            let project_sse = self.independent && native_sse;
             // On a live path raw SSE is passed to the client only once. For
             // non-streaming clients the same projection assembles provider SSE.
             if project_sse && (live.is_some() || subscription_stream || !send.stream) {
@@ -418,11 +419,8 @@ impl Transport for ReqwestTransport {
                 let complete_ms = start.elapsed().as_millis() as u64;
                 observation.response_complete_ms = Some(complete_ms);
                 events.finish();
-                observation.stream_complete = Some(events.projection.completed());
+                observation.record_stream_state(&events.projection);
                 let ended = events.projection.ended();
-                observation.stream_ended = Some(ended);
-                observation.stream_terminal = events.projection.terminal();
-                observation.stream_tools = events.projection.replay_tools();
                 if !ended {
                     progress.fail(TransportFailure::MissingTerminal);
                 }
@@ -457,6 +455,20 @@ impl Transport for ReqwestTransport {
                     usage: observation.stream_usage.clone(),
                 });
             }
+            // Only native Chat in observation modes can still be live here. Track
+            // tool choices before forwarding each chunk, even if HTTP EOF arrives
+            // after the next request. The original bytes already serve capture.
+            let mut observed_chat = live.map(|output| {
+                // Bound the current event even when the stream outgrows the
+                // capture buffer. Older events need no retained response body.
+                let pool = Arc::new(tokio::sync::Semaphore::new(limit.div_ceil(1024)));
+                let mut events = EventStream::new(Budget::new(Some(pool)));
+                events.projection.omit_body();
+                events
+                    .projection
+                    .expect_chat_choices(observation.requested_chat_choices.unwrap_or(1));
+                (output, events)
+            });
             // Retain the original bytes for managed release and buffered Chat delivery.
             let mut buffered = BufferedBody {
                 bytes: Vec::new(),
@@ -488,7 +500,7 @@ impl Transport for ReqwestTransport {
                                         .saturating_mul(BUFFERED_BYTES_PER_WIRE_BYTE),
                                 ))
                         {
-                            if live.is_none() {
+                            if observed_chat.is_none() {
                                 if project_sse {
                                     // Let Drop recover complete usage events even when
                                     // the same chunk also contains the overflowing tail.
@@ -514,15 +526,19 @@ impl Transport for ReqwestTransport {
                         if !overflowed {
                             body.extend_from_slice(&chunk);
                         }
-                        if let Some(live) = &live {
-                            live.forward(&content_type, chunk).await;
+                        if let Some((output, events)) = &mut observed_chat {
+                            events.push(&chunk);
+                            output
+                                .forward_observed(&content_type, chunk, Some(&events.projection))
+                                .await;
                         }
                     }
                 }
             }
             // 上游正文到此完整结束，接收端据此结束对调用方的响应。
-            if let Some(live) = live {
-                live.complete();
+            if let Some((output, events)) = observed_chat {
+                buffered.observation.record_stream_state(&events.projection);
+                output.complete();
             }
             if overflowed {
                 return SendOutcome::IncompleteResponse {
@@ -619,20 +635,24 @@ impl Transport for ReqwestTransport {
             } else {
                 None
             };
-            let usage = if project_sse {
-                // Chat subscriptions can stream without a live output. Reserve
-                // the wire body first so optional capture cannot starve delivery.
+            // Epoch ownership defers delivery. Buffered Chat still needs the
+            // terminal event and pending tool IDs to finish the right turn.
+            let buffered_sse = native_sse
+                && send.stream
+                && !subscription_stream
+                && observation.stream_ended.is_none();
+            let usage = if buffered_sse {
                 let mut events = EventStream::new(Budget::new(self.response_budget.clone()));
+                if !self.independent {
+                    events.projection.omit_body();
+                }
                 events
                     .projection
                     .expect_chat_choices(observation.requested_chat_choices.unwrap_or(1));
                 events.push(&body);
                 events.finish();
-                observation.stream_complete = Some(events.projection.completed());
+                observation.record_stream_state(&events.projection);
                 let ended = events.projection.ended();
-                observation.stream_ended = Some(ended);
-                observation.stream_terminal = events.projection.terminal();
-                observation.stream_tools = events.projection.replay_tools();
                 observation.stream_usage = events.projection.usage().cloned();
                 if !ended {
                     progress.fail(TransportFailure::MissingTerminal);
