@@ -1,17 +1,17 @@
 release/upgrade-support.json
-  s_2ef0feea0a110d::t_065eb14b5932eb 6-7
+  s_2ef0feea0a110d::t_7110d178cab799 6-7
 src/powercontext/builtin/persistence/experience_index.py
-  s_a05a808798ebb7::t_eee77b91f0ca23 378,396-402,414-420,446-449,482,493-494,519,545-547
+  s_a05a808798ebb7::t_1ef0c5164df1f5 378,396-402,414-420,446-449,482,493-494,519,545-547
 src/powercontext/builtin/persistence/recurrence.py
-  s_a05a808798ebb7::t_530dcdbbe15c21 228-254
+  s_a05a808798ebb7::t_75269fcda6ba6d 228-254
 src/powercontext/builtin/runtime/recurrence.py
-  s_a05a808798ebb7::t_259b390af32d6f 26,119-120,122-131,134,176,188-189,322-329,337,343-347,365-366,376,387-388,391,393,396
+  s_a05a808798ebb7::t_9a1129c9847f39 26,119-120,122-131,134,176,188-189,322-329,337,343-347,365-366,376,387-388,391,393,396
 tests/builtin/persistence/test_experience_index.py
-  s_a05a808798ebb7::t_16caf8faaa1693 251-259
+  s_a05a808798ebb7::t_16ddbbd0330d5a 251-259
 tests/builtin/persistence/test_recurrence_repository.py
-  s_a05a808798ebb7::t_8bd112a4bce590 84-88,91,157-161,168,174-180,186,189-190,199,202,208,475-523
+  s_a05a808798ebb7::t_f319b71b5792e2 84-88,91,157-161,168,174-180,186,189-190,199,202,208,475-523
 tests/builtin/runtime/test_recurrence_ledger.py
-  s_a05a808798ebb7::t_2cc86755637aaa 27,646-694
+  s_a05a808798ebb7::t_2f5016c839bf29 27,646-694
 ---
 {
   "schema_version": "authorship/3.0.0",
