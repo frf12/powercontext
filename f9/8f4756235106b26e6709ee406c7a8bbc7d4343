@@ -20,6 +20,7 @@ docs/en/docs/operate/deploy-server.md
   s_20c53de7a70028::t_7508bc4f741dcf 178,259
   s_20c53de7a70028::t_eb3059eb5d77bd 198,258
   s_20c53de7a70028::t_b13cd1fa90d7ee 154,200,268
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 186,189,201-203,207,238,252,254,260,266,321
 gateway/crates/pc-gateway-core/tests/core_proxy.rs
   s_20c53de7a70028::t_e3331643611c65 114
   s_20c53de7a70028::t_3584e0fbca92f0 79,92,105,110,126,128,133-134
@@ -44,6 +45,7 @@ gateway/crates/pc-gateway-core/src/executor.rs
   s_20c53de7a70028::t_c1c0bcf595a9e1 15-18,27,40,119,334,547-550,556,567-570,594-595,599,614-620,644,657-658,671,679,697,708,741,855-856,870,872-877,883-884,900,904,913,921,938-941,959-987,990-995,997-1006,1008-1011,1015-1016,1041,1053,1103,1108-1109,1178,1253,1325,1340,1345-1349,1372-1375,1383,1387-1388
   s_20c53de7a70028::t_67d36f5d1d2b70 1336-1338
   s_20c53de7a70028::t_7508bc4f741dcf 38,43-44,59,74,174,180,226,243-245,250,488-489,509,537-546,552,555,560-563,571-593,598,604,610,613,654,664,887-898,912,919,929,933-934,937,948,953,956-958,996,1031-1032,1035,1055-1086,1088-1091,1093-1095,1097-1100,1107,1237-1244,1246,1248-1251,1254-1259,1272
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 596-597,606,609,629,642-643,645-647,649-650,653,655,659-663,665-668,672-674,676,685,707,709,711,719,759-765,781-786,790,848,885-886,899,905-911,924,942-947,949-952,954-955,988-989,1007,1498,1503,1526
 tests/builtin/runtime/test_context_content.py
   s_20c53de7a70028::t_848a0e1169d5ad 49-53
   s_20c53de7a70028::t_fef32a4ffe537f 58-63,79-82,85,96-97
@@ -95,6 +97,7 @@ docs/en/docs/operate/context-protection.md
   s_20c53de7a70028::t_4f2d0baac36a96 8
   s_20c53de7a70028::t_bc2215d9bbc98b 68
   s_20c53de7a70028::t_7508bc4f741dcf 34,38,69
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 37
 gateway/crates/pc-gateway-core/src/prefix_store.rs
   s_20c53de7a70028::t_98f430916db688 231
 docs/zh/docs/operate/gateway-evidence.md
@@ -116,6 +119,7 @@ gateway/crates/pc-gateway-app/tests/gateway_behaviors.rs
   s_20c53de7a70028::t_7508bc4f741dcf 198,2624,3126
   s_20c53de7a70028::t_95ab6cfac92137 142,160,186,203-204,209,2118,2778-2780,2782,2860,2916,2918,3004,3084,3125,3127,3134,3264,3342-3343,3378,3392,3400-3403,3538,3601,3614,3660,3685,3692,3695,3699,3779,3813,3835,3861,3875
   s_20c53de7a70028::t_19875df4e0aefc 3029
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 2625
 tests/e2e/test_context_check_authorization.py
   s_20c53de7a70028::t_a3d1ef73450d77 452-457,459
   s_20c53de7a70028::t_b315de7c06b3ea 15,26,31,43,47,53-58,68,71,93,137,142,180,188,431,435-439,441-451,462-463,469,477-479,489-492,497,502,504-506,515-518
@@ -125,11 +129,14 @@ tests/e2e/test_context_check_authorization.py
 gateway/crates/pc-gateway-transport/tests/no_duplicate_send.rs
   s_20c53de7a70028::t_98f430916db688 112
   s_20c53de7a70028::t_7508bc4f741dcf 33
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 21,35,114
 gateway/crates/pc-gateway-transport/tests/subscription_response.rs
   s_20c53de7a70028::t_98f430916db688 15,57
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 59
 integrations/bub/README.md
   s_20c53de7a70028::t_bc2215d9bbc98b 86-87,90,102-104,108-109,128,130-131,133-135,137-140,142-144,146-148
   s_20c53de7a70028::t_96689bae5608c2 88-89
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 122-127,129,132,136,141,145
 gateway/crates/pc-gateway-types/src/lifecycle.rs
   s_20c53de7a70028::t_98f430916db688 49
 gateway/crates/pc-gateway-core/src/evidence.rs
@@ -157,11 +164,13 @@ gateway/crates/pc-gateway-core/tests/live_context_check.rs
   s_20c53de7a70028::t_484d38b2b662cc 15,17,19-20,46,51,54-61,68-72,79,84,95
   s_20c53de7a70028::t_c5b704e2eff2ab 16,50,52,83,85
   s_20c53de7a70028::t_8062892829d47c 25-26,63,65-66,74,76-77,87-91,94
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 30-32,34-36,40-43,45,53,86
 gateway/crates/pc-gateway-core/tests/uds_pool.rs
   s_20c53de7a70028::t_3584e0fbca92f0 28,30,37,337,378
   s_20c53de7a70028::t_f6a228a1f48a19 72,79-81,86,99
 gateway/crates/pc-gateway-transport/tests/codeassist.rs
   s_20c53de7a70028::t_98f430916db688 15,41
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 43
 docs/zh/rfcs/2086-core-inference-gates-and-optional-gateway.md
   s_20c53de7a70028::t_4f2d0baac36a96 6
   s_20c53de7a70028::t_0473fd82dcc99e 7-8
@@ -169,6 +178,7 @@ docs/zh/docs/operate/deploy-server.md
   s_20c53de7a70028::t_d41a1945b0214b 161
   s_20c53de7a70028::t_eb3059eb5d77bd 183,249
   s_20c53de7a70028::t_3a2c88ae113266 171,176-178,185-188,192,223-224,230,237,245,251,254,258,274
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 243
 src/powercontext/server/factory.py
   s_20c53de7a70028::t_39f2cb21232249 344,555,820,822
   s_20c53de7a70028::t_ad82dd9c65aa77 26,419,789
@@ -189,6 +199,7 @@ AGENTS.md
   s_20c53de7a70028::t_0473fd82dcc99e 44,48-50,52
 gateway/crates/pc-gateway-evidence/src/output.rs
   s_20c53de7a70028::t_8062892829d47c 37-40
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 41
 desktop/ui/src/generated/api.d.ts
   s_20c53de7a70028::t_bc5328b8e8c659 655,4599,4714,4737-4738,4748-4749,4764,4772-4773,4778-4779,6326-6331,6404-6409,6434,6519,6527,7907,7917,7929
 docs/zh/design/gateway-context-lifecycle-3047.md
@@ -198,6 +209,7 @@ gateway/crates/pc-gateway-core/tests/core_rpc_recovery.rs
   s_20c53de7a70028::t_3584e0fbca92f0 67,78,196,198,226
 gateway/crates/pc-gateway-transport/src/subscription.rs
   s_20c53de7a70028::t_98f430916db688 45,65
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 16,52
 gateway/crates/pc-gateway-types/tests/content_contract.rs
   s_20c53de7a70028::t_8062892829d47c 25-26,32-33,38
   s_20c53de7a70028::t_484d38b2b662cc 1-24,27-31,34-37,39-43
@@ -221,8 +233,10 @@ gateway/crates/pc-gateway-core/tests/executor_semantics.rs
   s_20c53de7a70028::t_13bc62fac7056f 676-680,934-938,991-996,998-1003,1009,1012-1013,1015-1016,1048,2488-2496,2499-2502,3584-3585,3588-3590,3597-3598,3630-3634,3739-3743,4415,4549,4760
   s_20c53de7a70028::t_7508bc4f741dcf 443-457,654-668,908-922,924-933,939-941,943-946,948-956,961-972,974-978,980-987,1050-1051,1054,1508,1742,2028,2244-2247,2251-2252,2256-2259,2261-2278,3616-3619,3729-3732,3745-3746
   s_20c53de7a70028::t_36913eaf81a479 2498,2503-2507,2509-2510,2528-2529,2541,2545,3374,3406,3582,3591-3594,3603-3604,3606,4752,4755-4759,4778,4788
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 1021-1022,1025-1026,1035,1039-1041,1043,1047,1049,1052-1053,1061,1065-1068,2485-2487,4270
 gateway/crates/pc-gateway-transport/tests/no_redirect_resend.rs
   s_20c53de7a70028::t_98f430916db688 20,84
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 86
 src/powercontext/http/_generated/operations.py
   s_20c53de7a70028::t_67d36f5d1d2b70 1259
   s_20c53de7a70028::t_6cdebe5968b501 1264
@@ -241,6 +255,7 @@ src/powercontext/builtin/runtime/models.py
 gateway/crates/pc-gateway-transport/tests/claude_cli.rs
   s_20c53de7a70028::t_98f430916db688 34
   s_20c53de7a70028::t_13bc62fac7056f 18
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 35
 openapi/powercontext.yaml
   s_20c53de7a70028::t_d34f177f12ba9c 14775-14778,14780-14786,14931-14936,14938-14947,15029,15197,15214
   s_20c53de7a70028::t_ae6c0dbc73916d 1442-1444,1456,1469,10818,10850,10854-10856,10862,10866-10868,10895,10897,10907,10911,10915,10922,14769-14774
@@ -251,6 +266,7 @@ gateway/crates/pc-gateway-protocol/src/render.rs
 gateway/crates/pc-gateway-transport/tests/buffer_limit_nonstreaming.rs
   s_20c53de7a70028::t_98f430916db688 20,50,94
   s_20c53de7a70028::t_7508bc4f741dcf 52
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 96
 gateway/crates/pc-gateway-core/src/gate_client.rs
   s_20c53de7a70028::t_5b95fd22b56b86 21,25-26
   s_20c53de7a70028::t_e3331643611c65 33,48-49
@@ -289,6 +305,7 @@ docs/zh/docs/operate/context-protection.md
   s_20c53de7a70028::t_bc2215d9bbc98b 68
   s_20c53de7a70028::t_1315814dd0efc9 2-3,6,10,12,14,16,18,20-25,27,29,31,33,35,39,41,45,47,51-52,56-63,65-67,70-78
   s_20c53de7a70028::t_7508bc4f741dcf 17,69
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 37
 gateway/crates/pc-gateway-app/tests/claude_enforcement.rs
   s_20c53de7a70028::t_5d26c22570a76f 41-43
 gateway/crates/pc-gateway-core/tests/executor_network_lifecycle.rs
@@ -310,6 +327,7 @@ gateway/crates/pc-gateway-protocol/src/subscription.rs
   s_20c53de7a70028::t_27667e9180a304 45-46
 gateway/crates/pc-gateway-transport/src/claude.rs
   s_20c53de7a70028::t_a423938fea5355 64
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 16,44
 desktop/src-tauri/src/transport/wire.rs
   s_20c53de7a70028::t_bc5328b8e8c659 1163-1164,1176,1183,1189-1202,1227,4283
 docs/en/rfcs/2199-powercontext-gateway.md
@@ -321,9 +339,11 @@ docs/en/rfcs/2086-core-inference-gates-and-optional-gateway.md
 gateway/crates/pc-gateway-transport/src/sender.rs
   s_20c53de7a70028::t_98f430916db688 213,215,385,397
   s_20c53de7a70028::t_7508bc4f741dcf 389
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 29,216,218,224,383
 gateway/crates/pc-gateway-transport/tests/usage_timing.rs
   s_20c53de7a70028::t_98f430916db688 17,41,175
   s_20c53de7a70028::t_7508bc4f741dcf 43
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 177
 integrations/dify/plugin/powercontext_dify/contract.json
   s_20c53de7a70028::t_4a9f390bbb507c 129,3317-3318
   s_20c53de7a70028::t_7b04db7e1f6063 3319
@@ -333,6 +353,7 @@ examples/context_protection/external_executor.py
 gateway/crates/pc-gateway-evidence/src/lib.rs
   s_20c53de7a70028::t_98f430916db688 177
   s_20c53de7a70028::t_13bc62fac7056f 189-190
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 405
 gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
   s_20c53de7a70028::t_98f430916db688 17,652
   s_20c53de7a70028::t_13bc62fac7056f 35,94,120,249,256,581
@@ -398,13 +419,16 @@ docs/zh/docs/operate/reference-observability-stack.md
   s_20c53de7a70028::t_83b26f675603c0 150,156
 gateway/crates/pc-gateway-transport/tests/live_output.rs
   s_20c53de7a70028::t_13bc62fac7056f 18
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 54
 gateway/crates/pc-gateway-transport/tests/codex_websocket.rs
   s_20c53de7a70028::t_13bc62fac7056f 19
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 37-38,63,75,81
 docs/en/docs/operate/observability.md
   s_20c53de7a70028::t_83b26f675603c0 494,501,512,514-516,522,552,561,563,565-567
 gateway/crates/pc-gateway-app/src/metrics.rs
   s_20c53de7a70028::t_af4797a5b0fff9 281,286
   s_20c53de7a70028::t_01f117aa82ae45 98,330-332
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 197
 docs/en/docs/develop/http-api.md
   s_20c53de7a70028::t_a9c1cedac4ea1d 252
 docs/en/docs/operate/reference-observability-stack.md
@@ -431,6 +455,7 @@ gateway/crates/pc-gateway-app/tests/independent.rs
   s_20c53de7a70028::t_e6d6fd9a7813ac 75,77-78
 gateway/crates/pc-gateway-transport/tests/independent.rs
   s_20c53de7a70028::t_13bc62fac7056f 16
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 64,164,380
 src/powercontext/observability/cli.py
   s_20c53de7a70028::t_fca5256307c969 612
 tests/e2e/test_zcode_gateway_chain.py
@@ -441,9 +466,78 @@ gateway/crates/pc-gateway-app/src/telemetry.rs
   s_20c53de7a70028::t_01f117aa82ae45 420,433-434,530-533
   s_20c53de7a70028::t_e6d6fd9a7813ac 954
   s_20c53de7a70028::t_7953926a2ecb8e 496,534-544
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 649-651,955-957
 tests/e2e/test_gateway_target_real_process.py
   s_20c53de7a70028::t_208613691ff7b8 15,44,81,120-125,127-128,147,150-151,194-204,212-215,251-258,277,284,290-292,296-303,343,367,370-372,375,378-381,536
   s_20c53de7a70028::t_f6d7e18d177a14 184-193,234-235,238-239,241
+docs/en/docs/integrations/hermes.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 136,145-147,161,167-168,189-197,249
+docs/zh/docs/integrations/opencode.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 94,112-113
+docs/en/docs/integrations/langgraph.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 158-159,161-162,214-216,220
+docs/zh/docs/integrations/langgraph.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 136,138,140-141,177,179
+tests/e2e/gateway_recall/evaluate.py
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 136-144
+desktop/ui/src/generated/operations.ts
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 18
+docs/en/docs/integrations/langchain.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 128-130,173-175,179
+docs/en/docs/integrations/openclaw.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 81,214-216,251-254,256-261
+docs/zh/docs/integrations/codex.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 181,187,189,192,233,239
+docs/en/docs/integrations/pi.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 103-105,110,112-114,117,141-146,152-153,157-159,177,192,198,214-215,221-223,230
+docs/zh/docs/integrations/kimi-code.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 114,116,120,122,147-148,162-163,167
+docs/en/docs/integrations/deepagents.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 120-124,182-184,188
+docs/en/docs/integrations/opencode.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 122-123,157-163
+docs/zh/docs/integrations/pi.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 74,76,80,82,85,107-108,124-125,128,134
+docs/en/docs/integrations/zcode.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 449-451,466,469,472-473,524-532,585
+docs/zh/docs/integrations/langchain.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 103,105,137,141
+gateway/crates/pc-gateway-core/src/http_gate_client.rs
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 63
+docs/zh/docs/integrations/pydantic-ai.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 111,113,115-116,148,154,156
+docs/zh/docs/integrations/hermes.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 110,112,127,148,150,152,160
+docs/en/docs/get-started/agent-install.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 135,359
+docs/zh/docs/integrations/openclaw.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 150,152,183-185
+desktop/src-tauri/src/transport/operations.json
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 2
+docs/zh/docs/integrations/dsh.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 366,368,372,374,377,414,430,433-434,440
+docs/zh/docs/integrations/deepagents.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 93,95,133,135
+docs/zh/docs/integrations/zcode.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 220,227,230,233,280-281,304
+gateway/crates/pc-gateway-transport/tests/approved_target_proxy.rs
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 15,88,90
+docs/zh/docs/get-started/agent-install.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 135,362
+docs/en/docs/integrations/pydantic-ai.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 131-135,184-186,188-190,194
+docs/en/docs/integrations/dify.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 31-34
+docs/zh/docs/integrations/dify.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 50,52,54-55
+gateway/crates/pc-gateway-core/src/uds_gate_client.rs
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 102,468,482,496
+docs/en/docs/integrations/kimi-code.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 112,116-118,125,127-129,155-168,203-204,208
+docs/en/docs/integrations/dsh.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 684-685,692,694-696,699,736-738,790,801-802,808-809,870,890,907
+docs/en/docs/integrations/codex.md
+  s_20c53de7a70028::t_3f3d2e7b34a5cd 325-328,340,342-344,347,402,414-415
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -474,8 +568,10 @@ tests/e2e/test_gateway_target_real_process.py
     "t_291fe3d0bcd02c": 1,
     "t_36913eaf81a479": 2,
     "t_3a2c88ae113266": 2,
+    "t_3f3d2e7b34a5cd": 8,
     "t_4f2d0baac36a96": 1,
     "t_57b0339e1821c4": 5,
+    "t_5886870ef627cf": 8,
     "t_6561dc2fc79618": 2,
     "t_72d9c8c2524e1e": 5,
     "t_7508bc4f741dcf": 5,
