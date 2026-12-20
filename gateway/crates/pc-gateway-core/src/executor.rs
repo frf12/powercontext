@@ -1306,7 +1306,7 @@ where
                                 Some(tokio::time::Instant::now() + Duration::from_secs(2));
                         }
                         GateError::GateRejected(r) if matches!(r.status, 401 | 403 | 404) => {
-                            self.replays.forget_scope(&call.scope_id);
+                            // Denied retrieval must not retract history from other active turns.
                             self.prefixes.forget_scope(&call.scope_id);
                         }
                         _ => {}
