@@ -1,0 +1,28 @@
+desktop/src-tauri/src/ops_bridge/process.rs
+  s_87fccce2e0174b::t_2e9096edcf50a6 62-66
+desktop/src-tauri/src/ops_bridge/tests.rs
+  s_87fccce2e0174b::t_2e9096edcf50a6 24-29,45-46,131,136,618-619
+  s_87fccce2e0174b::t_16f63ff5ed3c44 132-135,805-820
+desktop/src-tauri/src/ops_bridge/trust.rs
+  s_87fccce2e0174b::t_2e9096edcf50a6 466-467
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "70d9f4b640c86d99221688568f6f6cdff3d6502c",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_16f63ff5ed3c44": 45,
+    "t_2e9096edcf50a6": 45
+  }
+}

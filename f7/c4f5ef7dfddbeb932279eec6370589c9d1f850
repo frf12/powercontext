@@ -1,0 +1,54 @@
+docs/zh/docs/integrations/kimi-code.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 148,167
+docs/en/docs/integrations/openclaw.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 81,256-261
+docs/zh/docs/integrations/pi.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 107,124,128,134
+docs/en/docs/integrations/pi.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 141-146,152-153,192,198,214-215,230
+  s_20c53de7a70028::t_b66a4d48813b14 177
+docs/zh/docs/integrations/hermes.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 160
+docs/zh/docs/integrations/dsh.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 430,440
+docs/en/docs/integrations/kimi-code.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 159-168,208
+docs/zh/docs/integrations/opencode.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 94
+docs/zh/docs/integrations/codex.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 233,239
+docs/en/docs/integrations/zcode.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 528-532,585
+docs/en/docs/integrations/hermes.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 136,249
+docs/zh/docs/integrations/openclaw.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 184
+docs/en/docs/integrations/dsh.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 790,801-802,870,890,907
+docs/zh/docs/integrations/zcode.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 281,304
+docs/en/docs/integrations/opencode.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 122-123
+docs/en/docs/integrations/codex.md
+  s_20c53de7a70028::t_3d2266b9a7c9f7 402,414-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "f7c4f5ef7dfddbeb932279eec6370589c9d1f850",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3d2266b9a7c9f7": 2,
+    "t_b66a4d48813b14": 2
+  }
+}

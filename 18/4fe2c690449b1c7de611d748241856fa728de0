@@ -1,0 +1,22 @@
+evaluation/memory/prepared_context_budget/manifest.py
+  s_20c53de7a70028::t_ad08a8aa6413fe 79-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "184fe2c690449b1c7de611d748241856fa728de0",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ad08a8aa6413fe": 6
+  }
+}

@@ -1,0 +1,26 @@
+docs/en/docs/operate/context-protection.md
+  s_20c53de7a70028::t_292edb067ae09f 37
+integrations/bub/README.md
+  s_20c53de7a70028::t_292edb067ae09f 122-126
+docs/zh/docs/operate/context-protection.md
+  s_20c53de7a70028::t_292edb067ae09f 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "ee4a576212b392fe47929138914219c4c2004b2c",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_292edb067ae09f": 2
+  }
+}

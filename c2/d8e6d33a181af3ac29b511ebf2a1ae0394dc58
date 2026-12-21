@@ -1,0 +1,32 @@
+docs/benchmarks/token-savings/request-counts_CN.md
+  s_626371049f8029::t_2ca4b1af5a13c3 3,5-13,50
+README.md
+  s_626371049f8029::t_2ca4b1af5a13c3 53
+README_CN.md
+  s_626371049f8029::t_2ca4b1af5a13c3 53
+docs/benchmarks/token-savings/request-counts.md
+  s_626371049f8029::t_2ca4b1af5a13c3 3,5-13,50
+README_JP.md
+  s_626371049f8029::t_2ca4b1af5a13c3 53
+docs/benchmarks/token-savings/request-counts_JP.md
+  s_626371049f8029::t_2ca4b1af5a13c3 3,5-13,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "c2d8e6d33a181af3ac29b511ebf2a1ae0394dc58",
+  "prompts": {},
+  "sessions": {
+    "s_626371049f8029": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c3-ab9f-7991-8ba5-1c201ca4a9a5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2ca4b1af5a13c3": 5
+  }
+}

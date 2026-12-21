@@ -1,0 +1,26 @@
+tests/e2e/gateway_recall/README.md
+  s_20c53de7a70028::t_cdaf495754e7a5 16,18-20
+tests/e2e/gateway_recall/evaluate.py
+  s_20c53de7a70028::t_5544903022a5c1 80,82,91-104,106-119,133,210,212,218-219,234,250-251,253,261,268-270,272-273,287,311,363,412,414-416,435,440,462
+  s_20c53de7a70028::t_d4537e72022e93 105,271,413
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "b306c4b8ce6710dd0fa6d314cea68185ea455a20",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5544903022a5c1": 1,
+    "t_cdaf495754e7a5": 1
+  }
+}

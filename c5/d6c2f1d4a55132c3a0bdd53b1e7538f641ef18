@@ -1,0 +1,36 @@
+release/upgrade-support.json
+  s_f762dcbac99e3c::t_b9d13923126ad6 6
+src/powercontext/builtin/persistence/processing_intents.py
+  s_f762dcbac99e3c::t_e1ca6f06d9908c 38,690,692-705,707-711,713-716,718-722,724,726-731,734,736,738-739
+  s_f762dcbac99e3c::t_bce904ac0062dd 38,690,692-705,707-711,713-716,718-722,724,726-731,734,736,738-739
+src/powercontext/builtin/runtime/artifact_processing.py
+  s_f762dcbac99e3c::t_29ca1a509655af 1534-1540
+  s_f762dcbac99e3c::t_bce904ac0062dd 1534-1540
+tests/builtin/persistence/test_processing_intents.py
+  s_f762dcbac99e3c::t_66c8046d72dcaa 204-269
+  s_f762dcbac99e3c::t_0675bf835b0043 223-224
+  s_f762dcbac99e3c::t_abf34c180c6ca4 204-222,225-233,237-269
+  s_f762dcbac99e3c::t_3861b09983c619 234-236
+tests/builtin/runtime/test_processing_scan_rollback.py
+  s_f762dcbac99e3c::t_f60ac8bb9b804f 37-39
+  s_f762dcbac99e3c::t_bce904ac0062dd 37-39
+tests/builtin/runtime/test_profile_automatic_admission.py
+  s_f762dcbac99e3c::t_a717278daef4d3 68-70
+  s_f762dcbac99e3c::t_bce904ac0062dd 68-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "c5d6c2f1d4a55132c3a0bdd53b1e7538f641ef18",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

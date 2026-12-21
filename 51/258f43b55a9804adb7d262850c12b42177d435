@@ -1,0 +1,45 @@
+docs/benchmarks/token-savings/request-counts_CN.md
+  s_626371049f8029::t_13bb620041be2c 1,3,6-7,18,24,30-33,35-36,50
+  s_626371049f8029::t_485b2ccc277074 5,34,38,42
+  s_626371049f8029::t_476077aa4a6406 4,37
+README_JP.md
+  s_626371049f8029::t_de3e46342ebd68 53
+docs/benchmarks/token-savings/request-counts_JP.md
+  s_626371049f8029::t_13bb620041be2c 1,3-7,18,24,30-33,35-36,42,50
+  s_626371049f8029::t_485b2ccc277074 34,38
+  s_626371049f8029::t_d2f59ec5f91496 37
+docs/benchmarks/token-savings/request-counts.md
+  s_626371049f8029::t_13bb620041be2c 1,3-7,18,24,30-33,35-36,42,50
+  s_626371049f8029::t_485b2ccc277074 34,38
+  s_626371049f8029::t_ba746347e2d813 37
+docs/benchmarks/token-savings/README.md
+  s_626371049f8029::t_de3e46342ebd68 76,82,120
+README_CN.md
+  s_626371049f8029::t_011b3fff6a92cd 53
+docs/benchmarks/token-savings/README_CN.md
+  s_626371049f8029::t_de3e46342ebd68 76,82,121
+README.md
+  s_626371049f8029::t_485b2ccc277074 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "51258f43b55a9804adb7d262850c12b42177d435",
+  "prompts": {},
+  "sessions": {
+    "s_626371049f8029": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c3-ab9f-7991-8ba5-1c201ca4a9a5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_011b3fff6a92cd": 2,
+    "t_13bb620041be2c": 2,
+    "t_485b2ccc277074": 2,
+    "t_de3e46342ebd68": 2
+  }
+}
