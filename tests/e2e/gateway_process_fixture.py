@@ -191,8 +191,6 @@ class GatewayProcessFixture:
         response_bytes: int,
         provider_delay_ms: int = 20,
         timeout_seconds: float = 30,
-        target_binding_required: bool = False,
-        upstream_chat_override: str | None = None,
         audit_timing: bool = False,
     ) -> None:
         self.gateway_binary = gateway_binary.resolve()
@@ -204,8 +202,6 @@ class GatewayProcessFixture:
         self.response_bytes = response_bytes
         self.provider_delay_ms = provider_delay_ms
         self.timeout_seconds = timeout_seconds
-        self.target_binding_required = target_binding_required
-        self.upstream_chat_override = upstream_chat_override
         self.audit_timing = audit_timing
         self.core_base = ""
         self.gateway_base = ""
@@ -250,7 +246,6 @@ class GatewayProcessFixture:
                     str(self.core_source),
                     str(workspace),
                     str(core_port),
-                    target,
                     *(["--audit-timing"] if self.audit_timing else []),
                 ],
                 {**env, "PC_G8A_CORE_TOKEN": CORE_TOKEN},
@@ -286,15 +281,13 @@ class GatewayProcessFixture:
                 "PC_GATEWAY_CORE_TOKEN": CORE_TOKEN,
                 "PC_GATEWAY_CORE_BASE": self.core_base,
                 "PC_GATEWAY_UPSTREAM_PROFILE": "bench",
-                "PC_GATEWAY_UPSTREAM_URL_CHAT": self.upstream_chat_override or target,
+                "PC_GATEWAY_UPSTREAM_URL_CHAT": target,
                 "PC_GATEWAY_DEFAULT_SCOPE": self.scope_id,
                 "PC_GATEWAY_UPSTREAM_API_KEY_CHAT": PROVIDER_KEY,
                 "PC_GATEWAY_INJECTION": "off",
                 "PC_GATEWAY_STEERING": "off",
                 "PC_GATEWAY_MAX_ATTEMPTS": "1",
             }
-            if self.target_binding_required:
-                gateway_env["PC_GATEWAY_TARGET_BINDING"] = "required"
             self.gateway_process = self._start([str(self.gateway_binary)], gateway_env, gateway_log)
             await self._ready(self.gateway_base + "/healthz", self.gateway_process, gateway_log)
             self.gateway_client = self._client(self.gateway_base, GATEWAY_KEY)
