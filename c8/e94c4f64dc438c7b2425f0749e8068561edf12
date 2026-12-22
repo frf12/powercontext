@@ -541,6 +541,8 @@ docs/en/docs/integrations/dsh.md
   s_20c53de7a70028::t_3f3d2e7b34a5cd 686-687,694,696-698,701,738-740,792,803-804,810-811,872,892,909
 docs/en/docs/integrations/codex.md
   s_20c53de7a70028::t_3f3d2e7b34a5cd 335-338,350,352-354,357,412,424-425
+release/upgrade-support.json
+  s_20c53de7a70028::t_e412d6b8635724 6
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -606,6 +608,7 @@ docs/en/docs/integrations/codex.md
     "t_d80dd68fa0544a": 2,
     "t_df63505de62630": 1,
     "t_e207f481fa75d1": 1,
+    "t_e412d6b8635724": 29,
     "t_e6d6fd9a7813ac": 2,
     "t_e99b443b319eb9": 2,
     "t_eb3059eb5d77bd": 2,
