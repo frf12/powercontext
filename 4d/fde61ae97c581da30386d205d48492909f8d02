@@ -1,7 +1,10 @@
 src/powercontext/builtin/authz/service.py
   s_f762dcbac99e3c::t_739682bd01030d 1215,1277
+  s_f762dcbac99e3c::t_efa12b5a572e5b 1215,1277
 tests/test_scoped_policy_revision.py
   s_f762dcbac99e3c::t_17731d1862d6e6 27-28,31,119,165-215
+  s_f762dcbac99e3c::t_a61e9a656199ed 27-28,31,119,165-211
+  s_f762dcbac99e3c::t_ffefcaf50501be 212-215
 ---
 {
   "schema_version": "authorship/3.0.0",
