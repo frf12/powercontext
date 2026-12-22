@@ -1,0 +1,19 @@
+desktop/pnpm-lock.yaml
+  s_87fccce2e0174b::t_716be30af13104 2219-2220,4544,4669
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "106298df166d60a5a0db412dd707d479d544abf5",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

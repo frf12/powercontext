@@ -1,0 +1,37 @@
+REVIEW.md
+  s_20c53de7a70028::t_9349c7d5526d4d 34-35,38
+gateway/README.md
+  s_20c53de7a70028::t_1564e53bee178b 52
+gateway/SUBSCRIPTIONS.md
+  s_20c53de7a70028::t_3e052bdf84d74e 23,64
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_20c53de7a70028::t_686bfc9d008025 138-139,144
+gateway/crates/pc-gateway-app/tests/independent.rs
+  s_20c53de7a70028::t_e46e28fdfb8d4e 48,53,55,57,80,111-112,117,229-239,242,253-269,274-279,316-319,815,863,910-980,1102-1104,1107-1114,1417,1468,1517
+gateway/crates/pc-gateway-app/tests/multi_channel.rs
+  s_20c53de7a70028::t_e79adfc3149ed5 947-951,953-954
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_20c53de7a70028::t_dd9df40acfb823 944-959
+gateway/crates/pc-gateway-core/src/lifecycle.rs
+  s_20c53de7a70028::t_2a192a407d1922 152
+gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
+  s_20c53de7a70028::t_076ea1adc14d1a 418,454-467,499,525-529,535-537,642
+gateway/crates/pc-gateway-transport/src/sender.rs
+  s_20c53de7a70028::t_678d579cf2656c 351-356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "369f74b8d0758e8686280083815c2d4f410dd18e",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

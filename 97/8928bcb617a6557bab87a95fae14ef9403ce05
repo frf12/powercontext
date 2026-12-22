@@ -1,0 +1,35 @@
+gateway/crates/pc-gateway-app/src/mixed_subscription_fixture.rs
+  s_20c53de7a70028::t_933e3717f2a511 454
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_20c53de7a70028::t_430023ef290e0e 1137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "978928bcb617a6557bab87a95fae14ef9403ce05",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_064aaf39cc4a89": 8,
+    "t_265f32a405f395": 8,
+    "t_430023ef290e0e": 8,
+    "t_688742dad2090e": 8,
+    "t_7aad7e06baa291": 8,
+    "t_7d5c5e92532519": 8,
+    "t_911151c7cfd113": 2,
+    "t_933e3717f2a511": 8,
+    "t_9f27929094ffdf": 2,
+    "t_aee55b761ff36c": 8,
+    "t_d4be226e4daf6b": 8,
+    "t_e3932f75758f15": 8
+  }
+}

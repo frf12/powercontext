@@ -1,0 +1,41 @@
+docs/benchmarks/token-savings/verify.py
+  s_626371049f8029::t_99b8ffdd1853e7 17,239-271,273-277
+  s_626371049f8029::t_113c31163d4f60 23,25
+  s_626371049f8029::t_f76d36187f8a80 134-141,272
+  s_626371049f8029::t_11d48aa82b0621 19,24
+  s_626371049f8029::t_9a241f4ee56f37 238
+docs/benchmarks/token-savings/README_CN.md
+  s_626371049f8029::t_00be07ce3772f7 3-4,6-15,136-137,139-142
+  s_626371049f8029::t_113c31163d4f60 5
+  s_626371049f8029::t_f76d36187f8a80 89,95-97,138
+docs/benchmarks/token-savings/mcs-gateway-counts.csv
+  s_626371049f8029::t_b4cd28098c79e8 1-49
+docs/benchmarks/token-savings/README.md
+  s_626371049f8029::t_f76d36187f8a80 89,95-97,137
+  s_626371049f8029::t_00be07ce3772f7 3-4,6-15,135-136,138-141
+  s_626371049f8029::t_113c31163d4f60 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "f499a2eaffa6e2a47163864af0be33d8ec5fa6b6",
+  "prompts": {},
+  "sessions": {
+    "s_626371049f8029": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c3-ab9f-7991-8ba5-1c201ca4a9a5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00be07ce3772f7": 7,
+    "t_113c31163d4f60": 7,
+    "t_11d48aa82b0621": 7,
+    "t_99b8ffdd1853e7": 7,
+    "t_b4cd28098c79e8": 7,
+    "t_f76d36187f8a80": 7
+  }
+}

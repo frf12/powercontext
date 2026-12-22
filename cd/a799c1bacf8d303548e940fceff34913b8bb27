@@ -1,0 +1,33 @@
+tests/e2e/test_managed_worker_startup.py
+  s_f762dcbac99e3c::t_c7d179c138500e 86-102
+src/powercontext/builtin/persistence/migrations/server_resources/processing_readiness_000.py
+  s_f762dcbac99e3c::t_28df3776d3c812 30,43
+  s_f762dcbac99e3c::t_6542a8d489f5e4 1-29,31-42,44-128
+src/powercontext/builtin/persistence/migrations/server_resources/manifest.json
+  s_f762dcbac99e3c::t_6542a8d489f5e4 377-397,463
+src/powercontext/builtin/persistence/processing_intents.py
+  s_f762dcbac99e3c::t_6542a8d489f5e4 211-219
+release/upgrade-support.json
+  s_f762dcbac99e3c::t_802913634837e4 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "cda799c1bacf8d303548e940fceff34913b8bb27",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_28df3776d3c812": 5,
+    "t_6542a8d489f5e4": 5,
+    "t_c7d179c138500e": 5
+  }
+}

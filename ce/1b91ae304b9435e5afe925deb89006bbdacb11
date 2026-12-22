@@ -1,0 +1,22 @@
+.licenserc.yaml
+  s_626371049f8029::t_242b349640db24 81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "ce1b91ae304b9435e5afe925deb89006bbdacb11",
+  "prompts": {},
+  "sessions": {
+    "s_626371049f8029": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c3-ab9f-7991-8ba5-1c201ca4a9a5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_242b349640db24": 6
+  }
+}

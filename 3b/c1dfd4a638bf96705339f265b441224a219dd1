@@ -1,0 +1,19 @@
+.github/workflows/offline-timing.yml
+  s_76f42a7d50567b::t_23d2a83459f24c 23-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "3bc1dfd4a638bf96705339f265b441224a219dd1",
+  "prompts": {},
+  "sessions": {
+    "s_76f42a7d50567b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291ac-e63e-77f0-851c-d9aa47e57741",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "rongfeng.frf <rongfeng.frf@oceanbase.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+tests/e2e/test_context_external_executor.py
+  s_20c53de7a70028::t_36d7c562bb66b1 21,139-140,142-145,147,157-158,160-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "a0d136a05942da61f0748d1d3d7a7296f98b74db",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_36d7c562bb66b1": 25
+  }
+}

@@ -1,0 +1,19 @@
+gateway/crates/pc-gateway-core/tests/live_context_check.rs
+  s_20c53de7a70028::t_f7fd7d09550558 30-45,53,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "93f58ae28a0934f52cf6e7d934bd761a5e817dac",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

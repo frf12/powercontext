@@ -1,0 +1,19 @@
+desktop/ui/src/generated/ipc.ts
+  s_20c53de7a70028::t_b98e5642d2bf78 136,142,238-239,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "ff2aa1cc144178869b98c41829ffe2c8ba25c594",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
