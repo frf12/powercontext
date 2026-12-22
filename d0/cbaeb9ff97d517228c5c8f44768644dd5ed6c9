@@ -1,0 +1,41 @@
+src/powercontext/builtin/persistence/migrations/server_resources/versions/000.py
+  s_f762dcbac99e3c::t_9870640289386e 15
+src/powercontext/builtin/authz/repository.py
+  s_f762dcbac99e3c::t_9870640289386e 31,130-138
+src/powercontext/builtin/persistence/migrations/server_resources/schemas/sqlite-000.json
+  s_f762dcbac99e3c::t_9870640289386e 8-10
+src/powercontext/builtin/persistence/migrations/server_resources/schemas/mysql-000.json
+  s_f762dcbac99e3c::t_9870640289386e 11-13,1632-2500
+src/powercontext/builtin/persistence/migrations/server_resources/mysql/versions/000.py
+  s_f762dcbac99e3c::t_9870640289386e 15
+release/upgrade-support.json
+  s_f762dcbac99e3c::t_9870640289386e 6-7
+src/powercontext/builtin/persistence/migrations/server_resources/manifest.json
+  s_f762dcbac99e3c::t_9870640289386e 123
+src/powercontext/builtin/persistence/migrations/server_sources/1.4.0/manifest.json
+  s_f762dcbac99e3c::t_9870640289386e 122
+tests/builtin/persistence/test_mysql_migration_schema.py
+  s_f762dcbac99e3c::t_9870640289386e 524
+tests/test_access_control.py
+  s_f762dcbac99e3c::t_9870640289386e 43,944-1002
+  s_f762dcbac99e3c::t_661e5a9056c0bf 1003-1004
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d0cbaeb9ff97d517228c5c8f44768644dd5ed6c9",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9870640289386e": 2
+  }
+}
