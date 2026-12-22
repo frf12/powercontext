@@ -1,0 +1,19 @@
+src/powercontext/builtin/runtime/atomic_memory_processing.py
+  s_e72ab08c7ef447::t_97435c0e790950 29,1233,1235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "4fd5ae484ee1c7fdf7116501493166f2fc0dc834",
+  "prompts": {},
+  "sessions": {
+    "s_e72ab08c7ef447": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15819-4baa-7332-b3fd-a48e30045ebb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
