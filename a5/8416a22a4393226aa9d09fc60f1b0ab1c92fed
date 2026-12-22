@@ -1,0 +1,21 @@
+src/powercontext/builtin/runtime/processing_database_queue.py
+  s_76f42a7d50567b::t_93d5c58d7cee21 22,25,28,30,34,38-50,61,94-99,102,125-153
+tests/e2e/test_processing_nodes_oceanbase.py
+  s_76f42a7d50567b::t_aad4bbd3ffcb0a 22,47,281-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a58416a22a4393226aa9d09fc60f1b0ab1c92fed",
+  "prompts": {},
+  "sessions": {
+    "s_76f42a7d50567b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291ac-e63e-77f0-851c-d9aa47e57741",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
