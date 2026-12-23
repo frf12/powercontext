@@ -1,0 +1,182 @@
+integrations/dsh/plugins/powercontext/README.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 49-50
+website/src/lib/releases.ts
+  s_02e770bf1299ec::t_cbad360e6a34ee 35-101
+  s_02e770bf1299ec::t_6b65cbde046200 34
+docs/en/docs/workflows/manage-prompts.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 83-102,105-115
+docs/en/docs/get-started/manual-start.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 52,182,217
+README_JP.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 136,141,166,238
+src/powercontext/builtin/artifacts/atomic_memory/extraction.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 36,156,160,251,253-254,270,272-274,295-301
+src/powercontext/builtin/artifacts/prompt/validation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 59,74,113,131-139,209-210,220-221,227,232-233,237,250-251,254,258,264-267
+src/powercontext/builtin/artifacts/experience/incubation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 21,24,59-68,73-75,77,83-84,87-89,118,123,127-132,134,142,151,154,177-179,181,183,203,209-213
+tests/builtin/artifacts/atomic_memory/test_extraction.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 20-46
+openapi/powercontext.yaml
+  s_02e770bf1299ec::t_cbad360e6a34ee 19
+desktop/src-tauri/src/transport/operations.json
+  s_02e770bf1299ec::t_cbad360e6a34ee 2
+src/powercontext/builtin/artifacts/prompt/builtin.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 68-69,71,74,293-296,298-302,305-308,311-312,314,316-318,321-325,331,334
+docs/zh/docs/get-started/manual-start.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 54,184,219
+docs/zh/development/releasing.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 187,235
+integrations/dify/plugin/powercontext_dify/contract.json
+  s_02e770bf1299ec::t_cbad360e6a34ee 2
+README.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 137,142,167,240
+release/notes/powercontext-v1.6.4.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-153
+src/powercontext/builtin/inference/pydantic_ai.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 557,606,609-611,614,752-759,969-1002
+  s_02e770bf1299ec::t_1db61d9f84491a 1003-1004
+docs/en/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 95,98,103,164,167-168,181,184,242,352,356,372
+docs/zh/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 18-19,96,118,120,122-126,132,184
+src/powercontext/builtin/artifacts/topic_memory/generation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 25-37,40-45,76-157,310,315,358,372-382,399-407,422-429,433-498,505-510,514-515,524-538,558-559,572-587,594-665,669-790,805-807,812-823,826-831,834,839-843,846-848,851,853-855,863-865,876-879,883-890,893-900,992-993,995,998,1005,1014,1023,1026,1032-1033,1036
+src/powercontext/builtin/persistence/migrations/server_resources/mysql/versions/000.py
+  s_02e770bf1299ec::t_15f76c6ff92791 15,20
+src/powercontext/http/_generated/operations.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 253
+tests/builtin/runtime/test_topic_memory_processing.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 55,62-63,72-73,75,79,86,308-309,332-336,341-342,358,528-529,564-582,587,1056,1060-1067,1069-1071,1075-1132,1134-1136,1138-1299,1301-1402,1676-1677,1680,1721-1739,1741,1743-1748,1750-1758,1763-1765,1768,1777-1779,1782-1783,1785-1790,1792,1798-1873,1892,1917-1921,1923,1926,1981-1982,1995-1996,2029-2030,2057-2064,2080-2088,2613-2617,2637-2643,2817,2825,2829
+docs/en/development/releasing.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 203,263
+src/powercontext/builtin/artifacts/generation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 15,20,28-32
+  s_02e770bf1299ec::t_2c3668cdb394b8 33-34
+src/powercontext/builtin/artifacts/atomic_memory/reconciliation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 296,427-439,490
+tests/test_migration_revision_names.py
+  s_02e770bf1299ec::t_15f76c6ff92791 77
+src/powercontext/builtin/runtime/atomic_memory_processing.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 23,774-775,896-898,910-913
+docs/zh/rfcs/1417_topic_memory.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 103-107,273-275,293-295,301-343,362-365,373-375,386-412,993-1004,1009-1010
+src/powercontext/http/_generated/schema.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 10
+tests/release_upgrades/README.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 9,11
+docs/zh/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 103,106,111,169,172-173,186,189,245,345,349,365
+src/powercontext/builtin/persistence/migrations/server_resources/versions/v1_6_4.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-29
+tests/e2e/test_candidate_evidence.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-178
+website/src/data/contributors/people.jsonl
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-4,7-9,12,14-15,18-21,23-25,31-32,37,39,45,59,98,102,120,132,220,222-223,225-234
+src/powercontext/builtin/persistence/migrations/server_resources/versions/000.py
+  s_02e770bf1299ec::t_15f76c6ff92791 15,23
+tests/builtin/artifacts/atomic_memory/test_reconciliation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 47-48,79,83,89
+gateway/crates/pc-gateway-app/tests/binary_cli.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 68-112
+desktop/ui/src/generated/operations.ts
+  s_02e770bf1299ec::t_cbad360e6a34ee 18
+src/powercontext/builtin/persistence/migrations/server_resources/manifest.json
+  s_02e770bf1299ec::t_15f76c6ff92791 71,128,449-452,483
+  s_02e770bf1299ec::t_cbad360e6a34ee 68-70,126-127,448
+tests/builtin/persistence/test_mysql_migration_schema.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 521,523
+src/powercontext/builtin/runtime/topic_memory_processing.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 22,55,64,73,76,81-82,84,783-785,787-801,809-812,889,1094-1095,1101-1106,1109-1110,1112-1117,1120-1122,1135,1148-1156,1173,1178,1180,1184-1202,1205-1208,1217-1218,1222,1228-1229,1304-1311,1313-1315,1329,1331-1333,1338-1343,1347-1365,1715-1718,1720-1726,1728-1803,2137
+src/powercontext/builtin/artifacts/atomic_memory/one_pass.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 30,207-227,270-290,306,356-375,382,385-386,391-393,407,429-430,452-453,462,476
+src/powercontext/builtin/persistence/migrations/server_resources/mysql/versions/v1_6_4.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-24
+tests/builtin/runtime/test_topic_memory_window_validation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-716
+docs/zh/docs/workflows/manage-prompts.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 102-118,121-129,131-133
+tests/builtin/inference/test_pydantic_ai.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 222-307
+gateway/crates/pc-gateway-app/src/main.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 563-594,596,821-827,832-841,843-844,854,858,863,894-917,1306-1349
+  s_02e770bf1299ec::t_842802516247a5 1350
+docs/en/docs/operate/deploy-server.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 263,277,337
+src/powercontext/builtin/runtime/composition.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 2003
+tests/builtin/artifacts/experience/test_incubation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 27-29,70-114
+  s_02e770bf1299ec::t_77def72062bc94 115-116
+tests/builtin/artifacts/prompt/test_prompt_validation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 216-232,303-309,413-414,453-472,480-482,487-494,513-516,528-562,579-581,591,593-594,606-629
+  s_02e770bf1299ec::t_e1d34ef195954c 630-631
+gateway/README.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 166,190,192
+tests/e2e/test_prompt_management_api.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 199-202,211,359-360,362
+gateway/crates/pc-gateway-app/src/otlp.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 50,186,188-191,196,323,325-328,331
+src/powercontext/builtin/persistence/migrations/server_sources/1.4.0/manifest.json
+  s_02e770bf1299ec::t_cbad360e6a34ee 67-69,125-126,452
+  s_02e770bf1299ec::t_15f76c6ff92791 70,127,453-456,487
+src/powercontext/builtin/inference/prompt_demonstrations.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 113
+tests/e2e/test_gateway_http1_lifecycle.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 156,175-176,437,442,451,454,456-458,509-514,517,564-575,584-586,601,604,606,609,612-613,619-622
+release/upgrade-support.json
+  s_02e770bf1299ec::t_15f76c6ff92791 6-7
+  s_02e770bf1299ec::t_cbad360e6a34ee 3
+docs/en/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 18,20-21,158,185,189,191-200,203-204,320
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 45-53,378-379,382-392,409,527,532-540,561-566
+gateway/crates/pc-gateway-app/src/shutdown.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 26-27,31-59,64,69,71-77,79-81,93,102,138,145,150,154-158,182,186-190,208-209,305-307,309-310,317-320,364,419,424,426,432,440-441,444-445,448-451,456-479,483-484
+src/powercontext/builtin/persistence/migrations/server_resources/schemas/sqlite-v1_6_4.json
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-10
+website/src/data/contributors/records.jsonl
+  s_02e770bf1299ec::t_cbad360e6a34ee 4876-5139
+tests/builtin/artifacts/prompt/test_system_prompts.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 39,87-130,134-137,141
+tests/builtin/artifacts/topic_memory/test_generation.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 27-28,39-40,122-158,164-168
+gateway/crates/pc-gateway-app/tests/capacity_process.rs
+  s_02e770bf1299ec::t_cbad360e6a34ee 201-220,274-276,967-1025
+  s_02e770bf1299ec::t_3ef7009350dc7e 200,1026
+tests/builtin/runtime/test_topic_memory_content_admission.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 439-441,511
+docs/zh/docs/operate/deploy-server.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 258,275-276,292
+src/powercontext/builtin/persistence/migrations/server_resources/schemas/mysql-v1_6_4.json
+  s_02e770bf1299ec::t_cbad360e6a34ee 1-1634
+website/src/data/contributors/README.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 3
+docs/en/rfcs/1417_topic_memory.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 116-122,310-313,334-336,342-392,414-417,427-430,442-477,529-544,551-552
+tests/e2e/test_atomic_memory_one_pass.py
+  s_02e770bf1299ec::t_cbad360e6a34ee 122-131,136,148,348,355-367,394-409,447-457,486-496
+  s_02e770bf1299ec::t_ecde7319c86ea3 497-498
+README_CN.md
+  s_02e770bf1299ec::t_cbad360e6a34ee 137,142,167,238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "c6fce779a5ec9b158437e12b7b8c550af27134b3",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_15f76c6ff92791": 35,
+    "t_cbad360e6a34ee": 35
+  }
+}
