@@ -1,0 +1,41 @@
+src/powercontext/builtin/runtime/artifact_processing.py
+  s_02e770bf1299ec::t_72ce50145b81db 1186-1188,1336-1338,1344,1347,1350-1351,1353-1355,1369,1373,1377-1378
+tests/builtin/runtime/test_processing_consumption.py
+  s_02e770bf1299ec::t_b479ff156eabc0 1715-1717
+  s_02e770bf1299ec::t_831b8a7d096e5b 30,32,34,51,164-171,173,185-189,212-232,1564-1574,1577-1618,1620,1625,1628-1629,1635,1643,1651-1652,1657,1660,1664,1667,1672-1674,1680,1683,1685,1687,1691-1702,1710-1714,1718-1727,1730-1731,1733-1737,1739,1741-1742,1744
+  s_02e770bf1299ec::t_03d90e6d5756e6 28,1575-1576,1619,1621-1624,1626-1627,1630-1634,1636-1642,1644-1650,1653-1656,1658-1659,1661-1663,1665-1666,1668-1671,1675-1679,1681-1682,1684,1686,1688-1690,1703-1709,1728-1729,1732,1738,1740,1743,1745,1747
+  s_02e770bf1299ec::t_52ccf59ded886d 1746
+docs/en/docs/operate/configuration.md
+  s_02e770bf1299ec::t_635fdcb1da2cd4 230
+src/powercontext/builtin/runtime/processing_database_queue.py
+  s_02e770bf1299ec::t_be7b0048425e39 36,130-131,133-134,136,141-146
+  s_02e770bf1299ec::t_6fe5d4c95410a2 132
+docs/zh/docs/operate/configuration.md
+  s_02e770bf1299ec::t_ee0745b4488205 164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "73df5812ca968235e3d90782d63d09f6c475bd73",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_03d90e6d5756e6": 31,
+    "t_635fdcb1da2cd4": 31,
+    "t_6fe5d4c95410a2": 31,
+    "t_72ce50145b81db": 31,
+    "t_831b8a7d096e5b": 31,
+    "t_b479ff156eabc0": 31,
+    "t_be7b0048425e39": 31,
+    "t_ee0745b4488205": 31
+  }
+}
