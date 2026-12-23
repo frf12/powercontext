@@ -1,0 +1,26 @@
+integrations/bub/src/powercontext_bub/plugin.py
+  s_20c53de7a70028::t_60c2a8e449d13c 29,400
+integrations/bub/src/powercontext_bub/tools.py
+  s_20c53de7a70028::t_60c2a8e449d13c 122
+e2e/bub/src/powercontext_e2e/runner.py
+  s_20c53de7a70028::t_60c2a8e449d13c 25,43,649
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "2194cdeb284e2a5b40521c72a53bcb1cc2739529",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_60c2a8e449d13c": 6
+  }
+}
