@@ -1,0 +1,101 @@
+README.md
+  s_02e770bf1299ec::t_aa30a89e59018a 137,142,167,240
+README_CN.md
+  s_02e770bf1299ec::t_95359788f5e358 137,142,167,238
+README_JP.md
+  s_02e770bf1299ec::t_6bac5922c21b76 136,141,166,238
+desktop/src-tauri/src/transport/operations.json
+  s_02e770bf1299ec::t_ca73f96549591b 2
+desktop/ui/src/generated/operations.ts
+  s_02e770bf1299ec::t_ff195c19bde130 18
+docs/en/development/releasing.md
+  s_02e770bf1299ec::t_6789132c6ed8c6 203,263
+docs/en/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_0932ca85a5d695 95,98,103,164,167-168,181,184,242,352,356,372
+docs/en/docs/get-started/manual-start.md
+  s_02e770bf1299ec::t_65c7ff0111e783 52,182,217
+docs/en/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_cc0580a64b864c 18,20-21,158,185,189,191-200,203-204,320
+docs/en/docs/operate/deploy-server.md
+  s_02e770bf1299ec::t_f6c38652f399a5 263,277,337
+docs/zh/development/releasing.md
+  s_02e770bf1299ec::t_d8c46ee194aa61 187,235
+docs/zh/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_84307422517859 103,106,111,169,172-173,186,189,245,345,349,365
+docs/zh/docs/get-started/manual-start.md
+  s_02e770bf1299ec::t_c3da73ff0944d7 54,184,219
+docs/zh/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_803115bd8a451d 18-19,96,118,120,122-126,132,184
+docs/zh/docs/operate/deploy-server.md
+  s_02e770bf1299ec::t_d3e765e1e0f40d 258,275-276,292
+gateway/README.md
+  s_02e770bf1299ec::t_1cca1870724aaa 166,190,192
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_02e770bf1299ec::t_c6921e62ee64e0 45-53,378-379,382-392,409,527,532-540,561-566
+gateway/crates/pc-gateway-app/src/main.rs
+  s_02e770bf1299ec::t_d9f0446ef26fb9 563-594,596,821-827,832-841,843-844,854,858,863,894-917,1306-1350
+gateway/crates/pc-gateway-app/src/otlp.rs
+  s_02e770bf1299ec::t_dbd0883bf03582 50,186,188-191,196,323,325-328,331
+gateway/crates/pc-gateway-app/src/shutdown.rs
+  s_02e770bf1299ec::t_cc9ceef6da94f1 26-27,31-59,64,69,71-77,79-81,93,102,138,145,150,154-158,182,186-190,208-209,305-307,309-310,317-320,364,419,424,426,432,440-441,444-445,448-451,456-479,483-484
+gateway/crates/pc-gateway-app/tests/binary_cli.rs
+  s_02e770bf1299ec::t_b4e03e30aa186f 68-112
+gateway/crates/pc-gateway-app/tests/capacity_process.rs
+  s_02e770bf1299ec::t_b4e9a21918cb34 200-220,274-276,967-1026
+integrations/dify/plugin/powercontext_dify/contract.json
+  s_02e770bf1299ec::t_1d475920a892f4 2
+integrations/dsh/plugins/powercontext/README.md
+  s_02e770bf1299ec::t_3a9149506d16d1 49-50
+openapi/powercontext.yaml
+  s_02e770bf1299ec::t_523dc2daa4be23 19
+release/notes/powercontext-v1.6.4.md
+  s_02e770bf1299ec::t_d10a7983b2a5fe 1-153
+release/upgrade-support.json
+  s_02e770bf1299ec::t_1bdda724c92bb7 3,6-7
+src/powercontext/builtin/persistence/migrations/server_resources/manifest.json
+  s_02e770bf1299ec::t_bcc462ba3eb538 68-70,122,441,471
+src/powercontext/builtin/persistence/migrations/server_resources/mysql/versions/v1_6_4.py
+  s_02e770bf1299ec::t_bbf50a44cb86aa 19
+src/powercontext/builtin/persistence/migrations/server_resources/schemas/mysql-v1_6_4.json
+  s_02e770bf1299ec::t_899d2a81f299aa 4
+src/powercontext/builtin/persistence/migrations/server_resources/versions/v1_6_4.py
+  s_02e770bf1299ec::t_e04c865d64dcfb 22,27
+src/powercontext/builtin/persistence/migrations/server_sources/1.4.0/manifest.json
+  s_02e770bf1299ec::t_5e45063287c21e 67-69,121,445,475
+src/powercontext/http/_generated/operations.py
+  s_02e770bf1299ec::t_cf953cadab209f 253
+src/powercontext/http/_generated/schema.py
+  s_02e770bf1299ec::t_f97a8271108435 10
+tests/builtin/persistence/test_mysql_migration_schema.py
+  s_02e770bf1299ec::t_d796dba9aaa13e 521,523
+tests/e2e/test_gateway_http1_lifecycle.py
+  s_02e770bf1299ec::t_5a69e7bc474941 156,175-176,437,442,451,454,456-458,509-514,517,564-575,584-586,601,604,606,609,612-613,619-622
+tests/release_upgrades/README.md
+  s_02e770bf1299ec::t_6b62959ce353d1 9,11
+tests/test_migration_revision_names.py
+  s_02e770bf1299ec::t_d9b731fb238668 61
+website/src/data/contributors/README.md
+  s_02e770bf1299ec::t_64e02648d6bb47 3
+website/src/data/contributors/people.jsonl
+  s_02e770bf1299ec::t_d1aa20694ce767 1-4,7-9,12,14-15,18-21,23-25,31-32,37,39,45,59,98,102,120,132,220,222-223,225-234
+website/src/data/contributors/records.jsonl
+  s_02e770bf1299ec::t_a668bf8747fe2e 4876-5139
+website/src/lib/releases.ts
+  s_02e770bf1299ec::t_d5c65794f732ee 34-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "e19b87af791dd7314ed7b88f0f0479b41cd96cd5",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}
