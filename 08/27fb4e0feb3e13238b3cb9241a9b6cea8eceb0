@@ -22,6 +22,7 @@ docs/en/docs/operate/deploy-server.md
   s_20c53de7a70028::t_b13cd1fa90d7ee 154,205
   s_20c53de7a70028::t_3f3d2e7b34a5cd 194,206-208,212,243,257,265,271,326
   s_20c53de7a70028::t_b6f13ca2cdb34e 188
+  s_20c53de7a70028::t_f6054c3b5081e7 259,273
 gateway/crates/pc-gateway-core/tests/core_proxy.rs
   s_20c53de7a70028::t_e3331643611c65 114
   s_20c53de7a70028::t_3584e0fbca92f0 79,92,105,110,126,128,133-134
@@ -109,6 +110,7 @@ gateway/crates/pc-gateway-app/tests/capacity_process.rs
   s_20c53de7a70028::t_f95d4316cba6c6 997,1058-1070
   s_20c53de7a70028::t_7508bc4f741dcf 586-598
   s_20c53de7a70028::t_e6d6fd9a7813ac 477
+  s_20c53de7a70028::t_f6054c3b5081e7 1057
 gateway/crates/pc-gateway-app/tests/gateway_behaviors.rs
   s_20c53de7a70028::t_5d26c22570a76f 91,101,137-141,157-158,161,173,200-202,219-220,223-224,285,293-299,304,313,320,322-323,444-446,456-462,471-474,480-483,488,1266,1283,1296,1343,1368,1380,1463,1647,1675-1676,1679,1684,1767-1768,1778,1780-1785,2035-2037,2280,4487
   s_20c53de7a70028::t_8062892829d47c 180-185,194-197,199,226,286-292,447-452,477-478,484-487,1664-1670,1680-1683,1771-1775,1787-1788,2038-2042,2044-2046,4313-4362,4364-4456,4469-4471,4473-4476,4480,4483
@@ -182,6 +184,7 @@ docs/zh/docs/operate/deploy-server.md
   s_20c53de7a70028::t_3a2c88ae113266 171,177,180,187-190,194,225-226,232,239,253,256,276
   s_20c53de7a70028::t_3f3d2e7b34a5cd 245
   s_20c53de7a70028::t_b6f13ca2cdb34e 178
+  s_20c53de7a70028::t_f6054c3b5081e7 247,260
 src/powercontext/server/factory.py
   s_20c53de7a70028::t_39f2cb21232249 349,571,836,838
   s_20c53de7a70028::t_ad82dd9c65aa77 26,421,805
@@ -286,6 +289,7 @@ gateway/crates/pc-gateway-app/src/connection.rs
   s_20c53de7a70028::t_67d36f5d1d2b70 963-965
   s_20c53de7a70028::t_98f430916db688 1037,1255,1355,1646
   s_20c53de7a70028::t_af4797a5b0fff9 1048,1056,1241
+  s_20c53de7a70028::t_f6054c3b5081e7 58-60
 docs/en/docs/operate/inference-protection.md
   s_20c53de7a70028::t_1db51b9031b5a3 10-11
 docs/zh/docs/operate/inference-protection.md
@@ -324,6 +328,7 @@ gateway/README.md
   s_20c53de7a70028::t_13bc62fac7056f 9
   s_20c53de7a70028::t_0776813de87e65 20-21,23-24,28,32,36,48,54,56,96,114,116,118,157,171,185,199
   s_20c53de7a70028::t_b6f13ca2cdb34e 22,50
+  s_20c53de7a70028::t_f6054c3b5081e7 177
 tests/builtin/runtime/test_context_history.py
   s_20c53de7a70028::t_848a0e1169d5ad 1-47,49-59,62-92,97-103
   s_20c53de7a70028::t_4c677ddba0176c 48,60-61,93-96
@@ -368,6 +373,7 @@ docs/en/design/gateway-context-lifecycle-3047.md
 tests/test_api_contract.py
   s_20c53de7a70028::t_2a2c9ddf21a667 574-580
   s_20c53de7a70028::t_bebca1eb3a6e04 557-559,561-568,570-573
+  s_20c53de7a70028::t_f6054c3b5081e7 215-216,560,569
 tests/builtin/runtime/test_context_check.py
   s_20c53de7a70028::t_db30ca1c9d12f5 15,40,43-44,52,54-66,69-70,73-74,77-79,87-90,98-99,104,110-111,120-124,127-128,134-135,138-141,146-150,162-164,168-170,176,179-182,184,186,190,195,200-202,208,216,218,220,226-231,243,254,259,265,270-271,322,330
   s_20c53de7a70028::t_848a0e1169d5ad 80-86,91-97,136-137,154-161,192-193,196,198,210-212,221,246,250-251,281,288-291,311-317,332-339
@@ -535,6 +541,14 @@ docs/en/docs/integrations/dsh.md
   s_20c53de7a70028::t_3f3d2e7b34a5cd 686-687,694,696-698,701,738-740,792,803-804,810-811,872,892,909
 docs/en/docs/integrations/codex.md
   s_20c53de7a70028::t_3f3d2e7b34a5cd 335-338,350,352-354,357,412,424-425
+desktop/ui/src/generated/operations.ts
+  s_20c53de7a70028::t_b07dcb32f45e76 18
+release/upgrade-support.json
+  s_20c53de7a70028::t_f6054c3b5081e7 6-7
+tests/test_observability_cli.py
+  s_20c53de7a70028::t_f6054c3b5081e7 143
+desktop/src-tauri/src/transport/operations.json
+  s_20c53de7a70028::t_b07dcb32f45e76 2
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -587,6 +601,7 @@ docs/en/docs/integrations/codex.md
     "t_a9c1cedac4ea1d": 5,
     "t_ad82dd9c65aa77": 2,
     "t_af4797a5b0fff9": 2,
+    "t_b07dcb32f45e76": 33,
     "t_b13cd1fa90d7ee": 2,
     "t_b5df0de14d90ed": 2,
     "t_b6f13ca2cdb34e": 16,
@@ -605,6 +620,7 @@ docs/en/docs/integrations/codex.md
     "t_e99b443b319eb9": 2,
     "t_eb3059eb5d77bd": 2,
     "t_ec7b5c0303b170": 2,
+    "t_f6054c3b5081e7": 33,
     "t_f6a228a1f48a19": 2,
     "t_f6d7e18d177a14": 2,
     "t_fca5256307c969": 2,
