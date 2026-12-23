@@ -1,0 +1,64 @@
+.github/workflows/managed-resource-candidates.yml
+  s_5992aa01d27537::t_94a0bd51a41992 10-14,62
+tests/test_ci_changes.py
+  s_5992aa01d27537::t_c5d4df3f093057 176-182,222,247-249,702-784
+docs/en/development/ci-scope.md
+  s_5992aa01d27537::t_ffa3d29bde0961 136-141,187,197,201-202,220
+scripts/ci_changes.py
+  s_5992aa01d27537::t_f814af59de2637 34-47,70-88,313-317,319-320
+  s_5992aa01d27537::t_ae9b5651afc197 247-269,322
+.github/workflows/ci-changes.yml
+  s_5992aa01d27537::t_9cca1dc9e07ca4 14-16,34
+tests/test_ci_pipeline.py
+  s_5992aa01d27537::t_fade23bc48c20c 373-376,447,449,452,460-471,474,484-486,489-493,523,795-861
+.github/ci-paths.toml
+  s_5992aa01d27537::t_2c3f7af3b0579e 58,197
+  s_5992aa01d27537::t_0350d74c1e636a 8,19,60,191,196,240-242,261,343-375
+scripts/ci_managed_resource_matrix.py
+  s_5992aa01d27537::t_3660681f98f29b 56,67
+  s_5992aa01d27537::t_66d744906e7fcb 27,41-42,51-55,57-59,65-66
+.github/workflows/desktop.yml
+  s_5992aa01d27537::t_1ee6b8ebdbd62d 10-14,149-151
+docs/zh/development/ci-scope.md
+  s_5992aa01d27537::t_b875f196a5996d 140-145,191,201,205-206,224
+.github/workflows/native-service.yml
+  s_5992aa01d27537::t_6b952d964107ed 10-14,97-101
+.github/workflows/installation.yml
+  s_5992aa01d27537::t_0189bc12c3adf6 10-14,38,41,84,95,102-113
+.github/workflows/master.yml
+  s_5992aa01d27537::t_cc2c3a6bcaea0c 188,1837,1848,1877,1888
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "5b4500c94d601299c36113320bdb1e433b98c00b",
+  "prompts": {},
+  "sessions": {
+    "s_5992aa01d27537": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "6d17a52d-6f82-4e18-8ccd-ba676af2f978",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0189bc12c3adf6": 9,
+    "t_0350d74c1e636a": 9,
+    "t_1ee6b8ebdbd62d": 9,
+    "t_2c3f7af3b0579e": 9,
+    "t_3660681f98f29b": 9,
+    "t_66d744906e7fcb": 9,
+    "t_6b952d964107ed": 9,
+    "t_94a0bd51a41992": 9,
+    "t_9cca1dc9e07ca4": 9,
+    "t_ae9b5651afc197": 9,
+    "t_b875f196a5996d": 9,
+    "t_c5d4df3f093057": 9,
+    "t_cc2c3a6bcaea0c": 9,
+    "t_f814af59de2637": 9,
+    "t_fade23bc48c20c": 9,
+    "t_ffa3d29bde0961": 9
+  }
+}
