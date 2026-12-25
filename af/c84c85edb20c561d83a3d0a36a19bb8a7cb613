@@ -1,14 +1,13 @@
-gateway/crates/pc-gateway-core/tests/executor_semantics.rs
-  s_20c53de7a70028::t_5009f9b8547bc2 4390-4410,4417-4429
-  s_20c53de7a70028::t_c5ac120889f123 4411-4416
 gateway/crates/pc-gateway-core/src/executor.rs
-  s_20c53de7a70028::t_e8d80d6f564ddb 1232
+  s_20c53de7a70028::t_624ee992b71ba7 1232
 gateway/crates/pc-gateway-core/src/replay_cache.rs
-  s_20c53de7a70028::t_49d0186c36e8da 206
+  s_20c53de7a70028::t_0b62df68e1bcf4 206
+gateway/crates/pc-gateway-core/tests/executor_semantics.rs
+  s_20c53de7a70028::t_2ad660ee68b099 4390-4429
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.9",
+  "git_ai_version": "1.8.3",
   "base_commit_sha": "afc84c85edb20c561d83a3d0a36a19bb8a7cb613",
   "prompts": {},
   "sessions": {
@@ -20,13 +19,5 @@ gateway/crates/pc-gateway-core/src/replay_cache.rs
       },
       "human_author": "frf12 <rongfeng.frf@antgroup.com>"
     }
-  },
-  "trace_turns": {
-    "t_49d0186c36e8da": 16,
-    "t_5009f9b8547bc2": 16,
-    "t_b6b264b8b09e89": 16,
-    "t_c06be8bdd74ccf": 16,
-    "t_c5ac120889f123": 16,
-    "t_e8d80d6f564ddb": 16
   }
 }
