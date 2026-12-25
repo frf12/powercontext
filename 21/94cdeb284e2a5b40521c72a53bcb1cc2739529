@@ -1,13 +1,13 @@
-integrations/bub/src/powercontext_bub/plugin.py
-  s_20c53de7a70028::t_60c2a8e449d13c 29,400
-integrations/bub/src/powercontext_bub/tools.py
-  s_20c53de7a70028::t_60c2a8e449d13c 122
 e2e/bub/src/powercontext_e2e/runner.py
-  s_20c53de7a70028::t_60c2a8e449d13c 25,43,649
+  s_20c53de7a70028::t_7c20fbdccc2489 25,43,649
+integrations/bub/src/powercontext_bub/plugin.py
+  s_20c53de7a70028::t_4f5a32efd520ec 29,400
+integrations/bub/src/powercontext_bub/tools.py
+  s_20c53de7a70028::t_5d9d06f948ee40 122
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.9",
+  "git_ai_version": "1.8.3",
   "base_commit_sha": "2194cdeb284e2a5b40521c72a53bcb1cc2739529",
   "prompts": {},
   "sessions": {
@@ -19,8 +19,5 @@ e2e/bub/src/powercontext_e2e/runner.py
       },
       "human_author": "frf12 <rongfeng.frf@antgroup.com>"
     }
-  },
-  "trace_turns": {
-    "t_60c2a8e449d13c": 6
   }
 }
