@@ -1,23 +1,45 @@
 REVIEW.md
   s_20c53de7a70028::t_ff19426f61efb1 37-38,41
+  s_20c53de7a70028::t_933e3717f2a511 37-38,41
 gateway/README.md
   s_20c53de7a70028::t_d6f58909db62cf 52
+  s_20c53de7a70028::t_688742dad2090e 52
 gateway/SUBSCRIPTIONS.md
   s_20c53de7a70028::t_aafd9682e2a5b8 23,64
+  s_20c53de7a70028::t_688742dad2090e 23,64
 gateway/crates/pc-gateway-app/src/connection.rs
   s_20c53de7a70028::t_3ac41c5ec4e3b6 145-146,151
+  s_20c53de7a70028::t_064aaf39cc4a89 145-146,151
 gateway/crates/pc-gateway-app/tests/independent.rs
   s_20c53de7a70028::t_e7b5d0fd1274a6 48,53,55,57,80,111-112,117,229-239,242,253-269,274-279,316-319,815,863,910-980,1102-1104,1107-1114,1417,1468,1517
+  s_20c53de7a70028::t_265f32a405f395 57,111-112,117,255-268,815,863,944-948,961-968,970-980,1102,1107,1114,1417,1468,1517
+  s_20c53de7a70028::t_9f27929094ffdf 316-319,910-943,949-960
+  s_20c53de7a70028::t_e3932f75758f15 1103-1104,1108-1113
+  s_20c53de7a70028::t_911151c7cfd113 48,53,55,80,230-239,242,253-254,269,274-279
+  s_20c53de7a70028::t_aee55b761ff36c 969
+  s_20c53de7a70028::t_3486064b4f07bc 229
 gateway/crates/pc-gateway-app/tests/multi_channel.rs
   s_20c53de7a70028::t_f4a2d9242e2c76 947-951,953-954
+  s_20c53de7a70028::t_430023ef290e0e 947-951
+  s_20c53de7a70028::t_0785eaaab56bdf 953-954
 gateway/crates/pc-gateway-core/src/executor.rs
   s_20c53de7a70028::t_273ac8e05e9693 944-959
+  s_20c53de7a70028::t_430023ef290e0e 944-959
 gateway/crates/pc-gateway-core/src/lifecycle.rs
   s_20c53de7a70028::t_9d1e6db6dc177b 152
+  s_20c53de7a70028::t_064aaf39cc4a89 152
 gateway/crates/pc-gateway-transport/src/reqwest_transport.rs
   s_20c53de7a70028::t_91a94b1790161d 418,454-467,499,525-529,535-537,642
+  s_20c53de7a70028::t_7aad7e06baa291 457-461,466,499,525-526,535,537
+  s_20c53de7a70028::t_430023ef290e0e 454-456,462-465,467
+  s_20c53de7a70028::t_7d5c5e92532519 529
+  s_20c53de7a70028::t_d4be226e4daf6b 527-528
+  s_20c53de7a70028::t_cd681240761548 418,536,642
 gateway/crates/pc-gateway-transport/src/sender.rs
   s_20c53de7a70028::t_422b40f87a172f 351-356
+  s_20c53de7a70028::t_ff883ed60df8fc 351-356
+gateway/crates/pc-gateway-app/src/mixed_subscription_fixture.rs
+  s_20c53de7a70028::t_933e3717f2a511 481
 ---
 {
   "schema_version": "authorship/3.0.0",
