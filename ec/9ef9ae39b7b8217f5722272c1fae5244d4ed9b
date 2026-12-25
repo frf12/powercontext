@@ -1,9 +1,9 @@
 desktop/ui/src/generated/ipc.ts
-  s_20c53de7a70028::t_0ab6e4641ce231 136,142,238-239,248
+  s_20c53de7a70028::t_6095cdf7309155 136,142,238-239,248
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.9",
+  "git_ai_version": "1.8.3",
   "base_commit_sha": "ec9ef9ae39b7b8217f5722272c1fae5244d4ed9b",
   "prompts": {},
   "sessions": {
