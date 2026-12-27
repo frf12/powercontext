@@ -1,0 +1,136 @@
+src/powercontext/builtin/runtime/context_check.py
+  s_20c53de7a70028::t_8809d409072e2a 431,474
+gateway/crates/pc-gateway-app/src/ingress.rs
+  s_20c53de7a70028::t_c74179fd508776 4558-4559
+docs/en/docs/operate/deploy-server.md
+  s_20c53de7a70028::t_7508bc4f741dcf 268
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_20c53de7a70028::t_8062892829d47c 749,1837,1842,1856
+  s_20c53de7a70028::t_c1c0bcf595a9e1 762,786,889,943,1119,1138-1140,1146-1148,1821-1822
+  s_20c53de7a70028::t_7508bc4f741dcf 1117-1118,1557
+  s_20c53de7a70028::t_430023ef290e0e 1137
+docs/en/docs/operate/context-protection.md
+  s_20c53de7a70028::t_1315814dd0efc9 37
+gateway/crates/pc-gateway-app/tests/capacity_process.rs
+  s_20c53de7a70028::t_f95d4316cba6c6 967-968,1026
+gateway/crates/pc-gateway-app/tests/gateway_behaviors.rs
+  s_20c53de7a70028::t_5d26c22570a76f 223,310,330-331,333-335,4623
+  s_20c53de7a70028::t_8062892829d47c 322-324,328-329,4453,4457-4458,4462-4463,4484,4495,4507-4511,4533-4534,4538,4539,4543-4544,4580,4583
+  s_20c53de7a70028::t_9eb3f17f0f98a7 2584,4431,4630
+  s_20c53de7a70028::t_20f29951c7ba1d 3418,3428
+src/powercontext/http/_generated/schema.py
+  s_20c53de7a70028::t_3be8ce50ebad92 1481,12280
+tests/e2e/test_gateway_target_binding.py
+  s_20c53de7a70028::t_87b597dbc8e40e 78,109
+  s_20c53de7a70028::t_5640bd5ded3c63 132,158
+  s_20c53de7a70028::t_a3d1ef73450d77 150-151
+  s_20c53de7a70028::t_5d26c22570a76f 144
+  s_20c53de7a70028::t_660a5ea3b9435a 136
+gateway/crates/pc-gateway-core/tests/executor_semantics.rs
+  s_20c53de7a70028::t_8062892829d47c 471,591,623,652,727,783,967,2455,2458,4067,4151,4214,4281,4305,4337,5282,5284-5285,5289-5290,5299-5301,5303,5307,5309-5310,5313-5315,5328,5330-5331,5334-5336,5340
+  s_20c53de7a70028::t_d3a4f8f3259cab 278,531,847,1318,1396,1422,1447,1473,1498,1544,1603,1676,1735,1765,1794,1839,1863,1901,2197,2199,2207-2218,2221-2222,2319-2320,2324-2327,2336,2342-2343,2345,2376-2383,2390,2417,2450,2474,2500,2538,2580,2622,2660,2696,2961,2963,2973,3115,3160,3229,3237,3625,3657,4368,4562,4844
+  s_20c53de7a70028::t_22071ae947b4d8 5173-5174,5294-5296,5306,5316,5342
+  s_20c53de7a70028::t_37b17b3f84fde7 5318-5320
+  s_20c53de7a70028::t_3ce765ab3f7871 3669,5377-5378,5400
+  s_20c53de7a70028::t_e9073130df98f7 5343-5344,5376
+  s_20c53de7a70028::t_140d2e6c1dd427 4665,4763
+  s_20c53de7a70028::t_40b9fc3bcf8b4c 2055-2056,2163,2183,2185-2192,2396-2397,2399,2403,2408,2411,2423-2424,2426,2431,2437-2440,2457,2461,3668,3670
+  s_20c53de7a70028::t_f6a228a1f48a19 5401-5402
+  s_20c53de7a70028::t_13bc62fac7056f 1033-1035,5812
+  s_20c53de7a70028::t_7508bc4f741dcf 1032,2984-2987
+  s_20c53de7a70028::t_36913eaf81a479 5804,5831,5841
+  s_20c53de7a70028::t_cf170d3823e6dd 2982-2983
+tests/e2e/test_context_protection_transports.py
+  s_20c53de7a70028::t_283d4e894364dd 283
+docs/zh/docs/operate/context-protection.md
+  s_20c53de7a70028::t_1315814dd0efc9 88,90,97,99,101,103,105,107
+gateway/crates/pc-gateway-core/tests/executor_network_lifecycle.rs
+  s_20c53de7a70028::t_8062892829d47c 18-19
+gateway/README.md
+  s_20c53de7a70028::t_3f28001d608450 12,22-23
+tests/builtin/runtime/test_context_check.py
+  s_20c53de7a70028::t_848a0e1169d5ad 231,467
+src/powercontext/http/_generated/models.py
+  s_20c53de7a70028::t_e4150e96bd9555 2124-2125
+tests/e2e/test_kimi_code_gateway_chain.py
+  s_20c53de7a70028::t_a9c1cedac4ea1d 453
+gateway/crates/pc-gateway-core/tests/live_context_check.rs
+  s_20c53de7a70028::t_0ee2bed411b45e 65,69-71,98
+gateway/crates/pc-gateway-app/src/mixed_subscription_fixture.rs
+  s_20c53de7a70028::t_933e3717f2a511 486
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1be6ec95565860c7a090aec6b3e9eac27cc9421d",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_01f117aa82ae45": 2,
+    "t_0473fd82dcc99e": 1,
+    "t_0776813de87e65": 5,
+    "t_1315814dd0efc9": 1,
+    "t_13bc62fac7056f": 2,
+    "t_13fe53e8b52e89": 1,
+    "t_19875df4e0aefc": 2,
+    "t_1db51b9031b5a3": 1,
+    "t_208613691ff7b8": 2,
+    "t_20f29951c7ba1d": 2,
+    "t_291fe3d0bcd02c": 1,
+    "t_36913eaf81a479": 2,
+    "t_39d0e2957e4670": 25,
+    "t_3a2c88ae113266": 2,
+    "t_3f3d2e7b34a5cd": 8,
+    "t_4f2d0baac36a96": 1,
+    "t_57b0339e1821c4": 5,
+    "t_5886870ef627cf": 8,
+    "t_6561dc2fc79618": 2,
+    "t_72d9c8c2524e1e": 5,
+    "t_7508bc4f741dcf": 5,
+    "t_76a819deefd00d": 2,
+    "t_773ec1945bba3c": 1,
+    "t_7953926a2ecb8e": 2,
+    "t_80b066068e4c03": 2,
+    "t_81607e0354f10a": 2,
+    "t_83b26f675603c0": 5,
+    "t_932280494bb7b8": 5,
+    "t_95ab6cfac92137": 5,
+    "t_96689bae5608c2": 5,
+    "t_969d8aeaa390b1": 1,
+    "t_973d570456f219": 2,
+    "t_a9c1cedac4ea1d": 5,
+    "t_ad82dd9c65aa77": 2,
+    "t_af4797a5b0fff9": 2,
+    "t_b13cd1fa90d7ee": 2,
+    "t_b5df0de14d90ed": 2,
+    "t_b6f13ca2cdb34e": 16,
+    "t_b8d0342e5ec897": 2,
+    "t_bc2215d9bbc98b": 1,
+    "t_c74179fd508776": 2,
+    "t_cc0a8c139f9a30": 5,
+    "t_cf170d3823e6dd": 16,
+    "t_d3bfb2d27fc085": 2,
+    "t_d41a1945b0214b": 1,
+    "t_d80dd68fa0544a": 2,
+    "t_df63505de62630": 1,
+    "t_e207f481fa75d1": 1,
+    "t_e412d6b8635724": 29,
+    "t_e6d6fd9a7813ac": 2,
+    "t_e99b443b319eb9": 2,
+    "t_eb3059eb5d77bd": 2,
+    "t_ec7b5c0303b170": 2,
+    "t_f6a228a1f48a19": 2,
+    "t_f6d7e18d177a14": 2,
+    "t_fca5256307c969": 2,
+    "t_fd82ceced7c2ad": 18
+  }
+}

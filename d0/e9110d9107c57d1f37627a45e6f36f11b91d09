@@ -1,0 +1,23 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "d0e9110d9107c57d1f37627a45e6f36f11b91d09",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0aab4d931eef71": 26,
+    "t_55482e721dd139": 1,
+    "t_693d8c1d9cd66f": 26,
+    "t_ce9422a6855d4e": 26
+  }
+}

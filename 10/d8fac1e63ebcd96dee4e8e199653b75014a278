@@ -1,0 +1,23 @@
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_20c53de7a70028::t_c5f6570506b43c 131,133-135,142-143,152-156
+gateway/crates/pc-gateway-core/src/lifecycle.rs
+  s_20c53de7a70028::t_0bac1e9da4fa55 17,54,89,155-159,292-295
+gateway/crates/pc-gateway-core/src/replay_cache.rs
+  s_20c53de7a70028::t_0db33df9cdae05 69-72,239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "10d8fac1e63ebcd96dee4e8e199653b75014a278",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+release/upgrade-support.json
+  s_f762dcbac99e3c::t_b1c8b51d889472 6
+src/powercontext/builtin/authz/repository.py
+  s_f762dcbac99e3c::t_6729eec615dcce 429-443
+src/powercontext/builtin/authz/service.py
+  s_f762dcbac99e3c::t_f89fbe8d523d73 553,560-563,567-581
+src/powercontext/builtin/authz/worker.py
+  s_f762dcbac99e3c::t_dba72bd63a5203 75,82-86,89
+tests/test_access_control.py
+  s_f762dcbac99e3c::t_a0f10393e24fb0 59,486-544
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "2ba9d8e2eb55379e13e34bb0e012747886e2af00",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

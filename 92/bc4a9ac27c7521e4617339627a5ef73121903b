@@ -1,0 +1,38 @@
+gateway/crates/pc-gateway-app/tests/independent.rs
+  s_20c53de7a70028::t_bc65b27619083e 55,275-277,282-283,289,619-641,646-648,905-923,929-931,936-937
+  s_20c53de7a70028::t_2c7367705c0527 642-645,924-928,932-935
+  s_20c53de7a70028::t_3ae97669e9b9fa 938-939
+gateway/crates/pc-gateway-core/src/executor.rs
+  s_20c53de7a70028::t_0a4b26aa642c10 968-969
+  s_20c53de7a70028::t_6a61d6ce7fb359 961
+  s_20c53de7a70028::t_0663dea87a1797 959-960,962
+  s_20c53de7a70028::t_b59d12b19726e1 963-967
+gateway/crates/pc-gateway-core/src/replay_cache.rs
+  s_20c53de7a70028::t_0a4b26aa642c10 173,176,197-198,264-265,340,347,367-370,398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "92bc4a9ac27c7521e4617339627a5ef73121903b",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0663dea87a1797": 42,
+    "t_0a4b26aa642c10": 42,
+    "t_1e632cffa26903": 42,
+    "t_2c7367705c0527": 42,
+    "t_6557b7a38b54d1": 42,
+    "t_6a61d6ce7fb359": 42,
+    "t_b59d12b19726e1": 42,
+    "t_bc65b27619083e": 42
+  }
+}

@@ -1,0 +1,27 @@
+src/powercontext/builtin/persistence/processing_intents.py
+  s_e72ab08c7ef447::t_72fbe274d953a4 38,681,683-696,698-702,704-707,709-713,715,717-722,725,727,729-730
+src/powercontext/builtin/runtime/artifact_processing.py
+  s_e72ab08c7ef447::t_36475ad2e6d559 1537-1543
+tests/builtin/persistence/test_processing_intents.py
+  s_e72ab08c7ef447::t_6b4b96e5dbffd5 204-269
+tests/builtin/runtime/test_processing_scan_rollback.py
+  s_e72ab08c7ef447::t_2b40231cfccffe 37-39
+tests/builtin/runtime/test_profile_automatic_admission.py
+  s_e72ab08c7ef447::t_706cac8e11dd21 68-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f6f16f25b69eac464b385da1c77644661fd4d0b9",
+  "prompts": {},
+  "sessions": {
+    "s_e72ab08c7ef447": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15819-4baa-7332-b3fd-a48e30045ebb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

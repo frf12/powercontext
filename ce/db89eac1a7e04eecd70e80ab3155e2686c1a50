@@ -1,0 +1,20 @@
+src/powercontext/builtin/authz/repository.py
+  h_89df465d941e10 419-433
+src/powercontext/builtin/authz/service.py
+  h_89df465d941e10 553,560-563,567-581
+src/powercontext/builtin/authz/worker.py
+  h_89df465d941e10 75,82-86,89
+tests/test_access_control.py
+  h_89df465d941e10 58,485-543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "cedb89eac1a7e04eecd70e80ab3155e2686c1a50",
+  "prompts": {},
+  "humans": {
+    "h_89df465d941e10": {
+      "author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

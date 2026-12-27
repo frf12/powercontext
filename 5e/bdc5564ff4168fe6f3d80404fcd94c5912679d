@@ -1,0 +1,27 @@
+desktop/ui/tests/app.test.tsx
+  s_87fccce2e0174b::t_a1596fe99f792b 42,1299,1338-1343,2121,2126,2282-2286,2288,2298,2323-2327,3015-3020,3630,3909,4253-4257,4419,4649
+desktop/ui/tests/create-space.test.tsx
+  s_87fccce2e0174b::t_9a963094266d70 22,39
+desktop/ui/tests/memory.test.tsx
+  s_87fccce2e0174b::t_c841c7e34db4d8 49,178-179,194-195,280-281,367-371,447,541-545,771-772,945-949,979-983,998-1002,1506-1507,1530,1642-1643,1749-1750,1864-1868,1908-1912,2028-2029,2226-2230,2250,2352-2353,2430
+desktop/ui/tests/paste.ts
+  s_87fccce2e0174b::t_91a6dc724f4bbb 1-29
+desktop/ui/tests/service-agent-workspace.test.tsx
+  s_87fccce2e0174b::t_c1af1782fbc0fd 40,109,117-118,360,366,368,516,678-683,710-712,728,855-857,1141-1142,1156,1311,1398,1420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "5ebdc5564ff4168fe6f3d80404fcd94c5912679d",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

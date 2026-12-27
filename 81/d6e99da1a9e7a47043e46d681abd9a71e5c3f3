@@ -1,0 +1,14 @@
+release/upgrade-support.json
+  h_89df465d941e10 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "81d6e99da1a9e7a47043e46d681abd9a71e5c3f3",
+  "prompts": {},
+  "humans": {
+    "h_89df465d941e10": {
+      "author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

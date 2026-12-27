@@ -1,0 +1,26 @@
+gateway/crates/pc-gateway-app/src/connection.rs
+  s_20c53de7a70028::t_ebcaba4e02194e 138,140-142,149-150,159-163
+  s_20c53de7a70028::t_06315b73fb8724 138,140-142,149-150,159-163
+gateway/crates/pc-gateway-core/src/lifecycle.rs
+  s_20c53de7a70028::t_199701e4bf327e 17,54,89,155-159,292-295
+  s_20c53de7a70028::t_06315b73fb8724 17,54,89,155-159,292-295
+gateway/crates/pc-gateway-core/src/replay_cache.rs
+  s_20c53de7a70028::t_8e1d350f5712e8 69-72,239
+  s_20c53de7a70028::t_06315b73fb8724 69-72,239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "54c261e9a4b13ac6bc3c2843576eebea58d25322",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

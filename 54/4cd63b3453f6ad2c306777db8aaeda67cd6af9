@@ -1,0 +1,28 @@
+tests/test_scoped_policy_revision.py
+  s_02e770bf1299ec::t_bda73a2965335c 22,40-44,69-76,89,127,305-373
+  s_02e770bf1299ec::t_f03f564f7ac78b 374-375
+src/powercontext/builtin/authz/repository.py
+  s_02e770bf1299ec::t_ba7d85b6772f6d 1077-1079,1083,1087,1108-1114,1118,1120-1125
+release/upgrade-support.json
+  s_02e770bf1299ec::t_1842d38447a796 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "544cd63b3453f6ad2c306777db8aaeda67cd6af9",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ba7d85b6772f6d": 31,
+    "t_bda73a2965335c": 31
+  }
+}

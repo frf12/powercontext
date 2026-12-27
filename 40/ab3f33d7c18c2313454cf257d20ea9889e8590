@@ -1,0 +1,27 @@
+src/powercontext/builtin/authz/repository.py
+  s_f762dcbac99e3c::t_65afd466950b7a 233,669,689-691,739-751,757,764
+  s_f762dcbac99e3c::t_83e4bf523c8089 233,669,689-691,739-751,757,764
+src/powercontext/builtin/authz/service.py
+  s_f762dcbac99e3c::t_15472b7d112f73 458-463
+  s_f762dcbac99e3c::t_83e4bf523c8089 458-463
+tests/test_scoped_policy_revision.py
+  s_f762dcbac99e3c::t_361ad4f0203d6c 248-291
+  s_f762dcbac99e3c::t_83e4bf523c8089 253
+  s_f762dcbac99e3c::t_06cc1055d309e1 248-252,254-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "40ab3f33d7c18c2313454cf257d20ea9889e8590",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

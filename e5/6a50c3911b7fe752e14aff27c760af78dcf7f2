@@ -1,0 +1,25 @@
+src/powercontext/builtin/runtime/artifact_processing.py
+  s_f762dcbac99e3c::t_8e17b1816649fe 21,346-353,376,408,442,671,679,735,752,774-775,792
+tests/builtin/runtime/test_artifact_processing.py
+  s_f762dcbac99e3c::t_e5adb095344b69 1058-1063,1065-1066,1069-1071,1073-1074,1077,1085
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "e56a50c3911b7fe752e14aff27c760af78dcf7f2",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8e17b1816649fe": 1,
+    "t_e5adb095344b69": 1
+  }
+}

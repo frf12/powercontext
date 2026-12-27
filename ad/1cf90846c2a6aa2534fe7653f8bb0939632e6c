@@ -1,0 +1,25 @@
+.github/workflows/master.yml
+  s_87fccce2e0174b::t_9e9e945d372c17 267,269,271-279
+tests/test_ci_changes.py
+  s_87fccce2e0174b::t_9e9e945d372c17 27,449-489
+  s_87fccce2e0174b::t_4d70737c4aa516 490-491
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "ad1cf90846c2a6aa2534fe7653f8bb0939632e6c",
+  "prompts": {},
+  "sessions": {
+    "s_87fccce2e0174b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aea-0b6c-7532-81db-fb20223e2208",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9e9e945d372c17": 50
+  }
+}

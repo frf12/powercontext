@@ -1,0 +1,26 @@
+REVIEW.md
+  s_02e770bf1299ec::t_c1ef5e3005ab3e 10,20
+  s_02e770bf1299ec::t_c53e1146f1f882 21
+AGENTS.md
+  s_02e770bf1299ec::t_77e2db02d98d98 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1aba1c82616cacbded7093310431239ce9c36feb",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_77e2db02d98d98": 37,
+    "t_c1ef5e3005ab3e": 37
+  }
+}

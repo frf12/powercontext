@@ -1,0 +1,527 @@
+tests/builtin/runtime/test_recall_sufficiency.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-18,20-23,25-27,30-32,35-38,47-54,56-68,70-71,74-81,110-112,1069-2747
+tests/test_dashboard_profile_prompts.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 259-263,275,278-284,1483-1530
+  s_02e770bf1299ec::t_40bb4fb898dfaf 1531-1532
+src/powercontext/builtin/persistence/migrations/processing_configuration.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 35,58-67
+  s_02e770bf1299ec::t_f8c1ec95156d02 68
+integrations/antigravity/README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 24
+tests/codex_plugin/lifecycle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-41
+desktop/src-tauri/Cargo.toml
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 50-52
+desktop/src-tauri/src/main.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18-25,27
+docs/en/development/desktop-product-resources.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 12,33-34,48,50,52
+REVIEW.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 10,20
+  s_02e770bf1299ec::t_d476c68af74414 21
+tests/knowledge_base/test_reranker.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-239
+tests/test_desktop_linux_installed.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 173-202,204-207,210-229,264,266-295,432-445,449-450,456-457,459-460,464-465
+tests/test_service_maintenance.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 536-548,860,869
+AGENTS.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 93,135
+tests/test_desktop_release_publication.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 126-130
+website/src/components/contributors/festive/sky.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-138
+integrations/opencode/plugins/powercontext/src/request-construction.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-93
+integrations/antigravity/plugins/powercontext/antigravity_settings.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 108,150-151,172,205
+src/powercontext/http/_generated/models.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 120-155,5123-5124,5126-5128,5130,5133,5137-5138,6343-6372,6596-6601
+  s_02e770bf1299ec::t_625d93a0638f71 6602-6603
+desktop/ui/tests/local-service-deployment.test.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-836
+integrations/cindy/plugins/powercontext-hooks/node/worker.cjs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1893-1945
+  s_02e770bf1299ec::t_77b3bb102442f1 1892
+integrations/dsh/plugins/powercontext/src/memory-operations.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-19,39-48,62,69,92,101
+tests/claude_code_plugin/test_hook.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 15-16,23-24,26-31,34-37,40-43,45-57,60,66-71,76-77,79-97
+src/powercontext/ops/protocol.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 39,112-124,134
+desktop/src-tauri/src/commands.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 126,128-130
+tests/builtin/persistence/test_processing_configuration_startup.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21-22,27,29,32,39-41,46,62-67,71-75,91-114,123,128,130-146,150-181
+tests/claude_code_plugin/test_contract.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 28-29,156-161,163-164,166-168,170-177,204-206
+  s_02e770bf1299ec::t_ee85b6657b87c4 207
+integrations/opencode/plugins/powercontext/src/client.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 28,32
+desktop/ui/src/shared/ops.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 49-51
+src/powercontext/service/environment.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31,426,428
+src/powercontext/ops/runtime.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 47,53-60,178,180,191-216,218,223-224,242-244,254,257-265,274,294-310,313,323,337-339,418-420,458,462-463,467-469,532-534,537-542,586,592,670,672
+tests/e2e/test_homepage_browser.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 275-294
+integrations/lifecycle/request-construction.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-90
+tests/test_cli.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18-19,37,39,238-251,270,294-307,311-318,443,462-474,477,848-868,887,906,911,930,935-946,949-953,955-959,961-967,969,973,992,1034,1044,1048,1059-1060,1064,1072-1073,1095,1109,1117,1128,1136,1149,1152,1159,1174,1190
+tests/test_service.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 40,128-130,386,402,408,426,455,461,477,985-1003
+  s_02e770bf1299ec::t_c4475107dcabc7 1004-1005
+integrations/dsh/plugins/dsh-pet/lib/index.js
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1894-1946
+  s_02e770bf1299ec::t_a9817e81c21f28 1893
+docs/en/blog/posts/from-session-memory-to-context-runtime.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 11
+integrations/dsh/plugins/powercontext/src/invoke.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,91,249-252
+integrations/pi/plugins/powercontext/src/request-construction.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-93
+tests/test_release_version.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 114,119
+website/src/components/contributors/festive/festive.module.css
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-325
+tests/test_client.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 65,511-539
+  s_02e770bf1299ec::t_ae62a8c6531f41 540-543
+desktop/src-tauri/src/connections/session.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 84-91,391-396,398,400-419,422,428,431-432,439,448,450-452,460-464,466-467,469,562-567,740,743-750,758,760,986-998,1007-1010
+website/public/install.sh
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 136-137,141
+website/src/lib/festive.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-60
+docs/en/docs/integrations/claude-code.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 210-226,319
+src/powercontext/builtin/persistence/migrations/maintenance.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 86,265-271
+  s_02e770bf1299ec::t_5656d84b18912c 272
+integrations/workbuddy/README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 196
+website/src/components/contributors/festive/card-details.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-161
+docs/en/development/desktop-interface.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 56,58,61,69,116,119-120,122-124,141,147-155,200,207,209
+integrations/opencode/plugins/powercontext/src/memory-compatibility.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-23,29-33,42
+docs/zh/docs/operate/local-server-ops.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 61-65,74-75,90-92,99-102,123,148
+docs/zh/development/desktop-interface.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 51,53,56,64,111,114-115,117-119,136,142-150,195,202,204
+docs/zh/development/managed-resource-production.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 144-145
+desktop/ui/src/app/Overview.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31-32,238-242,246-250,291,294,383,1839,1961-1969
+  s_02e770bf1299ec::t_d169d418303955 1970-1971
+desktop/ui/src/app/AgentConnections.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-296
+desktop/src-tauri/src/ops_bridge/wire.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 451-453,455,459,461,465,670-704,1078
+tests/test_desktop_product.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 27,35,41,51-52,61,76-80,183-187,192-204,206-207,209-212,217-225,230,234,237,240-242,256
+website/src/lib/site.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18,42-43,59
+openapi/powercontext.yaml
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 6588-6598,6611-6613,6621-6665,6675-6681,6686-6690
+docs/zh/blog/posts/from-session-memory-to-context-runtime.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 11
+desktop/ui/tests/app.test.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 41-42,159-528,1416
+src/powercontext/ops/model_configuration.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 245
+desktop/ui/src/app/ServiceAgentWorkspace.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 34-35,175,202-203,206,209,305-307,418-421,555-556,580-581,612-621,633-635,640-653,655-665,669,789-794,797,831-842,845-846,850,950-952,1190-1418,1424-1433,1435-1456,1462,1465-1492,1626,1632,1641-1654,1665-1681,1719-1727,1858-2222,2225-2226,2230-2231,2234,2236-2241,2261-2280,2292-2293,2309-2310,2395-2398,2400-2421,2471-2481,2495-2496
+website/src/components/contributors/card.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 22,83,292
+tests/test_ops_database_admission.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 65-80
+desktop/ui/src/generated/operations.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18
+integrations/pi/plugins/powercontext/src/memory-compatibility.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-23,29-33,42
+desktop/ui/src/app/messages.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 26-27,267-268
+website/src/components/contributors/festive/pixel-art.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-145
+website/src/components/contributors/contributors.module.css
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 32,58-63,539-542,592-598,937-1163,1232-1233
+desktop/SECURITY.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 85-86,93
+  s_02e770bf1299ec::t_a06695eac73178 94
+README_CN.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 213,217-218
+tests/codex_plugin/test_scope_binding.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 37-39,55,58-65,68-71,74-76,78-86,89-94,97-98,102-109,111-112,114-122,125-144,152,154,157-163,165-190,196-197,200-201,208-212,214,216,218-234,248,269,295,301-304,306-307,309-310,313-319,323,325-328,331-332,341,371,378-386,388-395
+desktop/scripts/build_macos.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 20,98-112,114,161
+integrations/workbuddy/plugins/powercontext/README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 26-28
+src/powercontext/ops/installer.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 355-370,377,417,421-424,828,832-838,842-848
+src/powercontext/server/dashboard/templates/prompts.html
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 23,46,301,324,346,364-365,370,378-379,393,395
+tests/test_ops.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 463,474,482-484
+src/powercontext/service/model.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19-20,104-108
+  s_02e770bf1299ec::t_d2fa2bc64d8591 109
+desktop/ui/tests/memory.test.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1795-1802
+src/powercontext/builtin/persistence/migrations/deployment.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 133
+tests/test_topic_memory_product_harness.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-546
+scripts/prepare_desktop_product.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 150-156,173-189,196
+desktop/src-tauri/src/ops_bridge.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 45-47,228,280-283,286-291,318-326,334-335,346-347,353-374,376-381,418-419,428-429,523,907-908
+desktop/ui/src/app/style.css
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1046-1047,1050-1134,1143,1147,1150-1152,1158-1159,1161-1178,1182,1186-1189,1223-1228,1230-1231,1274-1275
+docs/en/docs/integrations/workbuddy.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 219-232,244
+integrations/dify/plugin/powercontext_dify/contract.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1087-1099,1269,1280-1282,1335-1379
+integrations/dsh/plugins/powercontext/src/request-construction.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-93
+desktop/src-tauri/src/ops_bridge/tests.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 129-130,158-159,610,621-628,929-930,1237-1238,1290-1292,1371-1380
+integrations/opencode/plugins/powercontext/lib/index.js
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1864-1916,2268-2271,2283-2286,2297-2298,2332,2342,2408
+  s_02e770bf1299ec::t_3a981f66b9c057 1863
+src/powercontext/server/app.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1742
+website/src/app/(localized)/[lang]/contributor/[login]/page.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 22-24,26,29,56-57,62-64,66,85-89
+website/src/components/contributors/directory.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 20,24-28,138,167,486,566-567,569-574,576-593,600-603
+src/powercontext/cli/native_transport.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 180
+tests/test_oceanbase_ci.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19,32,93-113,116,137,143,157,160,263-264,294-315,324,327,402,415,430
+tests/integrations/test_hermes_provider.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 2341-2418
+website/src/components/contributors/festive/festive-toggle.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-46
+integrations/dsh/plugins/powercontext/src/client.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31,39
+desktop/src-tauri/src/transport/wire.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 529-551,691,696-698,712,807-852,4350,4361-4362
+docs/zh/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 229
+integrations/dsh/plugins/powercontext/src/diagnostics.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,91
+docs/zh/docs/integrations/antigravity.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 138-150,185
+src/powercontext/server/database_admission.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 34-37,72-81,83
+tests/builtin/runtime/test_processing_scheduler.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19,423,445,469,481,495,511,522,851,864,881,883,971,1001,1246,1267,1278,1318,1335-1336,1346,1359,1377,1388,1480-1529,1531
+  s_02e770bf1299ec::t_5d4d53a119f3f6 1530
+tests/builtin/persistence/test_atomic_memory_search_scoring.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,19,22,29-30,247-278
+docs/zh/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 344
+docs/zh/docs/get-started/configure-models.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 49
+release/upgrade-support.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 6
+  s_02e770bf1299ec::t_ba8119d3221191 7
+integrations/claude-code/plugins/powercontext/claude_code_settings.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 89,160-164,205
+tests/test_atomic_memory_migration_shards.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 165-171,176,180,184,194
+tests/codex_plugin/test_bootstrap.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 15,17,21-24,27-35,39-42,45-54
+tests/builtin/persistence/test_full_server_migrations.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 292-298
+docs/en/docs/integrations/hermes.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 83
+docs/zh/docs/integrations/hermes.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 77
+tests/test_ops_installer.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 23,247-361,501-505,543-577,708-729,840-843,974-1012,1017-1018,1022-1028,1043-1051
+tests/lifecycle_bootstrap.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-264
+docs/zh/docs/workflows/atomic-memory.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 109-110
+tests/native/test_personal_service_lifecycle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18,112-114,527-535,560-564,579-618
+  s_02e770bf1299ec::t_ba24d52043e32b 619-623
+tests/workbuddy_plugin/test_hook.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 515-570
+scripts/ci_ops_bundle_smoke.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31,36,114-115,126-164
+  s_02e770bf1299ec::t_b08d333ba46f22 165-166
+tests/builtin/persistence/test_partial_maintenance_profile_admission.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 66-69,72-79
+  s_02e770bf1299ec::t_dba59615b87895 80
+website/src/components/contributors/festive/use-roster-glow.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-63
+tests/builtin/runtime/test_processing_consumption.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1223,1238-1241,1278,1292-1293,1325
+tests/e2e/test_topic_memory_generic_api.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 436-439,463-474
+integrations/lifecycle/memory-operations.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-105
+tests/test_integration_lifecycle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 22-24,35,64-102
+desktop/ui/src/app/context.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 338-347
+integrations/pi/plugins/powercontext/src/invoke.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,104
+desktop/ui/src/app/LocalServiceDeploymentDialog.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,21,27,32-46,48-96,100-128,130-186,189-224,226-288,292-321,324-334,336,339-351,354-386,388-413,417-422,424-452,455-470,472-646,650-684,686-689,691-886,890-894,896-897,900-1032,1034-1054,1059-1064,1066-1075,1077-1124
+desktop/src-tauri/managed-ops.nsh
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-25
+integrations/opencode/plugins/powercontext/src/memory-operations.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-19,39-48,62,69,92,101
+tests/codex_plugin/test_recall.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 15-16,27-29,31-37,40-42,44-45,47-64,68-70,72,74-86,90,93,121-125,130-137,140,142,144,146,148-166
+src/powercontext/service/_windows_command.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19-20,23,29-40
+  s_02e770bf1299ec::t_482670253b53c8 41-42
+desktop/src-tauri/src/ops_bridge/trust/windows_install.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-90
+website/src/lib/contributor-types.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 22-23,30-31
+tests/test_automatic_prompt_privacy.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31,36,45-83,132-133,186-208,216,227-236,242,275
+desktop/ui/src/app/AgentSetupDialog.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-324
+integrations/opencode/plugins/powercontext/lib/tui.d.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 18-20
+plugins/knowledge-base/pc_knowledge_base/reranker.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-130
+integrations/dsh/plugins/powercontext/lib/index.js
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1963-2015,2376-2379,2383,2394,2484,3049,3168,3205,3321-3324,3335-3336,3370,3380,3480,3714-3717
+  s_02e770bf1299ec::t_56f7109bd9dbca 1962
+tests/test_observability_connect.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 23,55-62,67-70,72-74,76,85,87-104,107-115,120-126,147-149,163-172,174-195,200,202-210,216-223
+website/src/components/contributors/festive/sky.module.css
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-215
+src/powercontext/builtin/runtime/prepared_code.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21,104-112,115-122,131,133-134,136-142,145-164,179-180,186,189,202-206,208,216
+desktop/ui/src/generated/ipc.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 30,41,51,168,177,179,183-204
+tests/e2e/test_statistics_flow.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 77-87
+tests/native/test_install_sources.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 20,45,68-69,73,547
+tests/builtin/runtime/test_prepared_context.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1252-1289
+website/src/components/contributors/festive/snowfall.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-262
+src/powercontext/ops/database_admission.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 78-82,94
+desktop/src-tauri/src/session_observations/ops.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 108-109
+tests/test_integration_lifecycle_runtime.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-627
+integrations/hermes/README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 59,80
+src/powercontext/http/_generated/schema.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 7547-7612,7634-7648,7651,7657-7729,7733-7763,7770-7774
+scripts/generate_integration_lifecycle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 28,99-108,121-125,193-195,449-488,492
+integrations/opencode/plugins/powercontext/src/invoke.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,65
+website/src/components/contributors/festive/use-festive.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-99
+tests/antigravity_plugin/test_antigravity_hooks.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 285-342,935-938
+  s_02e770bf1299ec::t_3a48fcd9a18f87 939
+README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 213,217-218
+tests/test_observability_cli.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19,59-76,79,110,123-124,126-163,280-297,303-305,322,326-333,342,355,358,362-364,538,541,615-617,644-646,660-662
+integrations/pi/plugins/powercontext/src/commands.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,81-82
+integrations/opencode/plugins/powercontext/src/commands.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,96-97
+website/src/components/contributors/card-face.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21,55-59,76-80,89,95-96,154-155,250,359,412,417,460
+website/tests/contributor-christmas.test.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-222
+desktop/src-tauri/src/transport/operations.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 2
+src/powercontext/service/adapters/windows.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 31,58-59,130-134,180-185,218-219,641,643
+docs/en/development/managed-resource-production.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 179-181
+tests/test_native_transport_diagnostics.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 122-137
+integrations/dsh/plugins/powercontext/src/doctor.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19,137,249,294
+tests/lifecycle_support.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-201
+docs/zh/docs/integrations/workbuddy.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 181-190,201
+tests/claude_code_plugin/test_statusline.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 25-37,63-64,66-78,81-87,91-102,106,108-119,122-124,126-127,131,133-137,141,143-146,149-157,160-161,163,176-186,189-190,192-193
+docs/en/docs/get-started/configure-models.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 72-74
+integrations/claude-code/plugins/powercontext/.claude-plugin/plugin.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 26-31
+integrations/dify/plugin/tools/pc_search.yaml
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 166-167,177-214,294-295,301-344
+scripts/build_ops_bundle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 54-86,168-175
+.licenserc.yaml
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 99-104
+docs/en/docs/integrations/antigravity.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 132-144,179
+integrations/pi/plugins/powercontext/src/client.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 28,32
+tests/test_ci_pipeline.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 19-21,104,121,128-157,369,373,381,390-396,410,436,484,486-491,495-496,498,500-510,612,616,621-633,638-640,642-644,646-652,681,703
+tests/test_system_cli.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1557,1601
+src/powercontext/observability/cli.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 543-550,555-556,564-568,670-677,679,699-700
+website/src/lib/contributor-annual.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-304
+docs/en/docs/workflows/atomic-memory.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 104-112
+desktop/src-tauri/tests/deployment_identity.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 547,555-559,589-593,625,650,656-742,1542-1603
+  s_02e770bf1299ec::t_ca3b73ead94d4a 1604
+desktop/ui/src/app/agent-catalog.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-181
+docs/zh/docs/integrations/claude-code.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 163-175,248
+integrations/dsh/plugins/powercontext/src/memory-compatibility.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-23,29-33,42
+src/powercontext/ops/local_policy.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 116-124,141-142,156,175-182
+  s_02e770bf1299ec::t_45752503f7c5a7 183-184
+website/src/components/contributors/festive/festive-backdrop.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-126
+tests/builtin/runtime/test_profile_automatic_admission.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 166-170,305
+desktop/ui/src/app/App.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 66-69,89,276-277,304-308,310-326,500-566,570-573,1374-1382,1429,1501,1503,1557-1559,1599,1602-1624,1626,1635
+  s_02e770bf1299ec::t_a11ca0345927a6 65
+tests/e2e/test_atomic_memory_search_scores.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-257
+desktop/src-tauri/src/ops_bridge/trust.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 28-31,53-79,111,229-258,266,469,471-491,494-501,516-519,526-532,544,609-637,639-651,653,655-656,688-689,712,714,767-778,790
+tests/test_ci_cache.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,26,107-111,116,138,237,345-357,371,416-425
+desktop/src-tauri/capabilities/main.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21-98
+website/src/components/contributors/festive/annual-badge.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-32
+src/powercontext/service/controller.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 37,142,153,261,264,315,318,323,330-333,447,459-461,477-486,489-505,518-519,521-522,546-547,755,775,795-802,807,826,864,870,895,901,948-960,1017-1021,1024-1035,1037,1039-1047,1086-1093,1113-1114,1237,1243
+website/src/app/(localized)/[lang]/contributor/page.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21-22,24-26,47-50,56-58,60-61,72
+integrations/dsh/plugins/powercontext/tests/invoke.spec.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 106-126
+website/src/data/contributors/annual-overrides-2026.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1
+website/src/components/contributors/festive/page-climate.css
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-48
+evaluation/skills/skill-up/evals/fixtures/repos/powercontext-tool-contract/CLAUDE.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 311
+docs/en/docs/operate/database-migrations.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 387-391
+desktop/ui/src/shared/ipc.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 124-128
+tests/test_e2e_workflow_contract.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 15-16,24,30,34,46-69,94,114,146,149,160-161,171-172,176-178,182-183,185-187,191,196,212,219,335
+integrations/hermes/plugins/powercontext/provider.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 115-120,785-787,789
+tests/e2e/test_recall_sufficiency_gate.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 15,17-18,27,43,45,77-78,80
+src/powercontext/server/atomic_memory.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,24,60-110,187,189,292-293
+desktop/ui/tests/agent-connections.test.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-396
+integrations/workbuddy/plugins/powercontext/hooks/workbuddy_powercontext_hook.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 116-117,119
+docs/zh/development/desktop-product-resources.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 12,33-34,48,50,52
+tests/builtin/runtime/test_processing_scan_rollback.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 57,90,171,198
+src/powercontext/service/adapters/__init__.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 20,23,42-51
+src/powercontext/builtin/persistence/migrations/server_readiness.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 331
+desktop/src-tauri/src/ops_bridge/types.rs
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 394-399,516-521,729-731
+tests/claude_code_plugin/test_bootstrap.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 7,15,17,21-23,26-35,39-42,45-47
+scripts/desktop_publication_manifest.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 232-239,241
+tests/e2e/test_atomic_memory_vector_index.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 246-258
+tests/fixtures/hook_characterization/claude-code.json
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1650-1867
+website/src/components/contributors/festive/aurora.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-116
+integrations/pi/plugins/powercontext/src/diagnostics.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,52
+tests/test_desktop_macos_bundle.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 140-166,180-183,204-205,225-229
+docs/en/docs/operate/local-server-ops.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 72,74,82-87,118-126,133-137,184-185,244
+README_JP.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 212,216-217
+tests/builtin/persistence/test_mysql_schema.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 197
+docs/en/docs/get-started/install-and-run.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 352-358
+tests/test_upgrade_release_gate.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,29,435-444,458,480,507,521,531-544,548,553-555,558,562,585
+src/powercontext/builtin/runtime/artifact_processing.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 21,940-943,983-998,1174,1337,1377,1398,1402,1426,1476,1547,1569,1578,1613,1705,1850,2284
+integrations/pi/plugins/powercontext/src/memory-operations.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17-19,39-48,62,69,92,101
+integrations/opencode/plugins/powercontext/lib/tui.js
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1864-1916,2189-2192,2196,2207,2221-2224,2235-2236,2270,2280,2346,2487,2489
+  s_02e770bf1299ec::t_9580b2fbbc054c 1863
+integrations/claude-code/plugins/powercontext/README.md
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 43-47
+tests/test_api_contract.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 37,103-104,108-109,113,127,146,149-153,174,201,205-207,212-218,221,252,256-269,351,354,411,422,432,471,511,535,538,542
+desktop/ui/src/generated/api.d.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 2921-2922,2926,2929-2948,2952-2954,2957-2961
+integrations/workbuddy/plugins/powercontext/hooks/workbuddy_settings.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 44,80
+src/powercontext/cli/antigravity.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 446-448
+tests/test_cli_zcode.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 77-90,131,134,142,158,166,180,182,187,197,203,206,211,220,224,232,235,239-240,244,247,266,291,318-320,323,336,341,345,351,367,372,395,398,403,407-408,413,420,461-469
+tests/test_integration_manifest.py
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 17,44-48,50,76,100,111,117,120-129,165,174,183,193,211,222,258,328,375,383,411,453,461,472,492,512,520,529,538,575,592
+desktop/ui/tests/service-agent-workspace.test.tsx
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 139-140,158-159,182,189,191,197,202,206-274,276-287,289-300,302-303,305-474,514-520,632-727
+  s_02e770bf1299ec::t_1f86c4e00f2e85 728
+integrations/lifecycle/memory-compatibility.ts
+  s_02e770bf1299ec::t_84b6eedb4b4fb3 1-40
+desktop/src-tauri/Cargo.lock
+  s_02e770bf1299ec::t_4a1fd673a837a6 1200-1209,3128-3129,3143,4240-4249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "ecef72bdbd4d0ce56cfa71dada9f25ea54bd5ff4",
+  "prompts": {},
+  "sessions": {
+    "s_02e770bf1299ec": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "86040186-208e-4143-b1d7-23066a25cc4b",
+        "model": "gemini-4-carbon-high"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_84b6eedb4b4fb3": 39
+  }
+}

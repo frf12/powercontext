@@ -1,0 +1,32 @@
+src/powercontext/builtin/runtime/atomic_memory_processing.py
+  s_f762dcbac99e3c::t_7903a7d2047037 468-471,474-480,482-492,494-539
+  s_f762dcbac99e3c::t_7132c23c476150 123-127,472-473
+src/powercontext/builtin/runtime/atomic_memory.py
+  s_f762dcbac99e3c::t_e0d65593a7dd67 24,235-243,247-250,252-258,260-269,271-282
+  s_f762dcbac99e3c::t_12910b873772ee 251,259,270
+tests/e2e/test_atomic_memory_one_pass.py
+  s_f762dcbac99e3c::t_f549e2b2d9888d 26,28,32-34
+  s_f762dcbac99e3c::t_c0347482fad361 126-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "daeb623ba1f18f12906b081b93b267e4a4a30254",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_7903a7d2047037": 3,
+    "t_c0347482fad361": 3,
+    "t_e0d65593a7dd67": 3,
+    "t_f549e2b2d9888d": 3
+  }
+}

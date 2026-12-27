@@ -1,0 +1,48 @@
+tests/test_scoped_policy_revision.py
+  s_f762dcbac99e3c::t_aff6283ebc516e 91
+  s_f762dcbac99e3c::t_730b99278b600a 1-61,63-64,69-82,88,95,98-103,109-110,112-133,141-144,147,151-161,164-165,169-170,174,184,188-189,195-196,199
+  s_f762dcbac99e3c::t_b8165d558b5eec 83-87,104-108,134-140,148-150
+  s_f762dcbac99e3c::t_84a0df17b97e24 96-97,111
+  s_f762dcbac99e3c::t_93a64eb3e290e5 145-146,162-163
+  s_f762dcbac99e3c::t_bc014b8deca017 62,65-68,89-90,92-94
+  s_f762dcbac99e3c::t_b1136628e96e4d 166-168,171-173,175-183,185-187,190-194,197-198
+src/powercontext/builtin/authz/repository.py
+  s_f762dcbac99e3c::t_6f7155baf89bc2 1093-1100,1102-1103
+  s_f762dcbac99e3c::t_20829c9e07daf5 20,48-49,216-217,1043-1062,1064-1089,1091
+  s_f762dcbac99e3c::t_e86407bdb759c6 750-752
+  s_f762dcbac99e3c::t_e58202d340daf8 225-242,385-387,389-390,422-428,498,633-634,702-705,710,753-754,756,802,842,907,1092,1104-1109
+src/powercontext/builtin/authz/service.py
+  s_f762dcbac99e3c::t_20829c9e07daf5 179-185,764-765,777,783-787,789,792-794,1223
+  s_f762dcbac99e3c::t_4a9a6b3be65c5a 174,1224-1233,1246,1308
+src/powercontext/builtin/runtime/atomic_memory_processing.py
+  s_f762dcbac99e3c::t_a406521c61895d 29
+  s_f762dcbac99e3c::t_11201e29b3efb7 1253,1255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "57910a7d31c4717c1778361aaf22cd692a63d3f8",
+  "prompts": {},
+  "sessions": {
+    "s_f762dcbac99e3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2938f-c84c-7882-8799-b926a22e4ae2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_20829c9e07daf5": 11,
+    "t_6f7155baf89bc2": 11,
+    "t_730b99278b600a": 2,
+    "t_84a0df17b97e24": 2,
+    "t_93a64eb3e290e5": 2,
+    "t_a406521c61895d": 11,
+    "t_aff6283ebc516e": 11,
+    "t_b8165d558b5eec": 2,
+    "t_bc014b8deca017": 2,
+    "t_e86407bdb759c6": 11
+  }
+}

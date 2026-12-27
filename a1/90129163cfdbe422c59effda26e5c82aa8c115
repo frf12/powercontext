@@ -1,0 +1,21 @@
+pc-mate/docs/rfc-conformance.md
+  s_20c53de7a70028::t_4c328855e116e9 85
+pc-mate/src/powercontext.rs
+  s_20c53de7a70028::t_59c89657c33f25 428,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "a190129163cfdbe422c59effda26e5c82aa8c115",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

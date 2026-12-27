@@ -1,0 +1,27 @@
+gateway/crates/pc-gateway-core/tests/executor_semantics.rs
+  s_20c53de7a70028::t_5009f9b8547bc2 5432-5433
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "7b2eca002e341429f6896af968630a71e326602c",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_49d0186c36e8da": 16,
+    "t_5009f9b8547bc2": 16,
+    "t_b6b264b8b09e89": 16,
+    "t_c06be8bdd74ccf": 16,
+    "t_c5ac120889f123": 16,
+    "t_e8d80d6f564ddb": 16
+  }
+}

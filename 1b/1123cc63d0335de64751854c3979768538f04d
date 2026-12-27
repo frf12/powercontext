@@ -1,0 +1,24 @@
+docs/zh/rfcs/0000-gateway-turn-context-lifecycle.md
+  s_20c53de7a70028::t_77e4111497d523 1-271
+docs/en/rfcs/0000-gateway-turn-context-lifecycle.md
+  s_20c53de7a70028::t_77e4111497d523 1-271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "1b1123cc63d0335de64751854c3979768538f04d",
+  "prompts": {},
+  "sessions": {
+    "s_20c53de7a70028": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a244b3-777d-74f3-9f57-42133893fdc1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_77e4111497d523": 24
+  }
+}

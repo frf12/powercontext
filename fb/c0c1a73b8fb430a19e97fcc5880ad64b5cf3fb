@@ -1,0 +1,16 @@
+src/powercontext/builtin/runtime/artifact_processing.py
+  h_89df465d941e10 21,346-353,376,408,442,671,679,735,752,774-775,792,878-879,926,995-996,1142,1158-1159,1203-1211,1329-1330,1333-1372,1386-1387,1520,1529-1531,1533-1535,1554-1569,1671-1672,1674,1699-1700,1702-1717,2223,2347,2355,2530-2539
+tests/builtin/runtime/test_processing_consumption.py
+  h_89df465d941e10 37,159,161,173,726-898,973,975,986-987,1363-1364,1382-1383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "fbc0c1a73b8fb430a19e97fcc5880ad64b5cf3fb",
+  "prompts": {},
+  "humans": {
+    "h_89df465d941e10": {
+      "author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  }
+}

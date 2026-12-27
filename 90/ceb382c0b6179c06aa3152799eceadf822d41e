@@ -1,0 +1,25 @@
+.github/offline-timing/.gitattributes
+  s_76f42a7d50567b::t_a7c2e3357d4276 1-2
+.github/offline-timing/bench.ps1
+  s_76f42a7d50567b::t_ffb98cb90131e5 1-102
+.github/offline-timing/offline.py
+  s_76f42a7d50567b::t_7fce5b23e152f2 1-121
+.github/workflows/offline-timing.yml
+  s_76f42a7d50567b::t_de7d08ebffa9f6 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "90ceb382c0b6179c06aa3152799eceadf822d41e",
+  "prompts": {},
+  "sessions": {
+    "s_76f42a7d50567b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291ac-e63e-77f0-851c-d9aa47e57741",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "rongfeng.frf <rongfeng.frf@oceanbase.com>"
+    }
+  }
+}
