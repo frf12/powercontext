@@ -1,0 +1,23 @@
+{"event": "run", "arm": "core", "threshold": 14800, "model": "gpt-6-luna"}
+{"event": "seed", "turn": 0, "bytes": 643}
+{"event": "seed", "turn": 1, "bytes": 643}
+{"event": "seed", "turn": 2, "bytes": 643}
+{"event": "seed", "turn": 3, "bytes": 643}
+{"event": "seed", "turn": 4, "bytes": 643}
+{"event": "seed", "turn": 5, "bytes": 643}
+{"event": "seed", "turn": 6, "bytes": 643}
+{"event": "seed", "turn": 7, "bytes": 643}
+{"event": "seed", "turn": 8, "bytes": 643}
+{"event": "seed", "turn": 9, "bytes": 643}
+{"event": "seed", "turn": 10, "bytes": 643}
+{"event": "seed", "turn": 11, "bytes": 643}
+{"event": "seed", "turn": 12, "bytes": 643}
+{"event": "seed", "turn": 13, "bytes": 643}
+{"event": "seed", "turn": 14, "bytes": 643}
+{"event": "seed", "turn": 15, "bytes": 643}
+{"event": "seed", "turn": 16, "bytes": 643}
+{"event": "seed", "turn": 17, "bytes": 643}
+{"event": "projection", "turn": 0, "reused": false, "applied": false, "blocks": 1, "before": 10199, "after": 10199, "fresh": true}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 1, "kind": null}
+{"event": "failure", "status": 400, "turn": 0}
+{"event": "turn", "turn": 0, "status": "failed", "correct": false, "calls": 0}

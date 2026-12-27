@@ -1,0 +1,112 @@
+{"event": "run", "arm": "core", "threshold": 14800, "model": "gpt-6-luna"}
+{"event": "seed", "turn": 0, "bytes": 643}
+{"event": "seed", "turn": 1, "bytes": 643}
+{"event": "seed", "turn": 2, "bytes": 643}
+{"event": "seed", "turn": 3, "bytes": 643}
+{"event": "seed", "turn": 4, "bytes": 643}
+{"event": "seed", "turn": 5, "bytes": 643}
+{"event": "seed", "turn": 6, "bytes": 643}
+{"event": "seed", "turn": 7, "bytes": 643}
+{"event": "seed", "turn": 8, "bytes": 643}
+{"event": "seed", "turn": 9, "bytes": 643}
+{"event": "seed", "turn": 10, "bytes": 643}
+{"event": "seed", "turn": 11, "bytes": 643}
+{"event": "seed", "turn": 12, "bytes": 643}
+{"event": "seed", "turn": 13, "bytes": 643}
+{"event": "seed", "turn": 14, "bytes": 643}
+{"event": "seed", "turn": 15, "bytes": 643}
+{"event": "seed", "turn": 16, "bytes": 643}
+{"event": "seed", "turn": 17, "bytes": 643}
+{"event": "projection", "turn": 0, "reused": false, "applied": false, "blocks": 1, "before": 10101, "after": 10101, "fresh": true}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 1, "kind": null}
+{"event": "request", "dispatch": 1, "turn": 0, "summary": false, "input": 8601, "cached": 0, "output": 19, "ms": 1684}
+{"event": "dispatch", "turn": 0, "summary": true, "dispatch": 2, "kind": null}
+{"event": "request", "dispatch": 2, "turn": 0, "summary": true, "input": 8567, "cached": 7296, "output": 144, "ms": 4084}
+{"event": "projection", "turn": 0, "reused": false, "applied": true, "blocks": 1, "before": 16996, "after": 16951, "covered": 2, "active_blocks": 1, "fresh": false}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 3, "kind": null}
+{"event": "request", "dispatch": 3, "turn": 0, "summary": false, "input": 15391, "cached": 7296, "output": 9, "ms": 1542}
+{"event": "turn", "turn": 0, "status": "completed", "correct": true, "calls": 1}
+{"event": "dispatch", "turn": 1, "summary": true, "dispatch": 4, "kind": null}
+{"event": "request", "dispatch": 4, "turn": 1, "summary": true, "input": 15492, "cached": 15316, "output": 163, "ms": 4911}
+{"event": "projection", "turn": 1, "reused": true, "applied": true, "blocks": 2, "before": 17194, "after": 10084, "covered": 6, "active_blocks": 1, "fresh": true}
+{"event": "dispatch", "turn": 1, "summary": false, "dispatch": 5, "kind": null}
+{"event": "request", "dispatch": 5, "turn": 1, "summary": false, "input": 8626, "cached": 7296, "output": 6, "ms": 2872}
+{"event": "turn", "turn": 1, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 2, "reused": true, "applied": false, "blocks": 2, "before": 10317, "after": 10317, "fresh": true}
+{"event": "dispatch", "turn": 2, "summary": false, "dispatch": 6, "kind": null}
+{"event": "request", "dispatch": 6, "turn": 2, "summary": false, "input": 8762, "cached": 8623, "output": 5, "ms": 1592}
+{"event": "turn", "turn": 2, "status": "completed", "correct": false, "calls": 0}
+{"event": "projection", "turn": 3, "reused": true, "applied": false, "blocks": 3, "before": 10541, "after": 10541, "fresh": true}
+{"event": "dispatch", "turn": 3, "summary": false, "dispatch": 7, "kind": null}
+{"event": "request", "dispatch": 7, "turn": 3, "summary": false, "input": 8896, "cached": 8759, "output": 5, "ms": 1556}
+{"event": "turn", "turn": 3, "status": "completed", "correct": false, "calls": 0}
+{"event": "projection", "turn": 4, "reused": true, "applied": false, "blocks": 4, "before": 10784, "after": 10784, "fresh": true}
+{"event": "dispatch", "turn": 4, "summary": false, "dispatch": 8, "kind": null}
+{"event": "request", "dispatch": 8, "turn": 4, "summary": false, "input": 9031, "cached": 8893, "output": 7, "ms": 1755}
+{"event": "turn", "turn": 4, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 5, "reused": true, "applied": false, "blocks": 5, "before": 11020, "after": 11020, "fresh": true}
+{"event": "dispatch", "turn": 5, "summary": false, "dispatch": 9, "kind": null}
+{"event": "request", "dispatch": 9, "turn": 5, "summary": false, "input": 9172, "cached": 9028, "output": 9, "ms": 1752}
+{"event": "turn", "turn": 5, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 6, "reused": true, "applied": false, "blocks": 6, "before": 11267, "after": 11267, "fresh": true}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 10, "kind": null}
+{"event": "request", "dispatch": 10, "turn": 6, "summary": false, "input": 9307, "cached": 9169, "output": 18, "ms": 2027}
+{"event": "dispatch", "turn": 6, "summary": true, "dispatch": 11, "kind": null}
+{"event": "request", "dispatch": 11, "turn": 6, "summary": true, "input": 9273, "cached": 9097, "output": 181, "ms": 4679}
+{"event": "projection", "turn": 6, "reused": true, "applied": true, "blocks": 6, "before": 17810, "after": 16649, "covered": 16, "active_blocks": 1, "fresh": false}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 12, "kind": null}
+{"event": "request", "dispatch": 12, "turn": 6, "summary": false, "input": 15072, "cached": 7296, "output": 9, "ms": 1603}
+{"event": "turn", "turn": 6, "status": "completed", "correct": true, "calls": 1}
+{"event": "dispatch", "turn": 7, "summary": true, "dispatch": 13, "kind": null}
+{"event": "request", "dispatch": 13, "turn": 7, "summary": true, "input": 15173, "cached": 14997, "output": 216, "ms": 5407}
+{"event": "projection", "turn": 7, "reused": true, "applied": true, "blocks": 2, "before": 16882, "after": 10139, "covered": 20, "active_blocks": 1, "fresh": true}
+{"event": "dispatch", "turn": 7, "summary": false, "dispatch": 14, "kind": null}
+{"event": "request", "dispatch": 14, "turn": 7, "summary": false, "input": 8679, "cached": 7296, "output": 5, "ms": 2351}
+{"event": "turn", "turn": 7, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 8, "reused": true, "applied": false, "blocks": 2, "before": 10380, "after": 10380, "fresh": true}
+{"event": "dispatch", "turn": 8, "summary": false, "dispatch": 15, "kind": null}
+{"event": "request", "dispatch": 15, "turn": 8, "summary": false, "input": 8814, "cached": 8676, "output": 5, "ms": 1788}
+{"event": "turn", "turn": 8, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 9, "reused": true, "applied": false, "blocks": 3, "before": 10615, "after": 10615, "fresh": true}
+{"event": "dispatch", "turn": 9, "summary": false, "dispatch": 16, "kind": null}
+{"event": "request", "dispatch": 16, "turn": 9, "summary": false, "input": 8948, "cached": 8811, "output": 5, "ms": 1669}
+{"event": "turn", "turn": 9, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 10, "reused": true, "applied": false, "blocks": 4, "before": 10847, "after": 10847, "fresh": true}
+{"event": "dispatch", "turn": 10, "summary": false, "dispatch": 17, "kind": null}
+{"event": "request", "dispatch": 17, "turn": 10, "summary": false, "input": 9083, "cached": 8945, "output": 7, "ms": 1516}
+{"event": "turn", "turn": 10, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 11, "reused": true, "applied": false, "blocks": 5, "before": 11086, "after": 11086, "fresh": true}
+{"event": "dispatch", "turn": 11, "summary": false, "dispatch": 18, "kind": null}
+{"event": "request", "dispatch": 18, "turn": 11, "summary": false, "input": 9224, "cached": 9080, "output": 5, "ms": 1535}
+{"event": "turn", "turn": 11, "status": "completed", "correct": false, "calls": 0}
+{"event": "projection", "turn": 12, "reused": true, "applied": false, "blocks": 6, "before": 11322, "after": 11322, "fresh": true}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 19, "kind": null}
+{"event": "request", "dispatch": 19, "turn": 12, "summary": false, "input": 9355, "cached": 9221, "output": 18, "ms": 1672}
+{"event": "dispatch", "turn": 12, "summary": true, "dispatch": 20, "kind": null}
+{"event": "request", "dispatch": 20, "turn": 12, "summary": true, "input": 9321, "cached": 9149, "output": 178, "ms": 4696}
+{"event": "projection", "turn": 12, "reused": true, "applied": true, "blocks": 6, "before": 17863, "after": 16641, "covered": 30, "active_blocks": 1, "fresh": false}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 21, "kind": null}
+{"event": "request", "dispatch": 21, "turn": 12, "summary": false, "input": 15069, "cached": 0, "output": 9, "ms": 1675}
+{"event": "turn", "turn": 12, "status": "completed", "correct": true, "calls": 1}
+{"event": "dispatch", "turn": 13, "summary": true, "dispatch": 22, "kind": null}
+{"event": "request", "dispatch": 22, "turn": 13, "summary": true, "input": 15170, "cached": 14994, "output": 217, "ms": 5836}
+{"event": "projection", "turn": 13, "reused": true, "applied": true, "blocks": 2, "before": 16882, "after": 10136, "covered": 34, "active_blocks": 1, "fresh": true}
+{"event": "dispatch", "turn": 13, "summary": false, "dispatch": 23, "kind": null}
+{"event": "request", "dispatch": 23, "turn": 13, "summary": false, "input": 8680, "cached": 7296, "output": 5, "ms": 1795}
+{"event": "turn", "turn": 13, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 14, "reused": true, "applied": false, "blocks": 2, "before": 10365, "after": 10365, "fresh": true}
+{"event": "dispatch", "turn": 14, "summary": false, "dispatch": 24, "kind": null}
+{"event": "request", "dispatch": 24, "turn": 14, "summary": false, "input": 8815, "cached": 8677, "output": 5, "ms": 1590}
+{"event": "turn", "turn": 14, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 15, "reused": true, "applied": false, "blocks": 3, "before": 10596, "after": 10596, "fresh": true}
+{"event": "dispatch", "turn": 15, "summary": false, "dispatch": 25, "kind": null}
+{"event": "request", "dispatch": 25, "turn": 15, "summary": false, "input": 8949, "cached": 8812, "output": 5, "ms": 1459}
+{"event": "turn", "turn": 15, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 16, "reused": true, "applied": false, "blocks": 4, "before": 10828, "after": 10828, "fresh": true}
+{"event": "dispatch", "turn": 16, "summary": false, "dispatch": 26, "kind": null}
+{"event": "request", "dispatch": 26, "turn": 16, "summary": false, "input": 9084, "cached": 8946, "output": 7, "ms": 1664}
+{"event": "turn", "turn": 16, "status": "completed", "correct": true, "calls": 0}
+{"event": "projection", "turn": 17, "reused": true, "applied": false, "blocks": 5, "before": 11064, "after": 11064, "fresh": true}
+{"event": "dispatch", "turn": 17, "summary": false, "dispatch": 27, "kind": null}
+{"event": "request", "dispatch": 27, "turn": 17, "summary": false, "input": 9225, "cached": 9081, "output": 9, "ms": 2312}
+{"event": "turn", "turn": 17, "status": "completed", "correct": true, "calls": 0}

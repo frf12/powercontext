@@ -1,0 +1,130 @@
+{"event": "run", "arm": "managed", "threshold": 14800, "model": "gpt-6-luna"}
+{"event": "seed", "turn": 0, "bytes": 643}
+{"event": "seed", "turn": 1, "bytes": 643}
+{"event": "seed", "turn": 2, "bytes": 643}
+{"event": "seed", "turn": 3, "bytes": 643}
+{"event": "seed", "turn": 4, "bytes": 643}
+{"event": "seed", "turn": 5, "bytes": 643}
+{"event": "seed", "turn": 6, "bytes": 643}
+{"event": "seed", "turn": 7, "bytes": 643}
+{"event": "seed", "turn": 8, "bytes": 643}
+{"event": "seed", "turn": 9, "bytes": 643}
+{"event": "seed", "turn": 10, "bytes": 643}
+{"event": "seed", "turn": 11, "bytes": 643}
+{"event": "seed", "turn": 12, "bytes": 643}
+{"event": "seed", "turn": 13, "bytes": 643}
+{"event": "seed", "turn": 14, "bytes": 643}
+{"event": "seed", "turn": 15, "bytes": 643}
+{"event": "seed", "turn": 16, "bytes": 643}
+{"event": "seed", "turn": 17, "bytes": 643}
+{"event": "recall", "turn": 0, "hit": true}
+{"event": "assembly", "turn": 0, "summary": false, "cut": false, "recall": true}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 1, "kind": null}
+{"event": "request", "dispatch": 1, "turn": 0, "summary": false, "input": 8891, "cached": 0, "output": 19, "ms": 1930}
+{"event": "assembly", "turn": 0, "summary": false, "cut": false, "recall": true}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 2, "kind": null}
+{"event": "request", "dispatch": 2, "turn": 0, "summary": false, "input": 15679, "cached": 8888, "output": 9, "ms": 1693}
+{"event": "turn", "turn": 0, "status": "completed", "correct": true, "calls": 1}
+{"event": "assembly", "turn": 1, "summary": true, "cut": false, "recall": true}
+{"event": "dispatch", "turn": 1, "summary": true, "dispatch": 3, "kind": null}
+{"event": "request", "dispatch": 3, "turn": 1, "summary": true, "input": 15841, "cached": 15604, "output": 261, "ms": 6384}
+{"event": "cut", "turn": 1, "cut": 1, "failed": false, "applied": true}
+{"event": "recall", "turn": 1, "hit": true}
+{"event": "assembly", "turn": 1, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 1, "summary": false, "dispatch": 4, "kind": null}
+{"event": "request", "dispatch": 4, "turn": 1, "summary": false, "input": 9054, "cached": 7296, "output": 5, "ms": 1569}
+{"event": "turn", "turn": 1, "status": "completed", "correct": false, "calls": 0}
+{"event": "recall", "turn": 2, "hit": true}
+{"event": "assembly", "turn": 2, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 2, "summary": false, "dispatch": 5, "kind": null}
+{"event": "request", "dispatch": 5, "turn": 2, "summary": false, "input": 9290, "cached": 9051, "output": 5, "ms": 1599}
+{"event": "turn", "turn": 2, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 3, "hit": true}
+{"event": "assembly", "turn": 3, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 3, "summary": false, "dispatch": 6, "kind": null}
+{"event": "request", "dispatch": 6, "turn": 3, "summary": false, "input": 9525, "cached": 9287, "output": 5, "ms": 2265}
+{"event": "turn", "turn": 3, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 4, "hit": true}
+{"event": "assembly", "turn": 4, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 4, "summary": false, "dispatch": 7, "kind": null}
+{"event": "request", "dispatch": 7, "turn": 4, "summary": false, "input": 9761, "cached": 9522, "output": 5, "ms": 1591}
+{"event": "turn", "turn": 4, "status": "completed", "correct": false, "calls": 0}
+{"event": "recall", "turn": 5, "hit": true}
+{"event": "assembly", "turn": 5, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 5, "summary": false, "dispatch": 8, "kind": null}
+{"event": "request", "dispatch": 8, "turn": 5, "summary": false, "input": 10001, "cached": 9758, "output": 9, "ms": 1571}
+{"event": "turn", "turn": 5, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 6, "hit": true}
+{"event": "assembly", "turn": 6, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 9, "kind": null}
+{"event": "request", "dispatch": 9, "turn": 6, "summary": false, "input": 10237, "cached": 9998, "output": 18, "ms": 1658}
+{"event": "assembly", "turn": 6, "summary": true, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 6, "summary": true, "dispatch": 10, "kind": null}
+{"event": "request", "dispatch": 10, "turn": 6, "summary": true, "input": 16854, "cached": 10162, "output": 404, "ms": 8780}
+{"event": "cut", "turn": 6, "cut": 2, "failed": false, "applied": true}
+{"event": "assembly", "turn": 6, "summary": false, "cut": true, "recall": false}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 11, "kind": null}
+{"event": "request", "dispatch": 11, "turn": 6, "summary": false, "input": 8998, "cached": 7296, "output": 348, "ms": 8486}
+{"event": "turn", "turn": 6, "status": "completed", "correct": false, "calls": 1}
+{"event": "recall", "turn": 7, "hit": true}
+{"event": "assembly", "turn": 7, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 7, "summary": false, "dispatch": 12, "kind": null}
+{"event": "request", "dispatch": 12, "turn": 7, "summary": false, "input": 9577, "cached": 8995, "output": 5, "ms": 1793}
+{"event": "turn", "turn": 7, "status": "completed", "correct": false, "calls": 0}
+{"event": "recall", "turn": 8, "hit": true}
+{"event": "assembly", "turn": 8, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 8, "summary": false, "dispatch": 13, "kind": null}
+{"event": "request", "dispatch": 13, "turn": 8, "summary": false, "input": 9813, "cached": 9574, "output": 5, "ms": 1544}
+{"event": "turn", "turn": 8, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 9, "hit": true}
+{"event": "assembly", "turn": 9, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 9, "summary": false, "dispatch": 14, "kind": null}
+{"event": "request", "dispatch": 14, "turn": 9, "summary": false, "input": 10048, "cached": 9810, "output": 5, "ms": 1580}
+{"event": "turn", "turn": 9, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 10, "hit": true}
+{"event": "assembly", "turn": 10, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 10, "summary": false, "dispatch": 15, "kind": null}
+{"event": "request", "dispatch": 15, "turn": 10, "summary": false, "input": 10284, "cached": 10045, "output": 7, "ms": 1641}
+{"event": "turn", "turn": 10, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 11, "hit": true}
+{"event": "assembly", "turn": 11, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 11, "summary": false, "dispatch": 16, "kind": null}
+{"event": "request", "dispatch": 16, "turn": 11, "summary": false, "input": 10526, "cached": 10281, "output": 9, "ms": 1713}
+{"event": "turn", "turn": 11, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 12, "hit": true}
+{"event": "assembly", "turn": 12, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 17, "kind": null}
+{"event": "request", "dispatch": 17, "turn": 12, "summary": false, "input": 10762, "cached": 10523, "output": 18, "ms": 1906}
+{"event": "assembly", "turn": 12, "summary": true, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 12, "summary": true, "dispatch": 18, "kind": null}
+{"event": "request", "dispatch": 18, "turn": 12, "summary": true, "input": 17379, "cached": 10687, "output": 376, "ms": 8483}
+{"event": "cut", "turn": 12, "cut": 3, "failed": false, "applied": true}
+{"event": "assembly", "turn": 12, "summary": false, "cut": true, "recall": false}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 19, "kind": null}
+{"event": "request", "dispatch": 19, "turn": 12, "summary": false, "input": 8970, "cached": 7296, "output": 133, "ms": 3946}
+{"event": "turn", "turn": 12, "status": "completed", "correct": false, "calls": 1}
+{"event": "recall", "turn": 13, "hit": true}
+{"event": "assembly", "turn": 13, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 13, "summary": false, "dispatch": 20, "kind": null}
+{"event": "request", "dispatch": 20, "turn": 13, "summary": false, "input": 9334, "cached": 8967, "output": 5, "ms": 1564}
+{"event": "turn", "turn": 13, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 14, "hit": true}
+{"event": "assembly", "turn": 14, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 14, "summary": false, "dispatch": 21, "kind": null}
+{"event": "request", "dispatch": 21, "turn": 14, "summary": false, "input": 9570, "cached": 9331, "output": 5, "ms": 1628}
+{"event": "turn", "turn": 14, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 15, "hit": true}
+{"event": "assembly", "turn": 15, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 15, "summary": false, "dispatch": 22, "kind": null}
+{"event": "request", "dispatch": 22, "turn": 15, "summary": false, "input": 9805, "cached": 9567, "output": 5, "ms": 1560}
+{"event": "turn", "turn": 15, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 16, "hit": true}
+{"event": "assembly", "turn": 16, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 16, "summary": false, "dispatch": 23, "kind": null}
+{"event": "request", "dispatch": 23, "turn": 16, "summary": false, "input": 10041, "cached": 9802, "output": 7, "ms": 1691}
+{"event": "turn", "turn": 16, "status": "completed", "correct": true, "calls": 0}
+{"event": "recall", "turn": 17, "hit": true}
+{"event": "assembly", "turn": 17, "summary": false, "cut": true, "recall": true}
+{"event": "dispatch", "turn": 17, "summary": false, "dispatch": 24, "kind": null}
+{"event": "request", "dispatch": 24, "turn": 17, "summary": false, "input": 10283, "cached": 10038, "output": 9, "ms": 1726}
+{"event": "turn", "turn": 17, "status": "completed", "correct": true, "calls": 0}

@@ -1,0 +1,290 @@
+[
+  {
+    "arm": "current",
+    "sessions": [
+      11,
+      12,
+      6
+    ],
+    "first": 9,
+    "followups": 20,
+    "correct": 29,
+    "zero_based_summary_turns": [
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ]
+    ],
+    "requests_reusing_cut": null,
+    "all": {
+      "n": 75,
+      "input": 776862,
+      "cached": 501767,
+      "uncached": 275095,
+      "output": 1417,
+      "pct": 64.59
+    },
+    "summary": {
+      "n": 9,
+      "input": 111480,
+      "cached": 21120,
+      "uncached": 90360,
+      "output": 861,
+      "pct": 18.95
+    },
+    "task": {
+      "n": 66,
+      "input": 665382,
+      "cached": 480647,
+      "uncached": 184735,
+      "output": 556,
+      "pct": 72.24
+    },
+    "first_two_after_cut": [
+      {
+        "n": 9,
+        "input": 82302,
+        "cached": 65664,
+        "uncached": 16638,
+        "output": 87,
+        "pct": 79.78
+      },
+      {
+        "n": 9,
+        "input": 82689,
+        "cached": 70553,
+        "uncached": 12136,
+        "output": 45,
+        "pct": 85.32
+      }
+    ],
+    "denied_extra_tools": 3
+  },
+  {
+    "arm": "native",
+    "sessions": [
+      11,
+      3,
+      13
+    ],
+    "first": 9,
+    "followups": 18,
+    "correct": 27,
+    "zero_based_summary_turns": [
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ]
+    ],
+    "requests_reusing_cut": null,
+    "all": {
+      "n": 76,
+      "input": 822778,
+      "cached": 616740,
+      "uncached": 206038,
+      "output": 1625,
+      "pct": 74.96
+    },
+    "summary": {
+      "n": 9,
+      "input": 113798,
+      "cached": 21120,
+      "uncached": 92678,
+      "output": 1055,
+      "pct": 18.56
+    },
+    "task": {
+      "n": 67,
+      "input": 708980,
+      "cached": 595620,
+      "uncached": 113360,
+      "output": 570,
+      "pct": 84.01
+    },
+    "first_two_after_cut": [
+      {
+        "n": 9,
+        "input": 82499,
+        "cached": 65664,
+        "uncached": 16835,
+        "output": 100,
+        "pct": 79.59
+      },
+      {
+        "n": 9,
+        "input": 83985,
+        "cached": 82472,
+        "uncached": 1513,
+        "output": 45,
+        "pct": 98.2
+      }
+    ],
+    "denied_extra_tools": 4
+  },
+  {
+    "arm": "managed",
+    "sessions": [
+      12,
+      13,
+      7
+    ],
+    "first": 6,
+    "followups": 26,
+    "correct": 32,
+    "zero_based_summary_turns": [
+      [
+        1,
+        6,
+        12
+      ],
+      [
+        1,
+        6,
+        12
+      ],
+      [
+        1,
+        6,
+        12
+      ]
+    ],
+    "requests_reusing_cut": null,
+    "all": {
+      "n": 73,
+      "input": 783962,
+      "cached": 668719,
+      "uncached": 115243,
+      "output": 3884,
+      "pct": 85.3
+    },
+    "summary": {
+      "n": 9,
+      "input": 149313,
+      "cached": 108450,
+      "uncached": 40863,
+      "output": 2797,
+      "pct": 72.63
+    },
+    "task": {
+      "n": 64,
+      "input": 634649,
+      "cached": 560269,
+      "uncached": 74380,
+      "output": 1087,
+      "pct": 88.28
+    },
+    "first_two_after_cut": [
+      {
+        "n": 9,
+        "input": 80780,
+        "cached": 65664,
+        "uncached": 15116,
+        "output": 639,
+        "pct": 81.29
+      },
+      {
+        "n": 9,
+        "input": 83510,
+        "cached": 80753,
+        "uncached": 2757,
+        "output": 45,
+        "pct": 96.7
+      }
+    ],
+    "denied_extra_tools": 1
+  },
+  {
+    "arm": "core",
+    "sessions": [
+      9,
+      12,
+      11
+    ],
+    "first": 9,
+    "followups": 23,
+    "correct": 32,
+    "zero_based_summary_turns": [
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ],
+      [
+        1,
+        7,
+        13
+      ]
+    ],
+    "requests_reusing_cut": 54,
+    "all": {
+      "n": 72,
+      "input": 767734,
+      "cached": 658670,
+      "uncached": 109064,
+      "output": 2553,
+      "pct": 85.79
+    },
+    "summary": {
+      "n": 9,
+      "input": 141808,
+      "cached": 140224,
+      "uncached": 1584,
+      "output": 2040,
+      "pct": 98.88
+    },
+    "task": {
+      "n": 63,
+      "input": 625926,
+      "cached": 518446,
+      "uncached": 107480,
+      "output": 513,
+      "pct": 82.83
+    },
+    "first_two_after_cut": [
+      {
+        "n": 9,
+        "input": 78183,
+        "cached": 58368,
+        "uncached": 19815,
+        "output": 45,
+        "pct": 74.66
+      },
+      {
+        "n": 9,
+        "input": 79398,
+        "cached": 78156,
+        "uncached": 1242,
+        "output": 45,
+        "pct": 98.44
+      }
+    ],
+    "denied_extra_tools": 0
+  }
+]

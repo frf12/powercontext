@@ -1,0 +1,119 @@
+{"event": "run", "arm": "current", "threshold": 14800, "model": "gpt-6-luna"}
+{"event": "seed", "turn": 0, "bytes": 643}
+{"event": "seed", "turn": 1, "bytes": 643}
+{"event": "seed", "turn": 2, "bytes": 643}
+{"event": "seed", "turn": 3, "bytes": 643}
+{"event": "seed", "turn": 4, "bytes": 643}
+{"event": "seed", "turn": 5, "bytes": 643}
+{"event": "seed", "turn": 6, "bytes": 643}
+{"event": "seed", "turn": 7, "bytes": 643}
+{"event": "seed", "turn": 8, "bytes": 643}
+{"event": "seed", "turn": 9, "bytes": 643}
+{"event": "seed", "turn": 10, "bytes": 643}
+{"event": "seed", "turn": 11, "bytes": 643}
+{"event": "seed", "turn": 12, "bytes": 643}
+{"event": "seed", "turn": 13, "bytes": 643}
+{"event": "seed", "turn": 14, "bytes": 643}
+{"event": "seed", "turn": 15, "bytes": 643}
+{"event": "seed", "turn": 16, "bytes": 643}
+{"event": "seed", "turn": 17, "bytes": 643}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 1, "kind": "user"}
+{"event": "injection", "dispatch": 1, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 1, "turn": 0, "summary": false, "input": 8727, "cached": 0, "output": 19, "ms": 2854}
+{"event": "dispatch", "turn": 0, "summary": false, "dispatch": 2, "kind": "continuation"}
+{"event": "injection", "dispatch": 2, "prepared": 0, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 2, "turn": 0, "summary": false, "input": 15515, "cached": 8724, "output": 9, "ms": 1525}
+{"event": "turn", "turn": 0, "status": "completed", "correct": true, "calls": 1}
+{"event": "item/started", "turn": 1}
+{"event": "dispatch", "turn": 1, "summary": true, "dispatch": 3, "kind": "summary"}
+{"event": "injection", "dispatch": 3, "prepared": 0, "failed": 0, "contexts": 0, "size": 0}
+{"event": "request", "dispatch": 3, "turn": 1, "summary": true, "input": 12259, "cached": 0, "output": 105, "ms": 3235}
+{"event": "item/completed", "turn": 1}
+{"event": "dispatch", "turn": 1, "summary": false, "dispatch": 4, "kind": "user"}
+{"event": "injection", "dispatch": 4, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 4, "turn": 1, "summary": false, "input": 8945, "cached": 7296, "output": 19, "ms": 1848}
+{"event": "extra_tool", "turn": 1}
+{"event": "dispatch", "turn": 1, "summary": false, "dispatch": 5, "kind": "continuation"}
+{"event": "injection", "dispatch": 5, "prepared": 0, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 5, "turn": 1, "summary": false, "input": 8988, "cached": 8942, "output": 5, "ms": 1976}
+{"event": "turn", "turn": 1, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 2, "summary": false, "dispatch": 6, "kind": "user"}
+{"event": "injection", "dispatch": 6, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 6, "turn": 2, "summary": false, "input": 9031, "cached": 7296, "output": 5, "ms": 1641}
+{"event": "turn", "turn": 2, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 3, "summary": false, "dispatch": 7, "kind": "user"}
+{"event": "injection", "dispatch": 7, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 7, "turn": 3, "summary": false, "input": 9073, "cached": 7296, "output": 5, "ms": 3881}
+{"event": "turn", "turn": 3, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 4, "summary": false, "dispatch": 8, "kind": "user"}
+{"event": "injection", "dispatch": 8, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 8, "turn": 4, "summary": false, "input": 9116, "cached": 7296, "output": 5, "ms": 2240}
+{"event": "turn", "turn": 4, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 5, "summary": false, "dispatch": 9, "kind": "user"}
+{"event": "injection", "dispatch": 9, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 9, "turn": 5, "summary": false, "input": 9163, "cached": 7296, "output": 5, "ms": 2808}
+{"event": "turn", "turn": 5, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 10, "kind": "user"}
+{"event": "injection", "dispatch": 10, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 10, "turn": 6, "summary": false, "input": 9202, "cached": 7296, "output": 18, "ms": 1822}
+{"event": "dispatch", "turn": 6, "summary": false, "dispatch": 11, "kind": "continuation"}
+{"event": "injection", "dispatch": 11, "prepared": 0, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 11, "turn": 6, "summary": false, "input": 15634, "cached": 9199, "output": 9, "ms": 1640}
+{"event": "turn", "turn": 6, "status": "completed", "correct": true, "calls": 1}
+{"event": "item/started", "turn": 7}
+{"event": "dispatch", "turn": 7, "summary": true, "dispatch": 12, "kind": "summary"}
+{"event": "injection", "dispatch": 12, "prepared": 0, "failed": 0, "contexts": 0, "size": 0}
+{"event": "request", "dispatch": 12, "turn": 7, "summary": true, "input": 12378, "cached": 4224, "output": 101, "ms": 3122}
+{"event": "item/completed", "turn": 7}
+{"event": "dispatch", "turn": 7, "summary": false, "dispatch": 13, "kind": "user"}
+{"event": "injection", "dispatch": 13, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 13, "turn": 7, "summary": false, "input": 9156, "cached": 7296, "output": 5, "ms": 1590}
+{"event": "turn", "turn": 7, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 8, "summary": false, "dispatch": 14, "kind": "user"}
+{"event": "injection", "dispatch": 14, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 14, "turn": 8, "summary": false, "input": 9199, "cached": 7296, "output": 5, "ms": 2087}
+{"event": "turn", "turn": 8, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 9, "summary": false, "dispatch": 15, "kind": "user"}
+{"event": "injection", "dispatch": 15, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 15, "turn": 9, "summary": false, "input": 9241, "cached": 7296, "output": 5, "ms": 1857}
+{"event": "turn", "turn": 9, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 10, "summary": false, "dispatch": 16, "kind": "user"}
+{"event": "injection", "dispatch": 16, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 16, "turn": 10, "summary": false, "input": 9284, "cached": 7296, "output": 5, "ms": 1943}
+{"event": "turn", "turn": 10, "status": "completed", "correct": false, "calls": 0}
+{"event": "dispatch", "turn": 11, "summary": false, "dispatch": 17, "kind": "user"}
+{"event": "injection", "dispatch": 17, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 17, "turn": 11, "summary": false, "input": 9331, "cached": 7296, "output": 9, "ms": 1711}
+{"event": "turn", "turn": 11, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 18, "kind": "user"}
+{"event": "injection", "dispatch": 18, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 18, "turn": 12, "summary": false, "input": 9374, "cached": 7296, "output": 18, "ms": 2459}
+{"event": "dispatch", "turn": 12, "summary": false, "dispatch": 19, "kind": "continuation"}
+{"event": "injection", "dispatch": 19, "prepared": 0, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 19, "turn": 12, "summary": false, "input": 15806, "cached": 9371, "output": 9, "ms": 1718}
+{"event": "turn", "turn": 12, "status": "completed", "correct": true, "calls": 1}
+{"event": "item/started", "turn": 13}
+{"event": "dispatch", "turn": 13, "summary": true, "dispatch": 20, "kind": "summary"}
+{"event": "injection", "dispatch": 20, "prepared": 0, "failed": 0, "contexts": 0, "size": 0}
+{"event": "request", "dispatch": 20, "turn": 13, "summary": true, "input": 12550, "cached": 4224, "output": 111, "ms": 3614}
+{"event": "item/completed", "turn": 13}
+{"event": "dispatch", "turn": 13, "summary": false, "dispatch": 21, "kind": "user"}
+{"event": "injection", "dispatch": 21, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 21, "turn": 13, "summary": false, "input": 9381, "cached": 7296, "output": 5, "ms": 2117}
+{"event": "turn", "turn": 13, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 14, "summary": false, "dispatch": 22, "kind": "user"}
+{"event": "injection", "dispatch": 22, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 22, "turn": 14, "summary": false, "input": 9424, "cached": 7296, "output": 5, "ms": 2059}
+{"event": "turn", "turn": 14, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 15, "summary": false, "dispatch": 23, "kind": "user"}
+{"event": "injection", "dispatch": 23, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 23, "turn": 15, "summary": false, "input": 9466, "cached": 7296, "output": 5, "ms": 1724}
+{"event": "turn", "turn": 15, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 16, "summary": false, "dispatch": 24, "kind": "user"}
+{"event": "injection", "dispatch": 24, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 24, "turn": 16, "summary": false, "input": 9509, "cached": 7296, "output": 7, "ms": 2021}
+{"event": "turn", "turn": 16, "status": "completed", "correct": true, "calls": 0}
+{"event": "dispatch", "turn": 17, "summary": false, "dispatch": 25, "kind": "user"}
+{"event": "injection", "dispatch": 25, "prepared": 1, "failed": 0, "contexts": 1, "size": 969}
+{"event": "request", "dispatch": 25, "turn": 17, "summary": false, "input": 9558, "cached": 7296, "output": 9, "ms": 1850}
+{"event": "turn", "turn": 17, "status": "completed", "correct": true, "calls": 0}

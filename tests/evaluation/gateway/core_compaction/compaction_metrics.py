@@ -43,7 +43,16 @@ def validate(events):
     require(all(0 <= r["cached"] <= r["input"] and r["input"] > 0 for r in requests), "invalid usage")
     require([r["turn"] for r in requests] == sorted(r["turn"] for r in requests), "unordered requests")
     validate_dispatches(arm, requests, select("dispatch"), select("injection"))
-    if arm == "managed":
+    if arm == "core":
+        require(not select("item/started") and not select("item/completed"), "unexpected native cut")
+        projections = select("projection")
+        ordinary = [r["turn"] for r in requests if not r["summary"]]
+        require([e["turn"] for e in projections] == ordinary, "missing projection")
+        require([e["turn"] for e in projections if e["fresh"]] == list(range(18)), "missing fresh recall")
+        require([e["turn"] for e in projections if e["applied"]] == cuts, "summary was not applied")
+        require(all(e["blocks"] and e["after"] <= e["before"] for e in projections), "empty or inflated")
+        require(all(e["reused"] for e in projections if e["turn"] > cuts[0]), "lost prefix mapping")
+    elif arm == "managed":
         assembly = select("assembly")
         require(not select("item/started") and len(assembly) == len(requests), "mixed compaction or missing assembly")
         require({e["turn"] for e in select("recall") if e["hit"]} == set(range(18)), "missing fresh recall")

@@ -239,6 +239,9 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
                 },
             }
         })
+        if arm == "core":
+            env["BENCH_SUMMARY_URL"] = bridge + "/summary"
+            env["BENCH_TRIGGER"] = str(threshold)
         return real_server(d, uds, env)
 
     class Relay(BaseHTTPRequestHandler):
@@ -259,7 +262,12 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
             self.send_error(404)
 
         def do_POST(self):
-            if self.headers.get("Authorization") != "Bearer " + local and self.headers.get("X-API-Key") != local:
+            self.is_summary = arm == "core" and self.path == "/summary"
+            if self.is_summary:
+                if self.headers.get("Authorization") != "Bearer " + key:
+                    self.send_error(403)
+                    return
+            elif self.headers.get("Authorization") != "Bearer " + local and self.headers.get("X-API-Key") != local:
                 self.send_error(403)
                 return
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -268,10 +276,26 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
                 hit = uri not in body.get("exclude_uris", [])
                 emit(event="recall", turn=turn, hit=hit)
                 return self.data({"entries": [{"uri": uri}] if hit else [], "rendered": prepared[turn] if hit else ""})
-            if self.path != ("/v1/responses" if arm == "managed" else "/gateway/v1/responses") or remaining <= 0:
+            expected_path = "/v1/responses" if arm == "managed" else "/gateway/v1/responses"
+            if (not self.is_summary and self.path != expected_path) or remaining <= 0:
                 self.send_error(403)
                 return
-            if not model_lock.acquire(blocking=False):
+            if arm == "core" and not self.is_summary:
+                body["max_output_tokens"] = 1024
+                projected = core.post(
+                    "/private/gateway-sessions/v1/bench-render",
+                    headers={"X-PowerContext-Gateway-State": key},
+                    json={"scope": scope, "body": body},
+                    timeout=105,
+                )
+                if projected.status_code != 200:
+                    emit("failure", kind="render", status=projected.status_code)
+                    self.send_error(projected.status_code)
+                    return
+                result = projected.json()
+                emit("projection", turn=turn, **result["stats"])
+                body["input"] = result["input"]
+            if remaining <= 0 or not model_lock.acquire(blocking=False):
                 emit("failure", kind="concurrent_dispatch")
                 self.send_error(409)
                 return
@@ -286,7 +310,7 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
         def forward(self, body):  # noqa: C901 - keep dispatch and usage on the same request
             nonlocal remaining
             remaining -= 1
-            summary = arm == "managed" and not body.get("stream")
+            summary = self.is_summary or (arm == "managed" and not body.get("stream"))
             if arm == "managed":
                 emit(
                     event="assembly",
@@ -351,7 +375,7 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
             if res.status_code == 200 and response is None:
                 self.send_error(502)
                 return
-            if arm == "managed" and summary and response is not None:
+            if arm in {"managed", "core"} and summary and response is not None:
                 return self.data(response)
             self.send_response(res.status_code)
             self.send_header("Content-Type", res.headers["content-type"])
@@ -361,11 +385,22 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
 
     with ExitStack() as stack:
         patch = stack.enter_context(pytest.MonkeyPatch.context())
-        t._mount_replay_server(patch)
+        server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Relay))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        stack.callback(server.shutdown)
+        bridge = f"http://127.0.0.1:{server.server_port}"
+        if arm == "core":
+            import sys
+
+            from tests.e2e import test_server_uds
+
+            patch.setattr(test_server_uds, "_CLI", [sys.executable, "-m", "core_server"])
+        else:
+            t._mount_replay_server(patch)
         patch.setattr(t, "_running_server", isolated)
         uds = directory / "c.sock"
         settings = {
-            "PC_GATEWAY_INJECTION": "off" if arm == "managed" else "on",
+            "PC_GATEWAY_INJECTION": "off" if arm in {"managed", "core"} else "on",
             "PC_GATEWAY_STEERING": "off",
             "PC_GATEWAY_SEDIMENT": "off",
             "PC_GATEWAY_PREFIX_EXTRACTION": "off",
@@ -381,10 +416,6 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
         _, gw, _ = stack.enter_context(
             t._gateway(Path(os.environ["GATEWAY_BINARY"]), directory, uds, TARGET, scope, extra_env=settings)
         )
-        server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Relay))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        stack.callback(server.shutdown)
-        bridge = f"http://127.0.0.1:{server.server_port}"
         url = bridge + "/gateway"
         if arm == "managed":
             url = stack.enter_context(
@@ -414,7 +445,7 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
 
         opts += [
             "-c",
-            "model_auto_compact_token_limit=" + str(110000 if arm == "managed" else threshold),
+            "model_auto_compact_token_limit=" + str(110000 if arm in {"managed", "core"} else threshold),
             "-c",
             'model_auto_compact_token_limit_scope="total"',
         ]
@@ -555,12 +586,12 @@ def run(directory, arm, threshold):  # noqa: C901 - one isolated lifecycle for t
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("arm", choices=["native", "current", "managed"])
+    parser.add_argument("arm", choices=["native", "current", "managed", "core"])
     parser.add_argument("--live", action="store_true", required=True, help="Use the signed-in Codex subscription")
     parser.add_argument("--threshold", type=int, default=14800)
     args = parser.parse_args()
     emit("run", arm=args.arm, threshold=args.threshold, model=MODEL)
-    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
+    with tempfile.TemporaryDirectory() as folder:
         run(Path(folder), args.arm, args.threshold)
 
 
