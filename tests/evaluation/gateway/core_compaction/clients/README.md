@@ -1,3 +1,5 @@
+> **Correction.** The historical Recall comparison in this report is withdrawn. Our first adapter skipped replay on native compaction requests and could lose still-active notes after a partial rewrite. See the [corrected matched comparison](../covered/README.md). The original traces remain available for audit.
+
 # Do five clients notice Gateway-injected context?
 
 **All five clients recorded the model's actual input and cache counts after a successful response.** A client that receives an error on the first over-budget request has no such measurement for that attempt. A client that compacts successfully may still lose a fact that only the Gateway supplied.
