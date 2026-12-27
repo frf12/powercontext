@@ -28,7 +28,9 @@ Gateway 按 Scope、会话和用户回合保存第一次准备结果，包括成
 
 要了解哪些内容会触发拦截，请在 Core 服务端的 `INFO` 日志中查找 `context.privacy.observed`。`stage` 字段区分原始输入（`input`）和新渲染的召回块（`prepared_context`）。事件包含模式和原因码，不记录命中的原文。
 
-普通模式（`disabled`）下，Gateway 按需准备、注入并调用模型，不调用 `/v1/context/check`，模型响应直接返回。
+普通模式（`disabled`）下，Gateway 按需准备、注入并调用模型，不调用 `/v1/context/check`，返回模型响应前无需扫描输出。
+
+可选的 [Session Epoch 协调](https://github.com/oceanbase/powercontext/blob/master/gateway/README.md#session-epochs) 在四种隐私模式下均独立运行。启用后，每个请求都必须取得会话的独占执行权，回合缓存按 Epoch 句柄隔离。Epoch 状态不携带召回凭据。
 
 隐私模式下，Gateway 先渲染所有非召回的模型可见输入，包括历史、工具、指导词和协议转换，再检查这些输入。检查发生在**召回、embedding 和查询消歧之前**。Core 单独检查最终渲染的召回块后才返回。Gateway 使用固定分隔符保真注入该块并发送，不执行第三次组装后整包扫描。内部请求和前缀抽取即使不召回，也对其自身完整输入遵循相同模式规则。
 
@@ -36,7 +38,7 @@ Gateway 按 Scope、会话和用户回合保存第一次准备结果，包括成
 
 分开扫描覆盖各部分的完整逻辑文本，包括部分内部的解码和文本拼接。不承诺匹配横跨召回块、固定两个换行和原输入边界的任意禁用字符串。这是分开扫描合同明确规定的边界。
 
-在 `disabled` 模式下，网关实时转发受支持的流式响应。在 `shadow` 和 `advisory` 模式下，原生 Chat Completions 流可实时转发，Responses 会缓冲后重放。
+默认情况下，网关在 `disabled` 模式下实时转发受支持的流式响应。在 `shadow` 和 `advisory` 模式下，原生 Chat Completions 流可实时转发，Responses 会缓冲后重放。启用 Session Epoch 后，所有模式都会缓冲受支持的流式响应，等会话状态允许交付后再返回。
 
 在 `enforcing` 模式下，原生 Chat 请求若指定 `stream: true`，网关会在调用模型前返回 HTTP 400 `streaming_unsupported`。使用 Chat 时，请省略 `stream` 或设置 `stream: false`。对于流式 Responses 请求，网关会缓冲完整回复，待输出检查通过后再重放。详见[流式回复](deploy-server.md#流式回复)。
 
@@ -69,7 +71,8 @@ Gateway 按 Scope、会话和用户回合保存第一次准备结果，包括成
 
 - 删除 `include_reuse`、`PreparedContextWithReuse`、复用 binding 和 `validate_reuse` 调用，使用普通准备结果。
 - 将 check v1 改为 v2 并传入 `protocol`。从相应请求或结果中移除 `target_profile`、`prepared_contexts`、`request_binding`、`binding`、`valid_until`、`correlate_until`、`target_endpoint` 和 `target_protocol`。
-- 移除 `X-PowerContext-Resolve-Target`、SDK 的 `resolve_target` 选项，以及 Gateway 专用的 `gateway.invoke` / `gateway.user` 新授权配置。已有的停用角色授权和审计记录仍可读取，不再用于批准 Gateway 执行。现有 Scope 权限仍然必需。移除推理目标配置中废弃的 `require_prepared_contexts`；Core 内部推理的目标、模型和预算配置继续使用。
+- 移除 `X-PowerContext-Resolve-Target`、SDK 的 `resolve_target` 选项和推理目标配置中废弃的 `require_prepared_contexts`。Core 内部推理的目标、模型和预算配置继续使用。
+- 强制执行访问控制时，仅为私有 Session Epoch 操作保留 `gateway.invoke` 权限（角色 `gateway.user`）。普通上下文准备和 v2 内容检查使用 `scope.read`，Epoch 角色不包含这项权限。
 - 删除要求 Core 审批目标的 `PC_GATEWAY_TARGET_BINDING=required` 配置并在 Gateway 指定上游，否则 Gateway 会拒绝启动。
 - 移除 `PC_GATEWAY_DEGRADE`。各模式的行为按上表执行，不再另设回退策略。
 - 能力发现报告 `mode`、check v2 和实际载荷限制，不再报告 reuse 版本或类型、凭据或依赖数量限制、发送或关联期限。未知隐私模式不等于关闭隐私。

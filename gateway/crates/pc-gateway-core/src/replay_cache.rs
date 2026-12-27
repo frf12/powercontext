@@ -192,11 +192,10 @@ impl Drop for ReplayBranch<'_> {
             if finished {
                 self.cache.forget(self.key);
             } else if !turn.pending.is_empty() && (turn.forked || turn.pending.len() > 1) {
-                // Guidance-only turns have no prepared entry until the first
-                // omission. Save just the fork IDs across gaps in that case.
+                // Saving fork IDs must not turn a failed preparation into an empty result.
                 // Linear tool loops still tolerate rewritten IDs.
                 let mut entries = lock(&self.cache.entries);
-                let entry = ReplayCache::entry(&mut entries, self.key, None);
+                let entry = ReplayCache::entry(&mut entries, self.key);
                 entry.pending = std::mem::take(&mut turn.pending);
             }
             active.remove(self.key);
@@ -215,8 +214,8 @@ pub(crate) struct PreparedBlock {
 
 struct Entry {
     key: TurnKey,
-    /// `None` 表示 Core 返回空上下文：同样复用，不重复检索。
-    prepared: Option<PreparedBlock>,
+    /// `None` 仅保存分支状态，`Some(None)` 表示已确定本回合不注入。
+    prepared: Option<Option<PreparedBlock>>,
     pending: HashSet<Option<u64>>,
     omitted_model: Option<u64>,
 }
@@ -256,7 +255,7 @@ fn fingerprint(id: &str) -> u64 {
 }
 
 impl ReplayCache {
-    // Upstream HTTP EOF can lag behind the final SSE frame. Retire
+    // Upstream HTTP EOF can lag behind a locally flushed SSE answer. Retire
     // that generation before either the guidance or the memory lookup.
     fn retire_delivered(&self, active: &mut HashMap<TurnKey, ActiveTurn>, key: &TurnKey) {
         if active.get_mut(key).is_some_and(ActiveTurn::finished) {
@@ -280,7 +279,8 @@ impl ReplayCache {
         self.retire_delivered(&mut active, &key);
         let mut entries = lock(&self.entries);
         if exceeds {
-            let entry = Self::entry(&mut entries, &key, None);
+            let entry = Self::entry(&mut entries, &key);
+            entry.prepared.get_or_insert(None);
             entry.omitted_model = Some(model);
             self.has_omissions.store(true, Ordering::Release);
             return true;
@@ -340,7 +340,7 @@ impl ReplayCache {
         lock(&self.entries)
             .iter()
             .find(|entry| entry.key == *key)
-            .map(|e| e.prepared.clone())
+            .and_then(|e| e.prepared.clone())
     }
 
     pub(crate) fn omit(&self, key: &TurnKey) {
@@ -348,7 +348,7 @@ impl ReplayCache {
             .iter_mut()
             .find(|entry| entry.key == *key)
         {
-            entry.prepared = None;
+            entry.prepared = Some(None);
         }
     }
 
@@ -364,16 +364,13 @@ impl ReplayCache {
         key: &TurnKey,
         prepared: Option<PreparedBlock>,
     ) -> Option<PreparedBlock> {
-        Self::entry(&mut lock(&self.entries), key, prepared)
+        Self::entry(&mut lock(&self.entries), key)
             .prepared
+            .get_or_insert(prepared)
             .clone()
     }
 
-    fn entry<'a>(
-        entries: &'a mut VecDeque<Entry>,
-        key: &TurnKey,
-        prepared: Option<PreparedBlock>,
-    ) -> &'a mut Entry {
+    fn entry<'a>(entries: &'a mut VecDeque<Entry>, key: &TurnKey) -> &'a mut Entry {
         if let Some(index) = entries.iter().position(|entry| entry.key == *key) {
             return &mut entries[index];
         }
@@ -390,7 +387,7 @@ impl ReplayCache {
         }
         entries.push_back(Entry {
             key: key.clone(),
-            prepared,
+            prepared: None,
             pending: HashSet::new(),
             omitted_model: None,
         });
