@@ -551,6 +551,8 @@ desktop/src-tauri/src/transport/operations.json
   s_20c53de7a70028::t_2693f03a6c3968 2
 desktop/ui/src/generated/operations.ts
   s_20c53de7a70028::t_2693f03a6c3968 18
+release/upgrade-support.json
+  s_20c53de7a70028::t_58eb6aab0afd88 6
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -587,6 +589,7 @@ desktop/ui/src/generated/operations.ts
     "t_4f2d0baac36a96": 1,
     "t_57b0339e1821c4": 5,
     "t_5886870ef627cf": 8,
+    "t_58eb6aab0afd88": 43,
     "t_6561dc2fc79618": 2,
     "t_72d9c8c2524e1e": 5,
     "t_7508bc4f741dcf": 5,
