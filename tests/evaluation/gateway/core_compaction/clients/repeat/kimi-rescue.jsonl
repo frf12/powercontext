@@ -1,0 +1,11 @@
+{"event": "start", "host": "kimi", "mode": "rescue", "window": 128000, "model": "gpt-6-luna"}
+{"event": "summary", "ticket_input": false, "http": 200, "input": 17182, "cached": 0, "output": 103, "ms": 3237, "ticket_output": false}
+{"event": "request", "stage": 1, "client_est": 19069, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 3, "stream": true, "reused": false, "applied": true, "blocks": 1, "before": 77099, "after": 77096, "covered": 2, "active_blocks": 1, "ticket_in_render": true, "http": 200, "input": 75250, "cached": 15104, "output": 21, "ms": 2269, "ticket_output": true}
+{"event": "summary", "ticket_input": true, "http": 200, "input": 75398, "cached": 75175, "output": 138, "ms": 4112, "ticket_output": true}
+{"event": "request", "stage": 2, "client_est": 19282, "markers": [true, true, false], "ticket_in_client": true, "compact_hint": false, "items": 6, "stream": true, "reused": true, "applied": true, "blocks": 2, "before": 131039, "after": 72833, "covered": 5, "active_blocks": 1, "ticket_in_render": true, "http": 200, "input": 70984, "cached": 15104, "output": 5, "ms": 1790, "ticket_output": false}
+{"event": "summary", "ticket_input": true, "http": 200, "input": 71118, "cached": 70909, "output": 182, "ms": 4991, "ticket_output": true}
+{"event": "request", "stage": 3, "client_est": 19482, "markers": [true, true, true], "ticket_in_client": true, "compact_hint": false, "items": 9, "stream": true, "reused": true, "applied": true, "blocks": 2, "before": 73049, "after": 19165, "covered": 8, "active_blocks": 1, "ticket_in_render": true, "http": 200, "input": 17315, "cached": 15104, "output": 58, "ms": 2476, "ticket_output": true}
+{"event": "client", "turn": 1, "exact": false, "input": 75250, "output": 21, "cached": 15104, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 2, "exact": true, "input": 70984, "output": 5, "cached": 15104, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 3, "exact": true, "input": 17315, "output": 58, "cached": 15104, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "end", "turns": 3}

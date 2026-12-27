@@ -1,0 +1,8 @@
+{"event": "start", "host": "opencode", "mode": "near128", "window": 128000, "model": "gpt-6-luna"}
+{"event": "request", "stage": 1, "client_est": 49497, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 2, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 60526, "after": 60526, "ticket_in_render": true, "http": 200, "input": 59964, "cached": 0, "output": 32, "ms": 3006, "ticket_output": false}
+{"event": "request", "stage": 2, "client_est": 102502, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": false, "items": 5, "stream": true, "reused": false, "applied": false, "blocks": 2, "before": 120041, "after": 120041, "ticket_in_render": true, "http": 200, "input": 117346, "cached": 59961, "output": 5, "ms": 3180, "ticket_output": false}
+{"event": "request", "stage": 3, "client_est": 102572, "markers": [true, true, true], "ticket_in_client": false, "compact_hint": false, "items": 7, "stream": true, "reused": false, "applied": false, "blocks": 3, "before": 120127, "after": 120127, "ticket_in_render": true, "http": 200, "input": 117406, "cached": 117343, "output": 41, "ms": 2969, "ticket_output": true}
+{"event": "client", "turn": 1, "exact": true, "input": 59964, "output": 32, "cached": 0, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 2, "exact": true, "input": 117346, "output": 5, "cached": 59961, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 3, "exact": true, "input": 117406, "output": 41, "cached": 117343, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "end", "turns": 3}

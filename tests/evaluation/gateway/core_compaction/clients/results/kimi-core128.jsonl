@@ -1,0 +1,11 @@
+{"event": "start", "host": "kimi", "mode": "core128", "window": 128000, "model": "gpt-6-luna"}
+{"event": "request", "stage": 1, "client_est": 63075, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 3, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 74106, "after": 74106, "ticket_in_render": true, "http": 200, "input": 72229, "cached": 15104, "output": 5, "ms": 2019, "ticket_output": false}
+{"event": "request", "stage": 0, "client_est": 102789, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": true, "items": 7, "stream": true, "http": 200, "input": 100810, "cached": 15104, "output": 151, "ms": 5265, "ticket_output": false}
+{"event": "summary", "ticket_input": false, "http": 200, "input": 57993, "cached": 14976, "output": 141, "ms": 4752, "ticket_output": false}
+{"event": "request", "stage": 2, "client_est": 59962, "markers": [false, true, false], "ticket_in_client": false, "compact_hint": true, "items": 7, "stream": true, "reused": false, "applied": true, "blocks": 1, "before": 121012, "after": 80079, "covered": 6, "active_blocks": 1, "ticket_in_render": false, "http": 200, "input": 78231, "cached": 15104, "output": 9, "ms": 2823, "ticket_output": false}
+{"event": "request", "stage": 0, "client_est": 61177, "markers": [false, true, true], "ticket_in_client": false, "compact_hint": true, "items": 11, "stream": true, "http": 200, "input": 59120, "cached": 57728, "output": 111, "ms": 4081, "ticket_output": false}
+{"event": "request", "stage": 3, "client_est": 59921, "markers": [false, true, true], "ticket_in_client": false, "compact_hint": true, "items": 7, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 59937, "after": 59937, "ticket_in_render": false, "http": 200, "input": 57980, "cached": 15104, "output": 5, "ms": 1919, "ticket_output": false}
+{"event": "client", "turn": 1, "exact": true, "input": 72229, "output": 5, "cached": 15104, "compacted": false, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 2, "exact": false, "input": 78231, "output": 9, "cached": 15104, "compacted": true, "window": 128000, "status": "ok"}
+{"event": "client", "turn": 3, "exact": false, "input": 57980, "output": 5, "cached": 15104, "compacted": true, "window": 128000, "status": "ok"}
+{"event": "end", "turns": 3}

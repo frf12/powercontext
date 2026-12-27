@@ -1,0 +1,10 @@
+{"event": "start", "host": "kimi", "mode": "default", "window": null, "model": "gpt-6-luna"}
+{"event": "request", "stage": 1, "client_est": 19074, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 3, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 53105, "after": 53105, "ticket_in_render": true, "http": 200, "input": 51227, "cached": 0, "output": 5, "ms": 1829, "ticket_output": false}
+{"event": "request", "stage": 0, "client_est": 20284, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": true, "items": 7, "stream": true, "http": 200, "input": 18304, "cached": 15104, "output": 57, "ms": 2494, "ticket_output": false}
+{"event": "request", "stage": 2, "client_est": 19946, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": true, "items": 5, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 54012, "after": 54012, "ticket_in_render": false, "http": 200, "input": 52087, "cached": 15104, "output": 5, "ms": 1916, "ticket_output": false}
+{"event": "request", "stage": 0, "client_est": 21158, "markers": [true, true, true], "ticket_in_client": false, "compact_hint": true, "items": 9, "stream": true, "http": 200, "input": 19132, "cached": 15104, "output": 60, "ms": 2525, "ticket_output": false}
+{"event": "request", "stage": 3, "client_est": 19996, "markers": [true, true, true], "ticket_in_client": false, "compact_hint": true, "items": 5, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 20012, "after": 20012, "ticket_in_render": false, "http": 200, "input": 18085, "cached": 15104, "output": 5, "ms": 2280, "ticket_output": false}
+{"event": "client", "turn": 1, "exact": true, "input": 51227, "output": 5, "cached": 0, "compacted": false, "window": 64000, "status": "ok"}
+{"event": "client", "turn": 2, "exact": true, "input": 52087, "output": 5, "cached": 15104, "compacted": true, "window": 64000, "status": "ok"}
+{"event": "client", "turn": 3, "exact": false, "input": 18085, "output": 5, "cached": 15104, "compacted": true, "window": 64000, "status": "ok"}
+{"event": "end", "turns": 3}

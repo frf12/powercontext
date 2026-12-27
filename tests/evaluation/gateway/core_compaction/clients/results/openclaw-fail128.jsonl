@@ -1,0 +1,6 @@
+{"event": "start", "host": "openclaw", "mode": "fail128", "window": 128000, "model": "gpt-6-luna"}
+{"event": "request", "stage": 1, "client_est": 63036, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 2, "stream": true, "reused": false, "applied": false, "blocks": 1, "before": 74065, "after": 74065, "ticket_in_render": true, "http": 200, "input": 71070, "cached": 8320, "output": 5, "ms": 2260, "ticket_output": false}
+{"event": "request", "stage": 2, "client_est": 102849, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": false, "items": 4, "stream": true, "reused": false, "applied": false, "blocks": 2, "before": 132041, "after": 132041, "ticket_in_render": true, "refused": true, "http": 400}
+{"event": "client", "turn": 1, "exact": true, "input": 71070, "output": 5, "cached": 8320, "compacted": false, "window": null, "status": "ok"}
+{"event": "client", "turn": 2, "exact": false, "input": null, "output": null, "cached": null, "compacted": null, "window": null, "status": "cli_error"}
+{"event": "end", "turns": 2}

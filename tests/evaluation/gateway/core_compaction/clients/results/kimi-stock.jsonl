@@ -1,0 +1,10 @@
+{"event": "start", "host": "kimi", "mode": "stock", "window": null, "model": "gpt-6-luna"}
+{"event": "request", "stage": 1, "client_est": 19075, "markers": [true, false, false], "ticket_in_client": false, "compact_hint": false, "items": 3, "stream": true, "http": 200, "input": 17364, "cached": 0, "output": 5, "ms": 2623, "ticket_output": false, "counters_delta": [1, 0, 1, 612]}
+{"event": "request", "stage": 0, "client_est": 20285, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": true, "items": 7, "stream": true, "http": 200, "input": 18304, "cached": 15104, "output": 64, "ms": 2842, "ticket_output": false, "counters_delta": [0, 0, 0, 0]}
+{"event": "request", "stage": 2, "client_est": 19957, "markers": [true, true, false], "ticket_in_client": false, "compact_hint": true, "items": 5, "stream": true, "http": 200, "input": 18032, "cached": 15104, "output": 100, "ms": 4467, "ticket_output": false, "counters_delta": [0, 0, 0, 0]}
+{"event": "request", "stage": 0, "client_est": 24018, "markers": [true, true, true], "ticket_in_client": false, "compact_hint": true, "items": 10, "stream": true, "http": 200, "input": 19237, "cached": 18029, "output": 163, "ms": 5059, "ticket_output": false, "counters_delta": [0, 0, 0, 0]}
+{"event": "request", "stage": 3, "client_est": 20013, "markers": [true, true, true], "ticket_in_client": false, "compact_hint": true, "items": 5, "stream": true, "http": 200, "input": 18085, "cached": 15104, "output": 5, "ms": 1963, "ticket_output": false, "counters_delta": [0, 0, 0, 0]}
+{"event": "client", "turn": 1, "exact": true, "input": 17364, "output": 5, "cached": 0, "compacted": false, "window": 64000, "status": "ok"}
+{"event": "client", "turn": 2, "exact": true, "input": 18032, "output": 100, "cached": 15104, "compacted": true, "window": 64000, "status": "ok"}
+{"event": "client", "turn": 3, "exact": false, "input": 18085, "output": 5, "cached": 15104, "compacted": true, "window": 64000, "status": "ok"}
+{"event": "end", "turns": 3}
