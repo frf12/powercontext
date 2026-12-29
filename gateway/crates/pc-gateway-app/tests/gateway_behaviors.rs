@@ -4779,6 +4779,42 @@ async fn rejected_preparation_is_omitted_without_caching_a_successful_empty_resu
 }
 
 #[tokio::test]
+async fn observed_chat_rejects_truncated_utf8_json_without_resending() {
+    let body =
+        b"{\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\xe5\x8d";
+    for mode in ["shadow", "advisory"] {
+        let gateway = Gateway::start_with_mode(
+            [200, 429]
+                .map(|status| Reply {
+                    status,
+                    content_type: "application/json",
+                    body: body.to_vec(),
+                })
+                .into(),
+            None,
+            &[],
+            mode,
+        )
+        .await;
+        let mut chat = request("chat", "simple", true);
+        chat["n"] = json!(1);
+        let response = gateway.post_turn(&chat).await;
+        assert_eq!(response.status(), 502, "{mode}");
+        assert_eq!(
+            response.json::<Value>().await.unwrap()["decision"],
+            "send_indeterminate"
+        );
+        assert_eq!(gateway.peers.sent.lock().unwrap().len(), 1);
+
+        let error = gateway.post_turn(&chat).await;
+        assert_eq!(error.status(), 429, "{mode}");
+        assert_eq!(error.headers()["content-type"], "application/json");
+        assert_eq!(error.bytes().await.unwrap().as_ref(), body);
+        assert_eq!(gateway.peers.sent.lock().unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
 async fn non_enforcing_modes_preserve_non_utf8_provider_errors() {
     for mode in ["disabled", "shadow", "advisory"] {
         let bytes = vec![0xff, 0x00];

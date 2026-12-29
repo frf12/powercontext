@@ -535,9 +535,19 @@ impl Transport for ReqwestTransport {
                     }
                 }
             }
-            // 上游正文到此完整结束，接收端据此结束对调用方的响应。
-            if let Some((output, events)) = observed_chat {
+            // HTTP EOF alone does not complete a Chat stream. A terminal
+            // provider error is a valid end even though it is not a success.
+            if let Some((output, mut events)) = observed_chat {
+                events.finish();
                 buffered.observation.record_stream_state(&events.projection);
+                if !events.projection.ended() {
+                    progress.fail(TransportFailure::MissingTerminal);
+                    return SendOutcome::IncompleteResponse {
+                        reason: SendIndeterminateReason::LostAfterHandoff,
+                        status,
+                        response_first_byte_ms: first_byte,
+                    };
+                }
                 output.complete();
             }
             if overflowed {

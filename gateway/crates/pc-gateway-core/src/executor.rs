@@ -1008,20 +1008,6 @@ where
                 body: raw.body,
             };
         };
-        let Some(release_body) = release_body else {
-            // Unparseable provider errors retain their original bytes and status;
-            // they cannot supply a conversation transcript or extraction prefix.
-            if let Err(stop) = execution.checkpoint() {
-                return stop;
-            }
-            recording.response_ready();
-            return ManagedOutcome::Released {
-                status: raw.status,
-                content_type: raw.content_type,
-                body: raw.body,
-            };
-        };
-
         if (200..300).contains(&raw.status) {
             let state = match recording.stream_complete() {
                 Some(complete) => crate::transcript::ResponseState {
@@ -1059,6 +1045,20 @@ where
                 }
             }
         }
+        let Some(release_body) = release_body else {
+            // Unparseable provider errors retain their original bytes and status;
+            // they cannot supply a conversation transcript or extraction prefix.
+            if let Err(stop) = execution.checkpoint() {
+                return stop;
+            }
+            recording.response_ready();
+            return ManagedOutcome::Released {
+                status: raw.status,
+                content_type: raw.content_type,
+                body: raw.body,
+            };
+        };
+
         // 同一回合的不同终止记录各自沉淀；工具循环的中间响应不沉淀。
         // 记录取自注入前的请求，不含准备结果（防止旧记忆被当成新用户证据）。
         let transcript = (call.sediment && (200..300).contains(&raw.status))

@@ -364,20 +364,28 @@ impl Gateway {
 
     /// Send one streamed Chat turn; resolves when the gateway answers with response headers.
     fn turn(&self) -> tokio::task::JoinHandle<reqwest::Response> {
-        let request = self.turn_request();
+        self.turn_with_choices(1)
+    }
+
+    fn turn_with_choices(&self, n: u64) -> tokio::task::JoinHandle<reqwest::Response> {
+        let request = self.turn_request(n);
         tokio::spawn(async move { request.send().await.unwrap() })
     }
 
-    fn turn_request(&self) -> reqwest::RequestBuilder {
+    fn turn_request(&self, n: u64) -> reqwest::RequestBuilder {
+        let mut body = json!({
+            "model": "test-model", "stream": true,
+            "messages": [{"role": "user", "content": "say something"}]
+        });
+        if n > 1 {
+            body["n"] = json!(n);
+        }
         let request = self
             .client
             .post(format!("{}/chat/completions", self.base))
             .bearer_auth("gateway-test-key")
             .header("X-PowerContext-Conversation-ID", "live-streaming-test")
-            .json(&json!({
-                "model": "test-model", "stream": true,
-                "messages": [{"role": "user", "content": "say something"}]
-            }));
+            .json(&body);
         if self.route == Route::Named {
             request.header("X-PowerContext-Channel", "selected")
         } else {
@@ -734,6 +742,46 @@ async fn a_provider_that_stops_during_the_reply_fails_the_client_stream() {
 }
 
 #[tokio::test]
+async fn observed_chat_requires_a_valid_stream_end_before_clean_eof() {
+    const ERROR: &str = "event: error\ndata: failed\n\n";
+    for mode in ["shadow", "advisory"] {
+        for (n, tail, interrupted) in [
+            (1, &[][..], true),
+            (1, &[DONE], true),
+            (2, &[STOP, DONE], true),
+            (1, &[ERROR], false),
+        ] {
+            let gateway = Gateway::start_as(mode, Duration::ZERO, Route::Legacy).await;
+            let turn = gateway.turn_with_choices(n);
+            gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(TEXT)]);
+            let mut response = turn.await.unwrap();
+            assert_eq!(response.status(), 200);
+            let mut received = String::new();
+            read_through(&mut response, &mut received, TEXT).await;
+            for &event in tail {
+                gateway.provide([Step::Chunk(event)]);
+                read_through(&mut response, &mut received, event).await;
+            }
+            assert_eq!(received, format!("{TEXT}{}", tail.concat()));
+
+            // A clean HTTP end does not prove all requested Chat choices finished.
+            gateway.provide([Step::End]);
+            let end = tokio::time::timeout(Duration::from_secs(5), response.chunk())
+                .await
+                .unwrap();
+            if interrupted {
+                assert!(end.is_err(), "{mode} n={n} ended cleanly");
+                assert_ne!(gateway.call().await["terminal"], "released");
+            } else {
+                assert!(end.unwrap().is_none());
+            }
+            assert_eq!(gateway.sent.lock().unwrap().len(), 1);
+            assert_eq!(gateway.captures(), 0);
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_provider_error_is_returned_whole_even_when_early_release_is_permitted() {
     let gateway = Gateway::start(Duration::ZERO).await;
     let turn = gateway.turn();
@@ -787,7 +835,7 @@ async fn managed_deadline_cancels_a_longer_upstream_wait() {
     )
     .await;
     gateway.provide([Step::Head(200, "text/event-stream"), Step::Chunk(ROLE)]);
-    let result = tokio::time::timeout(Duration::from_secs(5), gateway.turn_request().send())
+    let result = tokio::time::timeout(Duration::from_secs(5), gateway.turn_request(1).send())
         .await
         .expect("the managed deadline must interrupt the upstream wait");
     // The connection deadline can close the socket before the error response is written.
