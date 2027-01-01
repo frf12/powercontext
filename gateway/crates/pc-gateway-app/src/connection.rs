@@ -84,7 +84,7 @@ impl ModelConnection {
     fn begin(&self, control: RequestControl) {
         let mut state = self.state.lock().unwrap();
         state.lifecycle = Some(control.lifecycle());
-        state.control = Some(control);
+        state.control = Some(control.with_local_delivery());
         self.registered.notify_one();
     }
 

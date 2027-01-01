@@ -2688,7 +2688,7 @@ fn chat_tool_call_response() -> SendOutcome {
     delivered(serde_json::json!({
         "id": "chatcmpl-1",
         "choices": [{"finish_reason": "tool_calls", "message": {"role": "assistant", "content": null,
-            "tool_calls": [{"id": "call_9", "type": "function", "function": {"name": "run", "arguments": "{}"}}]}}],
+            "tool_calls": [{"id": "call_0", "type": "function", "function": {"name": "run", "arguments": "{}"}}]}}],
         "usage": {"total_tokens": 7}
     }))
 }
@@ -2732,6 +2732,79 @@ fn assert_no_transport_metadata(content: &str) {
             "transcript contains {field}: {content}"
         );
     }
+}
+
+#[tokio::test]
+async fn interrupted_tool_answer_replays_the_original_context_until_delivery() {
+    let (executor, renderer, transport, gate) = harness(
+        allow_runs(5),
+        vec![
+            chat_tool_call_response(),
+            chat_final_response("done"),
+            chat_final_response("done"),
+            chat_final_response("done"),
+            chat_final_response("fresh"),
+        ],
+        2,
+    );
+    let renderer = RendererRef(renderer);
+    let run = |control, step| {
+        let mut call = tool_loop_call("fix the bug", step, false);
+        call.sediment = true;
+        executor.run(control, call, &renderer, &NoopEvidenceSink)
+    };
+    *gate.prepare_result.lock().unwrap() = Some(Ok(prepared_result("original-memory")));
+    assert!(matches!(
+        run(request_control(), 0).await,
+        ManagedOutcome::Released { .. }
+    ));
+    *gate.prepare_result.lock().unwrap() = Some(Ok(prepared_result("updated-memory")));
+
+    // The model finished, but capture is still pending when the client disconnects.
+    *gate.capture_hold.lock().unwrap() = Some(Arc::new(tokio::sync::Notify::new()));
+    let control = request_control().with_local_delivery();
+    let cancel = control.cancellation();
+    let mut pending = Box::pin(run(control, 1));
+    assert!(
+        std::future::poll_fn(|cx| std::task::Poll::Ready(pending.as_mut().poll(cx)))
+            .await
+            .is_pending()
+    );
+    assert_eq!(gate.capture_requests.load(Ordering::SeqCst), 1);
+    cancel.cancel();
+    assert!(matches!(pending.await, ManagedOutcome::Stopped { .. }));
+    *gate.capture_hold.lock().unwrap() = None;
+
+    // The client explicitly retries the same tool result. Only a successful
+    // socket write can retire this turn, even if the answer was ready earlier.
+    for delivered in [false, true] {
+        let control = request_control().with_local_delivery();
+        let lifecycle = control.lifecycle();
+        assert!(matches!(
+            run(control, 1).await,
+            ManagedOutcome::Released { .. }
+        ));
+        lifecycle.begin_local_delivery();
+        if delivered {
+            lifecycle.complete_local_delivery();
+        } else {
+            lifecycle.interrupt_local_delivery(LifecycleStopReason::RequestCancelled);
+        }
+    }
+    assert!(matches!(
+        run(request_control(), 0).await,
+        ManagedOutcome::Released { .. }
+    ));
+    let sent = sends(&transport);
+    assert_eq!(sent.len(), 5);
+    assert_eq!(
+        extract_user_text(&sent[1]),
+        "original-memory\n\nfix the bug"
+    );
+    assert_eq!(sent[1], sent[2]);
+    assert_eq!(sent[2], sent[3]);
+    assert_eq!(extract_user_text(&sent[4]), "updated-memory\n\nfix the bug");
+    assert_eq!(gate.prepare_queries.lock().unwrap().len(), 2);
 }
 
 #[tokio::test]
@@ -4717,26 +4790,81 @@ async fn independent_capture_preserves_turn_order_without_blocking_other_scopes(
     assert_eq!(executor.capture_stats().accepted, 3);
 }
 
-#[tokio::test]
-async fn independent_buffered_chat_delivers_the_stream_and_captures_one_turn() {
-    use axum::{http::header::CONTENT_TYPE, routing::post};
-    use pc_gateway_protocol::{GatewayRenderer, SubscriptionRenderer};
-    use pc_gateway_transport::{GatewayTransport, ReqwestTransport};
+const CHAT_SSE: &str = concat!(
+    "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"buffered answer\"},\"finish_reason\":null}]}\n\n",
+    "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+    "data: [DONE]\n\n"
+);
 
-    const SSE: &str = concat!(
-        "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"buffered answer\"},\"finish_reason\":null}]}\n\n",
-        "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
-        "data: [DONE]\n\n"
-    );
+async fn chat_sse_server() -> (String, tokio::task::JoinHandle<()>) {
+    use axum::{http::header::CONTENT_TYPE, routing::post};
+
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
         let app = axum::Router::new().route(
             "/v1/chat/completions",
-            post(|| async { ([(CONTENT_TYPE, "text/event-stream")], SSE) }),
+            post(|| async { ([(CONTENT_TYPE, "text/event-stream")], CHAT_SSE) }),
         );
         axum::serve(listener, app).await.unwrap()
     });
+    (format!("http://{address}/v1/chat/completions"), server)
+}
+
+#[tokio::test]
+async fn queued_stream_end_does_not_retire_context_before_local_delivery() {
+    use pc_gateway_transport::{LiveOutput, ReqwestTransport};
+
+    let (url, server) = chat_sse_server().await;
+    let (_, renderer, _, gate) = harness(vec![], vec![], 1);
+    gate.prepare_queue.lock().unwrap().extend([
+        independent_memory("original"),
+        independent_memory("updated"),
+    ]);
+    let executor = Executor::new(
+        FakeGateRef(gate.clone()),
+        ReqwestTransport::new(std::time::Duration::from_secs(5))
+            .with_proxy(None)
+            .with_independent(true),
+        NonZeroU32::new(1).unwrap(),
+    )
+    .with_protection_mode(ProtectionMode::Disabled);
+    let renderer = RendererRef(renderer);
+    for (delivered, preparations) in [(false, 1), (true, 1), (true, 2)] {
+        let control = request_control().with_local_delivery();
+        let lifecycle = control.lifecycle();
+        let (output, mut reply) = LiveOutput::channel();
+        let mut request = tool_loop_call("same question", 0, false);
+        request.target_url = url.clone();
+        request.headers.clear();
+        request.request.stream = true;
+        request.live = Some(output);
+        let result = executor
+            .run(control, request, &renderer, &NoopEvidenceSink)
+            .await;
+        assert!(matches!(result, ManagedOutcome::Released { .. }));
+        // The upstream reached EOF, but the connection has not drained the queue.
+        assert!(reply.complete());
+        assert_eq!(gate.prepare_queries.lock().unwrap().len(), preparations);
+        lifecycle.begin_local_delivery();
+        if delivered {
+            while reply.next().await.is_some() {}
+            assert!(reply.protocol_end());
+            lifecycle.hand_off_reply_end();
+            lifecycle.complete_local_delivery();
+        } else {
+            lifecycle.interrupt_local_delivery(LifecycleStopReason::RequestCancelled);
+        }
+    }
+    server.abort();
+}
+
+#[tokio::test]
+async fn independent_buffered_chat_delivers_the_stream_and_captures_one_turn() {
+    use pc_gateway_protocol::{GatewayRenderer, SubscriptionRenderer};
+    use pc_gateway_transport::{GatewayTransport, ReqwestTransport};
+
+    let (url, server) = chat_sse_server().await;
     let (_, _, _, gate) = harness(vec![], vec![], 1);
     let transport = GatewayTransport::new(
         ReqwestTransport::new(std::time::Duration::from_secs(5)).with_proxy(None),
@@ -4753,7 +4881,7 @@ async fn independent_buffered_chat_delivers_the_stream_and_captures_one_turn() {
         subscription: None,
     };
     let mut request = call();
-    request.target_url = format!("http://{address}/v1/chat/completions");
+    request.target_url = url;
     request.headers.clear();
     request.sediment = true;
     request.request.stream = true;
@@ -4771,7 +4899,7 @@ async fn independent_buffered_chat_delivers_the_stream_and_captures_one_turn() {
     };
     assert_eq!(status, 200);
     assert_eq!(content_type, "text/event-stream");
-    assert_eq!(body.as_ref(), SSE.as_bytes());
+    assert_eq!(body.as_ref(), CHAT_SSE.as_bytes());
     executor.drain_captures().await;
     assert_eq!(gate.capture_requests.load(Ordering::SeqCst), 1);
     let captured = gate.captured.lock().unwrap();

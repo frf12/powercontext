@@ -114,9 +114,9 @@ enum BranchCompletion {
     Tools(Vec<Option<u64>>),
 }
 
-pub(crate) struct ReplayBranch<'a> {
-    cache: &'a ReplayCache,
-    key: &'a TurnKey,
+pub(crate) struct ReplayBranch {
+    cache: Arc<ReplayCache>,
+    pub key: TurnKey,
     pub preparing: Arc<AsyncMutex<()>>,
     continuing: bool,
     completed: Option<BranchCompletion>,
@@ -124,23 +124,45 @@ pub(crate) struct ReplayBranch<'a> {
     stream: Option<LiveProgress>,
 }
 
-impl ReplayBranch<'_> {
-    pub fn finish(&mut self, terminal: bool, mut tools: Vec<Option<u64>>) {
-        self.completed = Some(if terminal && tools.is_empty() {
-            BranchCompletion::Answer
+// Keep the branch registered while capture or the local write is pending.
+// Dropping this result without delivery leaves the original tool step open.
+pub(crate) struct PendingReplay {
+    branch: ReplayBranch,
+    result: BranchCompletion,
+}
+
+impl PendingReplay {
+    pub fn delivered(mut self) {
+        self.branch.completed = Some(self.result);
+    }
+}
+
+impl ReplayBranch {
+    pub fn pending(self, terminal: bool, tools: Vec<Option<u64>>) -> PendingReplay {
+        PendingReplay {
+            branch: self,
+            result: BranchCompletion::new(terminal, tools),
+        }
+    }
+}
+
+impl BranchCompletion {
+    fn new(terminal: bool, mut tools: Vec<Option<u64>>) -> Self {
+        if terminal && tools.is_empty() {
+            Self::Answer
         } else {
             if tools.is_empty() {
                 tools.push(None);
             }
-            BranchCompletion::Tools(tools)
-        });
+            Self::Tools(tools)
+        }
     }
 }
 
-impl Drop for ReplayBranch<'_> {
+impl Drop for ReplayBranch {
     fn drop(&mut self) {
         let mut active = lock(&self.cache.active);
-        let Some(turn) = active.get_mut(self.key) else {
+        let Some(turn) = active.get_mut(&self.key) else {
             return;
         };
         // A consumed parent may reach HTTP EOF after another turn has already
@@ -160,7 +182,7 @@ impl Drop for ReplayBranch<'_> {
                 let answered = stream.progress.terminal_answer();
                 let tools = stream.progress.replay_tools();
                 if answered || !tools.is_empty() {
-                    self.finish(answered, tools.to_vec());
+                    self.completed = Some(BranchCompletion::new(answered, tools.to_vec()));
                 }
             }
         }
@@ -190,15 +212,15 @@ impl Drop for ReplayBranch<'_> {
         if turn.calls == 0 || finished {
             // Persist distinct forks with the bounded snapshot, not in the in-flight map.
             if finished {
-                self.cache.forget(self.key);
+                self.cache.forget(&self.key);
             } else if !turn.pending.is_empty() && (turn.forked || turn.pending.len() > 1) {
                 // Saving fork IDs must not turn a failed preparation into an empty result.
                 // Linear tool loops still tolerate rewritten IDs.
                 let mut entries = lock(&self.cache.entries);
-                let entry = ReplayCache::entry(&mut entries, self.key);
+                let entry = ReplayCache::entry(&mut entries, &self.key);
                 entry.pending = std::mem::take(&mut turn.pending);
             }
-            active.remove(self.key);
+            active.remove(&self.key);
         }
     }
 }
@@ -296,20 +318,20 @@ impl ReplayCache {
         false
     }
 
-    pub(crate) fn branch<'a>(
-        &'a self,
-        key: &'a TurnKey,
+    pub(crate) fn branch(
+        self: &Arc<Self>,
+        key: TurnKey,
         continuation: Option<&CanonicalRequest>,
         stream: Option<(LiveProgress, ExecutionObservation)>,
-    ) -> ReplayBranch<'a> {
+    ) -> ReplayBranch {
         let parent = continuation.and_then(crate::transcript::parent_tool);
         let mut active = lock(&self.active);
-        self.retire_delivered(&mut active, key);
+        self.retire_delivered(&mut active, &key);
         let turn = active.entry(key.clone()).or_default();
         if turn.calls == 0 {
             if let Some(entry) = lock(&self.entries)
                 .iter_mut()
-                .find(|entry| entry.key == *key)
+                .find(|entry| entry.key == key)
             {
                 turn.pending = std::mem::take(&mut entry.pending);
                 turn.forked = !turn.pending.is_empty();
@@ -326,7 +348,7 @@ impl ReplayCache {
         });
         ReplayBranch {
             stream,
-            cache: self,
+            cache: self.clone(),
             key,
             preparing: turn.preparing.clone(),
             continuing: continuation.is_some(),

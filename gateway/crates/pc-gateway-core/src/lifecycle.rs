@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::replay_cache::PendingReplay;
 use crate::ManagedOutcome;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -53,7 +54,13 @@ struct Shared {
     started: std::time::Instant,
     reply_handed_off: AtomicBool,
     snapshot: Mutex<ExecutionSnapshot>,
-    delivery_epoch: Mutex<Option<crate::EpochGuard>>,
+}
+
+// Keep ownership out of read-only observations, which can outlive the connection.
+#[derive(Default)]
+struct Delivery {
+    epoch: Option<crate::EpochGuard>,
+    replay: Option<PendingReplay>,
 }
 
 impl Shared {
@@ -67,6 +74,7 @@ impl Shared {
 /// One-shot execution control. Obtain the lifecycle and observation before running.
 pub struct RequestControl {
     lifecycle: RequestLifecycle,
+    local_delivery: bool,
 }
 
 impl RequestControl {
@@ -81,7 +89,9 @@ impl RequestControl {
 
     fn from_deadline(deadline: Option<Instant>, request_id: Option<String>) -> Self {
         Self {
+            local_delivery: false,
             lifecycle: RequestLifecycle {
+                delivery: Arc::default(),
                 shared: Arc::new(Shared {
                     deadline,
                     request_id,
@@ -94,13 +104,19 @@ impl RequestControl {
                         stop_reason: None,
                         local_delivery: LocalDeliveryState::NotStarted,
                     }),
-                    delivery_epoch: Mutex::new(None),
                 }),
                 cancellation: RequestCancellation {
                     signal: watch::channel(None).0,
                 },
             },
         }
+    }
+
+    /// A connection owner will report local delivery. Direct executor callers
+    /// receive the buffered result when execution returns it.
+    pub fn with_local_delivery(mut self) -> Self {
+        self.local_delivery = true;
+        self
     }
 
     /// Retain across body intake, execution, and response handoff. Never resets the deadline.
@@ -120,6 +136,7 @@ impl RequestControl {
         self.lifecycle.shared.snapshot().execution = ExecutionState::Running;
         Execution {
             control: self,
+            replay: None,
             epoch: None,
         }
     }
@@ -129,6 +146,7 @@ impl RequestControl {
 /// callers that spawn tasks must also join those tasks before claiming reclamation.
 #[derive(Clone)]
 pub struct RequestLifecycle {
+    delivery: Arc<Mutex<Delivery>>,
     shared: Arc<Shared>,
     cancellation: RequestCancellation,
 }
@@ -159,11 +177,24 @@ impl RequestLifecycle {
 
     /// Retain the epoch owner until local delivery completes or is interrupted.
     pub fn retain_epoch_until_delivery(&self, epoch: crate::EpochGuard) {
-        self.shared
-            .delivery_epoch
+        self.delivery().epoch = Some(epoch);
+    }
+
+    fn delivery(&self) -> MutexGuard<'_, Delivery> {
+        self.delivery
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .replace(epoch);
+    }
+
+    fn retain_replay_until_delivery(&self, replay: PendingReplay) {
+        let mut delivery = self.delivery();
+        // A live terminator can flush before capture or upstream HTTP EOF.
+        let state = self.shared.snapshot().local_delivery;
+        match state {
+            LocalDeliveryState::Completed => replay.delivered(),
+            LocalDeliveryState::Interrupted(_) => {}
+            _ => delivery.replay = Some(replay),
+        }
     }
 
     /// The live body handed its protocol end to HTTP. The socket may still be flushing.
@@ -184,13 +215,11 @@ impl RequestLifecycle {
             }
         };
         if completed {
-            if let Some(epoch) = self
-                .shared
-                .delivery_epoch
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .take()
-            {
+            let delivery = std::mem::take(&mut *self.delivery());
+            if let Some(replay) = delivery.replay {
+                replay.delivered();
+            }
+            if let Some(epoch) = delivery.epoch {
                 epoch.complete_after_delivery();
             }
         }
@@ -210,11 +239,7 @@ impl RequestLifecycle {
             }
         };
         if interrupted {
-            self.shared
-                .delivery_epoch
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .take();
+            drop(std::mem::take(&mut *self.delivery()));
         }
     }
 
@@ -368,6 +393,7 @@ impl ExecutionObservation {
 
 pub(crate) struct Execution {
     control: RequestControl,
+    pub(crate) replay: Option<PendingReplay>,
     pub(crate) epoch: Option<crate::EpochGuard>,
 }
 
@@ -391,6 +417,15 @@ impl Execution {
     }
 
     pub(crate) fn finish(&mut self, outcome: &ManagedOutcome) {
+        if matches!(outcome, ManagedOutcome::Released { .. }) {
+            if let Some(replay) = self.replay.take() {
+                if self.control.local_delivery {
+                    self.control.lifecycle.retain_replay_until_delivery(replay);
+                } else {
+                    replay.delivered();
+                }
+            }
+        }
         self.control.lifecycle.shared.snapshot().execution =
             ExecutionState::Finished(outcome.terminal());
     }

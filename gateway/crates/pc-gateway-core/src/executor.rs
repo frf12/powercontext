@@ -186,7 +186,7 @@ pub struct Executor<G, T> {
     model_admission: ModelAdmission,
     handoff: Mutex<()>,
     /// 会话内按消息锚点重放的准备结果（RFC 2199）。
-    replays: ReplayCache,
+    replays: Arc<ReplayCache>,
     max_input_bytes: usize,
     source_tokens: usize,
     capture_batch: Option<usize>,
@@ -231,7 +231,7 @@ where
             max_attempts,
             model_admission: ModelAdmission::default(),
             handoff: Mutex::new(()),
-            replays: ReplayCache::default(),
+            replays: Arc::default(),
             max_input_bytes: pc_gateway_types::CONTEXT_CHECK_BODY_LIMIT,
             source_tokens: crate::transcript::MAX_SOURCE_TOKENS,
             capture_batch: Some(128),
@@ -572,7 +572,6 @@ where
                 execution.epoch.as_ref(),
             ))
         });
-        let replay = turn.as_ref().filter(|_| call.inject_context);
 
         let independent = self.independent();
         if call.target_url.is_empty()
@@ -606,7 +605,7 @@ where
         }
         // A sibling can finish while this input is being scanned. Keep the turn
         // active without locking preparation or reading recall until after the scan.
-        let mut branch = turn.as_ref().map(|key| {
+        let branch = turn.map(|key| {
             self.replays.branch(
                 key,
                 (kind == TurnKind::ToolContinuation).then_some(&call.request),
@@ -682,6 +681,7 @@ where
         let enrich = StageTimer::new(evidence, CallStage::Enrich);
         let mut has_context = false;
         if call.inject_context {
+            let replay = branch.as_ref().map(|b| &b.key);
             let _preparing = match &branch {
                 Some(branch) => Some(branch.preparing.lock().await),
                 None => None,
@@ -965,10 +965,11 @@ where
                 }
                 let terminal = recording.stream_terminal().unwrap_or(state.terminal)
                     && recording.stream_complete() != Some(false);
-                if let Some(branch) = &mut branch {
+                if let Some(branch) = branch {
                     if recording.stream_complete().unwrap_or(state.complete) {
                         let tools = recording.take_stream_tools();
-                        branch.finish(terminal, if tools.is_empty() { state.tools } else { tools });
+                        let tools = if tools.is_empty() { state.tools } else { tools };
+                        execution.replay = Some(branch.pending(terminal, tools));
                     }
                 }
                 if terminal {
@@ -1037,8 +1038,8 @@ where
                 }
             };
             if state.complete {
-                if let Some(branch) = &mut branch {
-                    branch.finish(state.terminal, state.tools);
+                if let Some(branch) = branch {
+                    execution.replay = Some(branch.pending(state.terminal, state.tools));
                 }
                 if state.terminal {
                     evidence.record_turn_finished();
