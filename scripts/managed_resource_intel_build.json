@@ -6,7 +6,15 @@
   "upstream_support": "x86_64 macOS support removed upstream; native candidate build requires separate qualification",
   "xcode_version": "16.4",
   "xcode_build": "16F6",
+  "clt_developer_dir": "/Library/Developer/CommandLineTools",
+  "clt_package_ids": [
+    "com.apple.pkg.CLTools_Executables",
+    "com.apple.pkg.CLTools_macOS_SDK"
+  ],
+  "clt_version": "16.4.0.0.1.1747106510",
+  "compiler_version": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "sdk_version": "15.5",
+  "sdk_build_version": "24F74",
   "deployment_target": "10.13",
   "artifacts": {
     "rust": {

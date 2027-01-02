@@ -114,7 +114,15 @@ jobs:
             --version "$DESKTOP_VERSION" --server-version "$SERVER_VERSION" --source-sha "$SOURCE_SHA" --server-source-sha "$SERVER_SOURCE_SHA"
       - name: Select pinned compiler for Intel resource production
         if: matrix.target == 'macos-x86_64'
-        run: echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+        run: |
+          if [[ -d /Applications/Xcode_16.4.app/Contents/Developer ]]; then
+            echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+          elif [[ -d /Library/Developer/CommandLineTools ]]; then
+            echo 'DEVELOPER_DIR=/Library/Developer/CommandLineTools' >> "$GITHUB_ENV"
+          else
+            echo 'Neither /Applications/Xcode_16.4.app nor /Library/Developer/CommandLineTools is installed' >&2
+            exit 1
+          fi
       - name: Install Linux Desktop dependencies
         if: matrix.target == 'linux-x86_64'
         uses: ./.github/actions/install-ubuntu-packages

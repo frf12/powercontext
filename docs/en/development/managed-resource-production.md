@@ -73,7 +73,7 @@ The producer preserves the source lock's `50.0.0`, rather than downgrading to an
 | Rust | `1.95.0`, `x86_64-apple-darwin` distribution SHA-256 `998af750fe2c28f0dbf193edc496c9a7407850486968f40ac11a8c8adfb7cfa6` |
 | OpenSSL | `4.0.3` source SHA-256 `325b5c806167c13b40b1ffeadfe0248197c00eccc4cf123ec1e28d2d2fd216d9` |
 | Backend | `maturin==1.14.1`, pinned Intel wheel; existing pinned setuptools plus native locked cffi/pycparser wheels |
-| Compiler/SDK | Xcode `16.4` build `16F6`, macOS SDK `15.5`, deployment target `10.13` |
+| Compiler/SDK | Xcode `16.4` build `16F6` or Command Line Tools `16.4.0.0.1.1747106510`, `Apple clang 17.0.0 (clang-1700.0.13.5)`, macOS SDK `15.5` (`24F74`), deployment target `10.13` |
 
 All download URLs and hashes are in `scripts/managed_resource_intel_build.json`. Rust is installed only into a disposable
 build directory. OpenSSL is built statically there; no Homebrew library is shipped or referenced. Every external Cargo
@@ -85,8 +85,10 @@ The finished wheel retains OpenSSL and vendored Rust license notices. `otool` re
 and runtime search paths. Installed candidate probes perform AES-GCM roundtrip and Ed25519 signing/verification on all targets.
 The source/tool/SDK identities and linkage results enter `inputs.json` before its digest is frozen.
 
-Intel build hosts must have that Xcode installed and select it for this process with
-`DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer`; CI sets this variable without changing global Xcode selection.
+Intel build hosts must provide either Xcode `16.4` (`DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer`)
+or the matching Apple-signed Command Line Tools `16.4` (`DEVELOPER_DIR=/Library/Developer/CommandLineTools`, verified
+against `com.apple.pkg.CLTools_Executables` and `com.apple.pkg.CLTools_macOS_SDK` version `16.4.0.0.1.1747106510`);
+CI sets `DEVELOPER_DIR` for the build process without changing global Xcode selection.
 This native build is a candidate for a platform upstream no longer supports. Compilation and smoke checks do not restore
 upstream support or establish production maintenance/security qualification. The Intel CI leg must actually pass; it is
 not skipped when a wheel is unavailable. No bit-for-bit source-build claim is made across different compiler/SDK identities.

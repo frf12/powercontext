@@ -58,7 +58,7 @@ cryptography 上游从 [49.0.0 移除了 x86_64 macOS 支持](https://cryptograp
 | Rust | `1.95.0`、`x86_64-apple-darwin` 分发包，SHA-256 `998af750fe2c28f0dbf193edc496c9a7407850486968f40ac11a8c8adfb7cfa6` |
 | OpenSSL | `4.0.3` 源码，SHA-256 `325b5c806167c13b40b1ffeadfe0248197c00eccc4cf123ec1e28d2d2fd216d9` |
 | 构建后端 | `maturin==1.14.1` 固定 Intel wheel、已有固定 setuptools，以及原生锁定的 cffi/pycparser wheel |
-| 编译器/SDK | Xcode `16.4` build `16F6`、macOS SDK `15.5`、部署目标 `10.13` |
+| 编译器/SDK | Xcode `16.4` build `16F6` 或 Command Line Tools `16.4.0.0.1.1747106510`、`Apple clang 17.0.0 (clang-1700.0.13.5)`、macOS SDK `15.5`（`24F74`）、部署目标 `10.13` |
 
 所有下载地址与摘要固定在 `scripts/managed_resource_intel_build.json`。Rust 仅安装到一次性构建目录，OpenSSL 在该目录内静态构建，
 资源不引用或携带 Homebrew 库。外部 Cargo crate 必须在固定源码的 `Cargo.lock` 中具有 crates.io 校验和，`cargo vendor --locked`
@@ -68,7 +68,9 @@ cryptography 上游从 [49.0.0 移除了 x86_64 macOS 支持](https://cryptograp
 `otool` 拒绝非系统动态依赖及运行时搜索路径；三个平台安装后的探测都会实际执行 AES-GCM 往返和 Ed25519 签名/验签。
 源码、工具、SDK 身份和链接检查结果写入 `inputs.json` 后再冻结摘要。
 
-Intel 构建主机须已安装该 Xcode，并为当前进程设置 `DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer`；CI 仅设置环境变量，
+Intel 构建主机须已安装 Xcode `16.4`（`DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer`）或对应的 Apple 签名
+Command Line Tools `16.4`（`DEVELOPER_DIR=/Library/Developer/CommandLineTools`，核对 `com.apple.pkg.CLTools_Executables` 与
+`com.apple.pkg.CLTools_macOS_SDK` 版本 `16.4.0.0.1.1747106510`）；CI 仅为当前构建进程设置 `DEVELOPER_DIR`，
 不修改系统全局 Xcode 选择。该构建针对上游已停止支持的平台，编译和冒烟通过不会恢复上游支持，也不能证明生产维护或安全资格。
 Intel CI 任务必须实际通过，不会因没有 wheel 而跳过；不同编译器/SDK 身份之间不宣称源码构建字节一致。
 

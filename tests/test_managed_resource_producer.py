@@ -34,7 +34,12 @@ from typing import Any
 import httpx
 import pytest
 from build_intel_managed_wheel import PINS as INTEL_BUILD_PINS
-from build_intel_managed_wheel import _check_linkage, native_build_environment, verify_backend
+from build_intel_managed_wheel import (
+    _check_linkage,
+    native_build_environment,
+    verify_apple_toolchain,
+    verify_backend,
+)
 from ci_managed_resource_smoke import MAX_DIAGNOSTIC_BYTES, preserve_failure, smoke_phase
 from prepare_managed_resources import (
     _locked_dependencies,
@@ -678,6 +683,84 @@ def test_bare_backend_command_resolves_the_hash_pinned_wheel_binary(tmp_path: Pa
     executable.write_bytes(b"changed backend")
     with pytest.raises(ValueError, match="pinned maturin executable"):
         verify_backend(archive, python, selected)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Apple toolchain selection uses POSIX paths")
+@pytest.mark.parametrize("mode", ["xcode", "clt"])
+def test_verify_apple_toolchain_accepts_only_pinned_xcode_or_clt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    pins = json.loads(INTEL_BUILD_PINS.read_bytes())
+    clt_root = tmp_path / "CommandLineTools"
+    xcode_root = tmp_path / "Xcode_16.4.app/Contents/Developer"
+    active_root = clt_root if mode == "clt" else xcode_root
+    sdk_dir = active_root / "SDKs/MacOSX15.5.sdk"
+    clang_bin = active_root / "usr/bin/clang"
+    sdk_dir.mkdir(parents=True)
+    clang_bin.parent.mkdir(parents=True)
+    clang_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+    pins["clt_developer_dir"] = str(clt_root)
+
+    state = {
+        "sdk_version": pins["sdk_version"],
+        "sdk_build": pins["sdk_build_version"],
+        "compiler_version": pins["compiler_version"],
+        "xcode": f"Xcode {pins['xcode_version']}\nBuild version {pins['xcode_build']}",
+        "clt_version": pins["clt_version"],
+        "sdk_path": str(sdk_dir),
+    }
+
+    def fake_check_output(command: list[str], *, env: dict[str, str], stderr: object = None, text: bool = True) -> str:
+        assert env["DEVELOPER_DIR"] == str(active_root.resolve())
+        match command:
+            case ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-version"]:
+                return state["sdk_version"] + "\n"
+            case ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-build-version"]:
+                return state["sdk_build"] + "\n"
+            case ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"]:
+                return state["sdk_path"] + "\n"
+            case ["/usr/bin/xcrun", "--find", "clang"]:
+                return str(clang_bin) + "\n"
+            case [compiler, "--version"] if compiler == str(clang_bin):
+                return state["compiler_version"] + "\nTarget: x86_64-apple-darwin24.6.0\n"
+            case ["/usr/bin/xcodebuild", "-version"] if mode == "xcode":
+                return state["xcode"] + "\n"
+            case ["/usr/sbin/pkgutil", "--pkg-info", package_id] if mode == "clt":
+                return f"package-id: {package_id}\nversion: {state['clt_version']}\nvolume: /\n"
+            case _:
+                pytest.fail(f"Unexpected tool call: {command}")
+
+    monkeypatch.setattr("build_intel_managed_wheel.subprocess.check_output", fake_check_output)
+    verified = verify_apple_toolchain(pins, {"DEVELOPER_DIR": str(active_root)})
+    assert verified["toolchain_kind"] == ("command_line_tools" if mode == "clt" else "xcode")
+    assert verified["compiler_version"] == pins["compiler_version"]
+    assert verified["sdk_version"] == pins["sdk_version"]
+    assert verified["sdk_build_version"] == pins["sdk_build_version"]
+
+    # Any drift in compiler, SDK build, Xcode build, CLT receipt version, or path containment must fail.
+    bad_mutations = [
+        ("compiler_version", "Apple clang version 17.0.0 (clang-1700.0.13.3)", "pinned Apple compiler"),
+        ("sdk_build", "24E248", "pinned Apple compiler"),
+        (
+            "clt_version" if mode == "clt" else "xcode",
+            "16.3.0.0.1.1742442376" if mode == "clt" else "Xcode 16.3\nBuild version 16E140",
+            "Command Line Tools receipt" if mode == "clt" else "pinned Xcode build",
+        ),
+    ]
+    for field, wrong_value, expected_error in bad_mutations:
+        original = state[field]
+        state[field] = wrong_value
+        try:
+            with pytest.raises(ValueError, match=expected_error):
+                verify_apple_toolchain(pins, {"DEVELOPER_DIR": str(active_root)})
+        finally:
+            state[field] = original
+
+    outside_sdk = tmp_path / "outside-sdk"
+    outside_sdk.mkdir()
+    state["sdk_path"] = str(outside_sdk)
+    with pytest.raises(ValueError, match="escaped the selected Apple developer directory"):
+        verify_apple_toolchain(pins, {"DEVELOPER_DIR": str(active_root)})
 
 
 def test_smoke_failure_keeps_bounded_logs_after_temporary_cleanup(tmp_path: Path) -> None:

@@ -172,6 +172,69 @@ def verify_backend(archive: Path, python: Path, environment: dict[str, str]) -> 
     return expected
 
 
+def _run_apple_tool(command: list[str], environment: dict[str, str]) -> str:
+    try:
+        return subprocess.check_output(command, env=environment, stderr=subprocess.DEVNULL, text=True).strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError(
+            "Intel source production requires the pinned Xcode or Command Line Tools and macOS SDK"
+        ) from error
+
+
+def verify_apple_toolchain(pins: dict[str, Any], environment: dict[str, str]) -> dict[str, str]:
+    """Require pinned Xcode 16.4 or Command Line Tools 16.4 with matching compiler and SDK."""
+    configured = environment.get("DEVELOPER_DIR", "").strip()
+    developer_dir = configured or _run_apple_tool(["/usr/bin/xcode-select", "-p"], environment)
+    try:
+        dev_root = Path(developer_dir).resolve(strict=True)
+        tool_env = {**environment, "DEVELOPER_DIR": str(dev_root)}
+        sdk = _run_apple_tool(["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-version"], tool_env)
+        sdk_build = _run_apple_tool(["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-build-version"], tool_env)
+        sdk_path = _run_apple_tool(["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"], tool_env)
+        compiler = _run_apple_tool(["/usr/bin/xcrun", "--find", "clang"], tool_env)
+        sdk_resolved = Path(sdk_path).resolve(strict=True)
+        compiler_resolved = Path(compiler).resolve(strict=True)
+    except OSError as error:
+        raise ValueError("Selected Apple developer directory, SDK or compiler does not exist") from error
+    if not (sdk_resolved.is_relative_to(dev_root) and compiler_resolved.is_relative_to(dev_root)):
+        raise ValueError("Resolved Intel SDK or compiler escaped the selected Apple developer directory")
+    compiler_lines = _run_apple_tool([compiler, "--version"], tool_env).splitlines()
+    compiler_version = compiler_lines[0].strip() if compiler_lines else ""
+    if (
+        sdk != pins["sdk_version"]
+        or sdk_build != pins["sdk_build_version"]
+        or compiler_version != pins["compiler_version"]
+    ):
+        raise ValueError("Intel source production requires the pinned Apple compiler and macOS SDK")
+    clt_dir = Path(pins["clt_developer_dir"])
+    if clt_dir.exists() and dev_root == clt_dir.resolve():
+        for package_id in pins["clt_package_ids"]:
+            receipt = _run_apple_tool(["/usr/sbin/pkgutil", "--pkg-info", package_id], tool_env)
+            fields = dict(line.split(": ", 1) for line in receipt.splitlines() if ": " in line)
+            if (
+                fields.get("package-id") != package_id
+                or fields.get("version") != pins["clt_version"]
+                or fields.get("volume") != "/"
+            ):
+                raise ValueError("Intel Command Line Tools receipt does not match the pinned package version")
+        toolchain_kind, toolchain_label = "command_line_tools", f"Command Line Tools {pins['clt_version']}"
+    else:
+        xcode = _run_apple_tool(["/usr/bin/xcodebuild", "-version"], tool_env)
+        if xcode != f"Xcode {pins['xcode_version']}\nBuild version {pins['xcode_build']}":
+            raise ValueError("Intel source production requires the pinned Xcode build and macOS SDK")
+        toolchain_kind, toolchain_label = "xcode", xcode
+    return {
+        "developer_dir": str(dev_root),
+        "toolchain_kind": toolchain_kind,
+        "xcode": toolchain_label,
+        "sdk_version": sdk,
+        "sdk_build_version": sdk_build,
+        "sdk_path": sdk_path,
+        "compiler": compiler,
+        "compiler_version": compiler_version,
+    }
+
+
 def build(  # noqa: C901 - ordered native build and verification boundary
     *,
     source_archive: Path,
@@ -194,16 +257,7 @@ def build(  # noqa: C901 - ordered native build and verification boundary
         path = artifacts / item["filename"]
         if _hash(path) != item["sha256"]:
             raise ValueError("Native build-tool/source digest mismatch")
-    xcode = subprocess.check_output(["/usr/bin/xcodebuild", "-version"], env=environment, text=True).strip()
-    sdk = subprocess.check_output(
-        ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-version"], env=environment, text=True
-    ).strip()
-    if xcode != f"Xcode {pins['xcode_version']}\nBuild version {pins['xcode_build']}" or sdk != pins["sdk_version"]:
-        raise ValueError("Intel source production requires the pinned Xcode build and macOS SDK")
-    sdk_path = subprocess.check_output(
-        ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"], env=environment, text=True
-    ).strip()
-    compiler = subprocess.check_output(["/usr/bin/xcrun", "--find", "clang"], env=environment, text=True).strip()
+    toolchain = verify_apple_toolchain(pins, environment)
     with tempfile.TemporaryDirectory(prefix="pc-intel-wheel-") as temporary:
         work = Path(temporary).resolve()
         source = _unpack(source_archive, work / "package")
@@ -211,12 +265,12 @@ def build(  # noqa: C901 - ordered native build and verification boundary
         rust_source = _unpack(artifacts / pins["artifacts"]["rust"]["filename"], work / "rust-source")
         rust = work / "rust"
         env = native_build_environment(
-            environment,
+            {**environment, "DEVELOPER_DIR": toolchain["developer_dir"]},
             python=python,
             rust=rust,
             workspace=work,
-            compiler=compiler,
-            sdk_path=sdk_path,
+            compiler=toolchain["compiler"],
+            sdk_path=toolchain["sdk_path"],
             deployment=pins["deployment_target"],
         )
         subprocess.run(
@@ -383,8 +437,11 @@ def build(  # noqa: C901 - ordered native build and verification boundary
             "rust_version": rust_version,
             "maturin_executable_sha256": backend_digest,
             "openssl_version": openssl_version,
-            "xcode": xcode,
-            "sdk_version": sdk,
-            "compiler": subprocess.check_output([compiler, "--version"], env=env, text=True).splitlines()[0],
+            "toolchain_kind": toolchain["toolchain_kind"],
+            "developer_dir": toolchain["developer_dir"],
+            "xcode": toolchain["xcode"],
+            "sdk_version": toolchain["sdk_version"],
+            "sdk_build_version": toolchain["sdk_build_version"],
+            "compiler": toolchain["compiler_version"],
             "linkage": linkage,
         }

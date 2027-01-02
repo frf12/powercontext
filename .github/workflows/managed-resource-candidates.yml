@@ -127,7 +127,15 @@ jobs:
           PY
       - name: Select pinned Intel native compiler and SDK
         if: matrix.target == 'macos-x86_64'
-        run: echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+        run: |
+          if [[ -d /Applications/Xcode_16.4.app/Contents/Developer ]]; then
+            echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+          elif [[ -d /Library/Developer/CommandLineTools ]]; then
+            echo 'DEVELOPER_DIR=/Library/Developer/CommandLineTools' >> "$GITHUB_ENV"
+          else
+            echo 'Neither /Applications/Xcode_16.4.app nor /Library/Developer/CommandLineTools is installed' >&2
+            exit 1
+          fi
       - name: Check producer sources
         run: |
           uv run --no-sync ruff check --no-fix scripts/prepare_managed_resources.py scripts/produce_managed_resources.py scripts/ci_managed_resource_smoke.py scripts/build_intel_managed_wheel.py tests/test_managed_resource_producer.py
