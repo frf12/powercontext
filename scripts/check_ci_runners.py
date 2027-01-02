@@ -479,7 +479,7 @@ def main(arguments: list[str] | None = None) -> int:
     if violations:
         print("\n".join(violations), file=sys.stderr)
         return 1
-    print("Workflow and example runner routes match the internal Linux policy.")
+    print("Workflow and example runner routes match the internal runner policy.")
     return 0
 
 

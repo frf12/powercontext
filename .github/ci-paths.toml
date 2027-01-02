@@ -473,7 +473,8 @@ upgrade = ["seekdb-managed-startup"]
 extras = ["knowledge-base", "knowledge-base-formats"]
 groups = ["knowledge-base-tests"]
 
-# Hosted macOS runners run on PRs and pushes only when native macOS inputs or
+# Native macOS sub-jobs (whether placed on internal macOS pools upstream or
+# GitHub-hosted runners) run on PRs and pushes only when native macOS inputs or
 # unclassified paths change. Internal Linux and Windows checks in those suites
 # remain active for shared, dependency and full-scope changes; nightly, manual
 # and ci:full runs exercise every macOS job.

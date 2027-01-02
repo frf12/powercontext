@@ -1,4 +1,4 @@
-# Ordinary Linux jobs use these existing runner pools. See the CI guide before
+# Ordinary Linux jobs and migrated upstream macOS CI pools are listed here. See the CI guide before
 # adding a platform exception; an existing hosted label is not justification.
 repository = "oceanbase/powercontext"
 internal_runners = [

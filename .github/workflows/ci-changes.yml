@@ -12,7 +12,7 @@ on:
         description: JSON object of suites selected for this event
         value: ${{ jobs.detect.outputs.suites }}
       macos:
-        description: JSON object of hosted macOS suites selected for this event
+        description: JSON object of native macOS suites selected for this event
         value: ${{ jobs.detect.outputs.macos }}
       required-jobs:
         description: Selected root jobs that must succeed

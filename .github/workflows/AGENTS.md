@@ -7,7 +7,10 @@ Start with the [CI guide](../../docs/en/development/ci-scope.md)
 - Linux jobs, including fork PRs targeting this repository, use existing internal
   pools: `powercontext-ci-light` for lightweight checks, `powercontext-ci-python`
   for Python regression suites, and `powercontext-ci-standard` for heavier builds,
-  browsers and services. Keep native macOS/Windows validation on those platforms.
+  browsers and services. Ordinary Intel macOS CI jobs in this repository use
+  `powercontext-ci-macos-x64` (falling back to GitHub-hosted macOS runners in
+  standalone forks); keep other native macOS/Windows validation and release
+  qualification on their corresponding GitHub-hosted platforms.
 - Copy the relevant shared setup, installation and cache-save sequence from an
   example. Runner configuration supplies cache endpoints and credentials; new
   jobs do not need their own infrastructure credentials or prewarming steps.
