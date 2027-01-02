@@ -73,7 +73,7 @@ flowchart TD
 
 内部 Linux 资源池可按需求扩容，并统一复用缓存和镜像，减少托管并发额度和重复外网下载对吞吐的影响。浏览器和服务测试本身不要求 GitHub 托管环境，而 macOS/Windows 原生行为需要在对应 OS 验证。
 
-已有的 `ubuntu-*` 配置是历史状态，不是例外理由。仍使用 hosted 标签、却没有记录具体平台要求的 Linux 任务属于迁移缺口。`knowledge-base` 使用内部 standard 池，并通过共享缓存 helper 恢复 Python、npm 和浏览器下载；每个新 runner 仍会检查并安装浏览器系统依赖。托管资源候选构建的 `linux-x86_64` 目标也使用内部 standard 池，`macos-arm64` 目标使用 `powercontext-ci-macos-arm64`，Windows 和 `macos-x86_64` 目标保留原有托管 runner。Ubuntu 软件包使用阿里云镜像，保留原有 Ubuntu 签名密钥、发行版和组件；依赖安装失败时恢复官方源重试。也要检查可复用工作流内部的 `runs-on`：`workflow_call` 不会继承调用方的 runner，只有被调用工作流明确声明时，才能使用对应的 runner 输入。OS 矩阵只调整 Linux 项，保留原生 macOS/Windows 项。
+已有的 `ubuntu-*` 配置是历史状态，不是例外理由。仍使用 hosted 标签、却没有记录具体平台要求的 Linux 任务属于迁移缺口。`knowledge-base` 使用内部 standard 池，并通过共享缓存 helper 恢复 Python、npm 和浏览器下载；每个新 runner 仍会检查并安装浏览器系统依赖。托管资源候选构建的 `linux-x86_64` 目标也使用内部 standard 池，`macos-arm64` 目标使用 `powercontext-ci-macos-arm64`（独立 fork 仓库中回退至 `macos-15`），Windows 和 `macos-x86_64` 目标保留原有托管 runner。Ubuntu 软件包使用阿里云镜像，保留原有 Ubuntu 签名密钥、发行版和组件；依赖安装失败时恢复官方源重试。也要检查可复用工作流内部的 `runs-on`：`workflow_call` 不会继承调用方的 runner，只有被调用工作流明确声明时，才能使用对应的 runner 输入。OS 矩阵将 Linux 项路由至内部 Linux 池，仅对已迁移的常规 macOS arm64 CI 任务使用 `powercontext-ci-macos-arm64`（独立 fork 仓库保留托管回退），其余原生 macOS/Windows 项保留 GitHub 托管标签。
 
 复用 `setup-python-env`、`setup-uv`、`cache-npm`、`cache-pnpm` 等共用 action，以及完整的恢复、安装和保存步骤。只改标签或单独调用 `setup-uv`、缓存 helper，不会包装后续安装命令：普通 Python 安装使用 `setup-python-env`，npm/pnpm 安装使用 `PC_CI_NODE_INSTALLER` 提供的安装器。保留共用的 Python 阿里云镜像、npm/pnpm npmmirror 镜像、镜像直连、内部缓存和官方源回退，不改变锁定版本和哈希。Pod 也会将原始命令和安装后脚本中的受支持下载接入下述透明下载缓存。helper 仍负责安装、重试或回退及快照行为；网络缓存不会替代这些步骤，也不覆盖任意 URL。
 
@@ -138,12 +138,12 @@ Docker 构建使用 `setup-buildx`。helper 复用 runner 提供的配置；内�
 
 | 入口或输入 | Python 验证 | 其他验收 |
 | --- | --- | --- |
-| 普通 ready PR | 3.11/3.14 单元测试，3.12 E2E，共 3 个组合、4 个任务 | 运行选中的 SQLite、安装角色、平台和宿主验收；seekDB/OceanBase 延后至夜间，托管 macOS 任务仅在直接涉及原生 macOS 输入时运行 |
-| PR 修改依赖、共享夹具、CI 策略，或出现未分类文件 | 3.11–3.14 × unit/E2E，共 8 个组合、12 个任务 | 在数据库仅运行 SQLite 的策略内，保守选择相关范围或全部范围；未分类路径或缺失可信基线也会启用托管 macOS 任务 |
-| 已带 `ci:full` 标签的 PR 更新或重新打开 | 8 个组合、12 个任务 | 包含托管 macOS 任务在内的完整 PR 变更范围，数据库仍仅运行 SQLite |
-| `master` push | 8 个组合、12 个任务 | 从成功主干基线选择；数据库仍仅运行 SQLite，托管 macOS 任务仅在直接涉及原生 macOS 输入或出现未分类路径时运行 |
-| 每日 UTC 18:00（北京时间次日 02:00） | 8 个组合、12 个任务 | 完整 SQLite、seekDB、OceanBase 和托管 macOS 验收，包含 schema 采集和短锁探针 |
-| 手动运行 Main | 8 个组合、12 个任务 | 包含原生数据库和托管 macOS 任务的全量范围；升级默认 `full`，可选专门诊断子集 |
+| 普通 ready PR | 3.11/3.14 单元测试，3.12 E2E，共 3 个组合、4 个任务 | 运行选中的 SQLite、安装角色、平台和宿主验收；seekDB/OceanBase 延后至夜间，受 `[macos]` 门控的 macOS 任务仅在直接涉及原生 macOS 输入时运行 |
+| PR 修改依赖、共享夹具、CI 策略，或出现未分类文件 | 3.11–3.14 × unit/E2E，共 8 个组合、12 个任务 | 在数据库仅运行 SQLite 的策略内，保守选择相关范围或全部范围；未分类路径或缺失可信基线也会启用受 `[macos]` 门控的 macOS 任务 |
+| 已带 `ci:full` 标签的 PR 更新或重新打开 | 8 个组合、12 个任务 | 包含受 `[macos]` 门控的 macOS 任务在内的完整 PR 变更范围，数据库仍仅运行 SQLite |
+| `master` push | 8 个组合、12 个任务 | 从成功主干基线选择；数据库仍仅运行 SQLite，受 `[macos]` 门控的 macOS 任务仅在直接涉及原生 macOS 输入或出现未分类路径时运行 |
+| 每日 UTC 18:00（北京时间次日 02:00） | 8 个组合、12 个任务 | 完整 SQLite、seekDB、OceanBase 和原生 macOS 验收，包含 schema 采集和短锁探针 |
+| 手动运行 Main | 8 个组合、12 个任务 | 包含原生数据库和原生 macOS 任务的全量范围；升级默认 `full`，可选专门诊断子集 |
 | 正式发布 | 独立的安装包与发布验收 | 完整升级证据、汇总与发布字节绑定；不受 PR 路径跳过影响 |
 
 普通 PR 的 Python 测试组合数由 8 降至 3，减少 62.5%。这是组合数量的变化，不是已经测得的 runner 分钟或等待时间降幅。依赖和 CI 策略变更保持全矩阵，因此修改 CI 的 PR 本身可能仍运行 8 个组合。
@@ -189,7 +189,7 @@ gh workflow run master.yml --repo oceanbase/powercontext --ref master -f upgrade
 
 ## 变更归属与基线
 
-`.github/ci-paths.toml` 是归属表：`[suites]` 声明独立范围，`[shared.*]` 声明共同输入，`[macos]` 声明托管 macOS 触发输入，`[checks]` 声明该范围选中后必须成功的 Main 根任务。`nightly_suites` 标记原生专属范围，`[nightly_checks]` 将其前置任务加入定时或手动运行的门禁。新增范围必须同时声明终态任务。
+`.github/ci-paths.toml` 是归属表：`[suites]` 声明独立范围，`[shared.*]` 声明共同输入，`[macos]` 声明原生 macOS 子任务触发输入，`[checks]` 声明该范围选中后必须成功的 Main 根任务。`nightly_suites` 标记原生专属范围，`[nightly_checks]` 将其前置任务加入定时或手动运行的门禁。新增范围必须同时声明终态任务。
 
 - PR 使用 merge base 到完整 head 的三点差异，覆盖全部提交，不混入无关基线变更。
 - 主干 push 比较同一 Main 工作流、同一分支上最近的成功祖先，最多检查 100 次成功 push。失败或取消的提交不会成为基线，其变更保留到后续比较。
@@ -199,11 +199,11 @@ gh workflow run master.yml --repo oceanbase/powercontext --ref master -f upgrade
 
 例如：纯文档变更只选择网站和文档合约；Cindy 改动选择 Python 回归和 Cindy 包检查；持久化与迁移改动在 PR 中保留 SQLite 回归和升级验收，原生数据库验收在夜间或手动运行时使用真实引擎。
 
-Helm chart 改动选择部署合约检查。托管资源生产器通过 Main 选择 Windows x86-64、macOS arm64 和 macOS x86-64 候选构建，在质量检查和被选中的 Python 测试通过后执行。Main 按相同的范围选择条件单独调用 Linux 目标；其结果不阻断 Main 的必需门禁，并非需要手动开启的目标。这些构建不再独立响应 PR。Ops、service 和依赖改动仍覆盖 Windows 与 Linux 候选构建，而托管 macOS 目标会延后，除非修改了 `[macos].managed_resources` 输入或出现未分类路径；无关的核心业务逻辑、网站或桌面 UI 改动不启动它们。候选产物仍需通过独立的资源资格验证流程才能用于交付。
+Helm chart 改动选择部署合约检查。托管资源生产器通过 Main 选择 Windows x86-64、macOS arm64 和 macOS x86-64 候选构建，在质量检查和被选中的 Python 测试通过后执行。Main 按相同的范围选择条件单独调用 Linux 目标；其结果不阻断 Main 的必需门禁，并非需要手动开启的目标。这些构建不再独立响应 PR。Ops、service 和依赖改动仍覆盖 Windows 与 Linux 候选构建，而 macOS 目标（含使用内部 macOS 资源池的目标）会延后，除非修改了 `[macos].managed_resources` 输入或出现未分类路径；无关的核心业务逻辑、网站或桌面 UI 改动不启动它们。候选产物仍需通过独立的资源资格验证流程才能用于交付。
 
 共享辅助文件按实际消费者选择：干净迁移 runner 脚本同时选择升级验收，原生 managed-startup 在夜间或手动运行时成为必需任务；pnpm 缓存 action 同时覆盖 Python 测试环境及 Cindy 包。路径规则需要沿依赖关系判定，不能只看目录名称。
 
-在 PR 和 `master` push 中，`[macos]` 控制 `desktop`、`managed_resources`、`native` 和 `script_installation` 范围内的托管 macOS 子任务（`desktop.yml` / `macos`、`managed-resource-candidates.yml` / `macos-arm64` 与 `macos-x86_64`、`native-service.yml` / `macos-launchagent`，以及 `installation.yml` / `installation-macos`）。API、根依赖、共享 CLI 交付以及非 macOS 的打包或 CI 策略改动仍会执行这些被选中工作流中的 Linux 和 Windows 检查，在保持 Main 必需根任务正常完成的同时不分配托管 macOS runner。直接涉及原生 macOS 的输入、未分类路径、缺失可信基线、`ci:full`、夜间定时运行和手动触发则会执行所有被选中的托管 macOS 任务。
+在 PR 和 `master` push 中，`[macos]` 控制 `desktop`、`managed_resources`、`native` 和 `script_installation` 范围内原生 macOS 子任务的选中门控（`desktop.yml` / `macos`、`managed-resource-candidates.yml` / `macos-arm64` 与 `macos-x86_64`、`native-service.yml` / `macos-launchagent`，以及 `installation.yml` / `installation-macos`），与任务最终放置在上游内部 macOS 资源池还是 GitHub 托管 macOS runner 相互独立。API、根依赖、共享 CLI 交付以及非 macOS 的打包或 CI 策略改动仍会执行这些被选中工作流中的 Linux 和 Windows 检查，在保持 Main 必需根任务正常完成的同时跳过未命中的 macOS 任务（无论是内部池还是托管 runner）。直接涉及原生 macOS 的输入、未分类路径、缺失可信基线、`ci:full`、夜间定时运行和手动触发则会执行所有被选中的 macOS 任务。
 
 ## Harness 回放与 OceanBase 验收
 

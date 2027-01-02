@@ -149,7 +149,7 @@ Windows 生产会按普通 Win32 UTF-16 文件/目录上限核对当前用户真
 
 ## CI 与证据范围
 
-`.github/workflows/managed-resource-candidates.yml` 在 `windows-2025`、`macos-15`（arm64）和 `macos-15-intel` 上实际生产。
+`.github/workflows/managed-resource-candidates.yml` 在 `windows-2025`、`powercontext-ci-macos-arm64`（独立 fork 仓库中为 `macos-15`）和 `macos-15-intel` 上实际生产。
 每个矩阵任务按精确源提交取得固定输入，迁移同一组摘要输入后构建两次，比较归档与清单字节、拒绝输出覆盖/版本不符，并通过真实 catalog/归档消费者回读。
 安装后的 Server 在隔离模式下导入依赖，通过精确 service launcher 启动一次性 SQLite Server 并验证就绪。独立 Ops 冒烟使用被污染的
 Python 环境变量，检查模块来源，并在 Server Python 缺失时通过原生服务管理器的只读命令检查状态，不注册任何服务。
