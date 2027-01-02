@@ -189,7 +189,7 @@ path do not qualify a different user profile; unsupported destination paths rema
 ## CI and evidence boundary
 
 `.github/workflows/managed-resource-candidates.yml` performs real native production on `windows-2025`, `macos-15`
-(arm64), and `macos-15-intel`. Each matrix leg acquires pinned inputs from its exact commit, builds twice, compares
+(arm64), and `powercontext-ci-macos-x64` (`macos-15-intel` in standalone forks). Each matrix leg acquires pinned inputs from its exact commit, builds twice, compares
 archive/manifest bytes after relocating the same hashed inputs, rejects mutation/version mismatches, consumes the real catalog/archive, and runs isolated
 installed Server imports plus the exact service launcher against disposable SQLite data. The independent Ops smoke
 starts with poisoned Python variables, audits module origins, and inspects a missing Server runtime with native

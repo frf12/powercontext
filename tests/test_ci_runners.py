@@ -35,7 +35,12 @@ def repository(tmp_path):
     (tmp_path / ".github/workflows").mkdir(parents=True)
     (tmp_path / ".github/ci-runners.toml").write_text(
         'repository = "oceanbase/powercontext"\n'
-        'internal_runners = ["powercontext-ci-light", "powercontext-ci-python", "powercontext-ci-standard"]\n'
+        "internal_runners = [\n"
+        '  "powercontext-ci-light",\n'
+        '  "powercontext-ci-python",\n'
+        '  "powercontext-ci-standard",\n'
+        '  "powercontext-ci-macos-x64",\n'
+        "]\n"
     )
     return tmp_path
 
@@ -51,7 +56,15 @@ def errors(root):
     return "\n".join(check_ci_runners.check_repository(root))
 
 
-@pytest.mark.parametrize("runner", ["powercontext-ci-light", "powercontext-ci-python", "powercontext-ci-standard"])
+@pytest.mark.parametrize(
+    "runner",
+    [
+        "powercontext-ci-light",
+        "powercontext-ci-python",
+        "powercontext-ci-standard",
+        "powercontext-ci-macos-x64",
+    ],
+)
 def test_existing_internal_pools_are_accepted(repository, runner):
     workflow(repository, {"test": {"runs-on": runner}})
     assert not errors(repository)
@@ -388,7 +401,7 @@ def test_registered_generator_is_checked_from_real_output(repository):
     install_managed_selector(repository)
     assert not errors(repository)
     helper = repository / "scripts/ci_managed_resource_matrix.py"
-    helper.write_text(helper.read_text().replace('"macos-15-intel"', '"ubuntu-latest"'))
+    helper.write_text(helper.read_text().replace('"powercontext-ci-macos-x64"', '"ubuntu-latest"'))
     assert "ubuntu-latest" in errors(repository)
 
 
@@ -425,9 +438,28 @@ def test_managed_selector_preserves_all_target_subsets():
             assert result["linux-selected"] == ("linux-x86_64" in selected)
             assert result["hosted-selected"] == bool(set(selected) - {"linux-x86_64"})
     assert select_targets("") == select_targets(json.dumps(targets))
+    fork_rows = {
+        row["target"]: row["runner"]
+        for row in select_targets("", repository="contributor/powercontext")["hosted-matrix"]["include"]
+    }
+    assert fork_rows["macos-x86_64"] == "macos-15-intel"
     for invalid in ("[]", '["invalid"]', '"linux-x86_64"', "{}"):
         with pytest.raises(ValueError):
             select_targets(invalid)
+
+
+def test_ordinary_macos_x64_jobs_use_internal_pool_with_fork_fallback():
+    documents = check_ci_runners.load_workflows(ROOT)
+    upstream = {"github.repository": "oceanbase/powercontext"}
+    fork = {"github.repository": "contributor/powercontext"}
+
+    desktop_runs_on = documents[".github/workflows/desktop.yml"]["jobs"]["macos"]["runs-on"]
+    assert (
+        check_ci_runners.resolve(desktop_runs_on, {**upstream, "matrix.runner": "macos-15-intel"})
+        == "powercontext-ci-macos-x64"
+    )
+    assert check_ci_runners.resolve(desktop_runs_on, {**fork, "matrix.runner": "macos-15-intel"}) == "macos-15-intel"
+    assert check_ci_runners.resolve(desktop_runs_on, {**upstream, "matrix.runner": "macos-15"}) == "macos-15"
 
 
 def test_cli_reports_violation_as_nonzero(repository):
