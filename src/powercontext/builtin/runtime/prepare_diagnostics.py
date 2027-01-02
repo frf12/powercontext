@@ -115,7 +115,12 @@ class PrepareDiagnosticCapture:
                     "receipt_error": None if evidence is None else evidence.receipt_error,
                     "evidence_complete": receipt is not None and evidence is not None and evidence.incomplete is None,
                     "failed_stage": evidence.active_stage if result is None and evidence is not None else None,
-                    "assembly": None if request.assembly is None else request.assembly.model_dump(mode="json"),
+                    # Plugin sections include the full text of search hits.
+                    "assembly": (
+                        None
+                        if privacy_rejected or request.assembly is None
+                        else request.assembly.model_dump(mode="json")
+                    ),
                     "selected_by_family": {} if evidence is None else evidence.selected_by_family,
                     "final_candidates": {} if evidence is None else evidence.final_candidates,
                     "families_requested": (

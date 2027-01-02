@@ -505,7 +505,7 @@ def test_search_table_counts_candidates_before_reranking(dashboard):
     assert "Budget alpha" in cells[-1] and "Budget beta" in cells[-1]
 
 
-def test_prepare_capture_counts_plugin_families_like_builtin_families(dashboard, monkeypatch):
+def _install_notes_plugin(client, monkeypatch):
     from types import SimpleNamespace
 
     from powercontext.builtin.plugins.families import register_plugin_family
@@ -537,7 +537,35 @@ def test_prepare_capture_counts_plugin_families_like_builtin_families(dashboard,
         def host_for_family(self, family):
             return (manifest, FakeHost()) if family == "notes" else None
 
-    monkeypatch.setattr(dashboard.app.state, "plugin_manager", FakeManager())
+    monkeypatch.setattr(client.app.state, "plugin_manager", FakeManager())
+
+
+def test_privacy_rejected_prepare_does_not_store_plugin_text(monkeypatch):
+    from fastapi.testclient import TestClient
+    from pydantic import SecretStr
+
+    from powercontext.builtin.inference.privacy import InferenceProtectionConfig
+    from powercontext.builtin.persistence.sqlite import SQLiteConfig
+    from powercontext.builtin.runtime import InferenceConfig
+    from powercontext.server.factory import create_server_app
+    from powercontext.server.settings import ServerSettings
+
+    forbidden = "east region"
+    protection = InferenceProtectionConfig(mode="enforcing", forbidden_values=(SecretStr(forbidden),))
+    settings = ServerSettings(database=SQLiteConfig(), inference=InferenceConfig(protection=protection))
+    with TestClient(create_server_app(settings=settings)) as client:
+        _install_notes_plugin(client, monkeypatch)
+        scope = create_scope(client, "Rejected plugin context")["scope_id"]
+        response = prepare(client, scope, assembly={"sections": [{"family": "notes", "limit": 1}]})
+        assert response.status_code == 403
+        record = detail_record(client, scope, records(client, scope)[0]["record_id"])
+        assert record["error_code"] == "inference_privacy"
+        assert record["diagnostics_payload"]["families_requested"] == ["notes"]
+        assert forbidden not in json.dumps(record, default=str)
+
+
+def test_prepare_capture_counts_plugin_families_like_builtin_families(dashboard, monkeypatch):
+    _install_notes_plugin(dashboard, monkeypatch)
     scope = create_scope(dashboard, "Plugin family capture")["scope_id"]
 
     from powercontext.builtin.persistence.sources import SourceRepository
